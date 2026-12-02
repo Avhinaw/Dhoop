@@ -1,0 +1,73 @@
+import { z } from 'zod';
+
+// Hex (#rgb, #rrggbb, #rrggbbaa), rgb()/rgba(), or "transparent".
+// Named colors are deliberately excluded so every platform renders them the same.
+const COLOR_RE =
+  /^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*(0|1|0?\.\d+)\s*)?\)|transparent)$/;
+
+const color = z.string().regex(COLOR_RE, 'Invalid color');
+
+const percent = z.string().regex(/^\d+(\.\d+)?%$/, 'Expected a percentage like "50%"');
+const size = z.union([z.number().nonnegative(), percent]);
+const space = z.number().nonnegative();
+
+/**
+ * Safe subset of React Native styles. Strict: unknown keys are rejected so the
+ * tree can never carry styles the renderer/codegen don't understand.
+ */
+export const styleSchema = z
+  .object({
+    // Layout
+    flex: z.number(),
+    flexDirection: z.enum(['row', 'column', 'row-reverse', 'column-reverse']),
+    flexWrap: z.enum(['nowrap', 'wrap', 'wrap-reverse']),
+    flexGrow: z.number().nonnegative(),
+    flexShrink: z.number().nonnegative(),
+    justifyContent: z.enum([
+      'flex-start',
+      'center',
+      'flex-end',
+      'space-between',
+      'space-around',
+      'space-evenly',
+    ]),
+    alignItems: z.enum(['flex-start', 'center', 'flex-end', 'stretch', 'baseline']),
+    alignSelf: z.enum(['auto', 'flex-start', 'center', 'flex-end', 'stretch', 'baseline']),
+    gap: space,
+    width: size,
+    height: size,
+
+    // Spacing
+    padding: space,
+    paddingHorizontal: space,
+    paddingVertical: space,
+    paddingTop: space,
+    paddingRight: space,
+    paddingBottom: space,
+    paddingLeft: space,
+    margin: z.number(),
+    marginHorizontal: z.number(),
+    marginVertical: z.number(),
+    marginTop: z.number(),
+    marginRight: z.number(),
+    marginBottom: z.number(),
+    marginLeft: z.number(),
+
+    // Appearance
+    backgroundColor: color,
+    opacity: z.number().min(0).max(1),
+    borderRadius: space,
+    borderWidth: space,
+    borderColor: color,
+
+    // Text
+    color,
+    fontSize: z.number().positive(),
+    fontWeight: z.enum(['normal', 'bold', '100', '200', '300', '400', '500', '600', '700', '800', '900']),
+    textAlign: z.enum(['auto', 'left', 'right', 'center', 'justify']),
+    lineHeight: z.number().positive(),
+  })
+  .partial()
+  .strict();
+
+export type NodeStyle = z.infer<typeof styleSchema>;

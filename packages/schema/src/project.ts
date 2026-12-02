@@ -1,0 +1,59 @@
+import { z } from 'zod';
+import { nodeSchema, type Node } from './node';
+import { getComponent } from './registry';
+
+// Bump when the tree format changes and add a migration for older versions.
+export const CURRENT_SCHEMA_VERSION = 1 as const;
+
+export const screenSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  root: nodeSchema,
+});
+
+const baseProjectSchema = z.object({
+  schemaVersion: z.literal(CURRENT_SCHEMA_VERSION),
+  name: z.string().min(1).max(100),
+  screens: z.array(screenSchema),
+});
+
+type Path = (string | number)[];
+
+/** Registry-level checks: known type, valid props, children allowed, unique ids. */
+export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
+  const seenIds = new Set<string>();
+
+  const visit = (node: Node, path: Path): void => {
+    if (seenIds.has(node.id)) {
+      ctx.addIssue({ code: 'custom', path: [...path, 'id'], message: `Duplicate id "${node.id}"` });
+    }
+    seenIds.add(node.id);
+
+    const def = getComponent(node.type);
+    if (!def) {
+      ctx.addIssue({ code: 'custom', path: [...path, 'type'], message: `Unknown component type "${node.type}"` });
+    } else {
+      const result = def.propsSchema.safeParse(node.props);
+      if (!result.success) {
+        for (const issue of result.error.issues) {
+          ctx.addIssue({ code: 'custom', path: [...path, 'props', ...issue.path.map(String)], message: issue.message });
+        }
+      }
+      if (!def.acceptsChildren && node.children.length > 0) {
+        ctx.addIssue({ code: 'custom', path: [...path, 'children'], message: `${node.type} cannot have children` });
+      }
+    }
+
+    node.children.forEach((child, i) => visit(child, [...path, 'children', i]));
+  };
+
+  project.screens.forEach((screen, i) => visit(screen.root, ['screens', i, 'root']));
+});
+
+export type Screen = z.infer<typeof screenSchema>;
+export type Project = z.infer<typeof baseProjectSchema>;
+
+/** Parse untrusted input into a Project. Throws a ZodError on failure. */
+export function parseProject(input: unknown): Project {
+  return projectSchema.parse(input);
+}

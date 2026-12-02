@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import { styleSchema } from '../src/style';
+import { getComponent, listComponents } from '../src/registry';
+import { parseProject, projectSchema, sampleProject, type Node, type Project } from '../src';
+
+const clone = (): Project => JSON.parse(JSON.stringify(sampleProject)) as Project;
+const firstRoot = (p: Project): Node => {
+  const screen = p.screens[0];
+  if (!screen) throw new Error('sample has no screen');
+  return screen.root;
+};
+const firstChild = (p: Project): Node => {
+  const child = firstRoot(p).children[0];
+  if (!child) throw new Error('sample has no child');
+  return child;
+};
+
+describe('sample project', () => {
+  it('is valid', () => {
+    expect(projectSchema.safeParse(sampleProject).success).toBe(true);
+  });
+
+  it('uses View, Text and Button', () => {
+    const types = new Set<string>();
+    const walk = (n: Node): void => {
+      types.add(n.type);
+      n.children.forEach(walk);
+    };
+    walk(firstRoot(sampleProject));
+    expect([...types].sort()).toEqual(['Button', 'Text', 'View']);
+  });
+});
+
+describe('project validation rejects bad input', () => {
+  it('non-object input', () => {
+    expect(() => parseProject(null)).toThrow();
+    expect(() => parseProject('nope')).toThrow();
+  });
+
+  it('missing name', () => {
+    const { name: _name, ...rest } = clone();
+    expect(projectSchema.safeParse(rest).success).toBe(false);
+  });
+
+  it('wrong schemaVersion', () => {
+    expect(projectSchema.safeParse({ ...clone(), schemaVersion: 99 }).success).toBe(false);
+  });
+
+  it('unknown component type', () => {
+    const p = clone();
+    firstChild(p).type = 'Marquee';
+    const r = projectSchema.safeParse(p);
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toContain('Unknown component type');
+  });
+
+  it('invalid props for a component', () => {
+    const p = clone();
+    const cta = firstRoot(p).children[2];
+    if (!cta) throw new Error('missing button');
+    cta.props = { title: '' };
+    expect(projectSchema.safeParse(p).success).toBe(false);
+  });
+
+  it('unknown prop on a component', () => {
+    const p = clone();
+    firstChild(p).props = { text: 'hi', bogus: true };
+    expect(projectSchema.safeParse(p).success).toBe(false);
+  });
+
+  it('children on a leaf component', () => {
+    const p = clone();
+    const title = firstChild(p);
+    title.children = [{ id: 'x', type: 'Text', props: { text: 'a' }, style: {}, children: [] }];
+    const r = projectSchema.safeParse(p);
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.some((i) => i.message.includes('cannot have children'))).toBe(true);
+  });
+
+  it('duplicate node ids', () => {
+    const p = clone();
+    firstChild(p).id = 'root';
+    expect(projectSchema.safeParse(p).success).toBe(false);
+  });
+
+  it('invalid style value', () => {
+    const p = clone();
+    firstChild(p).style = { backgroundColor: 'not-a-color' };
+    expect(projectSchema.safeParse(p).success).toBe(false);
+  });
+
+  it('unsupported style key', () => {
+    const p = clone();
+    firstChild(p).style = { position: 'absolute' } as never;
+    expect(projectSchema.safeParse(p).success).toBe(false);
+  });
+});
+
+describe('style schema', () => {
+  it('accepts valid styles', () => {
+    expect(
+      styleSchema.safeParse({ flex: 1, padding: 8, width: '50%', color: 'rgba(0,0,0,0.5)', fontWeight: '600' })
+        .success,
+    ).toBe(true);
+  });
+
+  it.each([
+    { padding: -1 },
+    { opacity: 2 },
+    { width: 'abc' },
+    { flexDirection: 'diagonal' },
+    { color: 'red' },
+  ])('rejects %o', (bad) => {
+    expect(styleSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
+describe('registry', () => {
+  it('registers View, Text and Button', () => {
+    expect(listComponents().map((c) => c.type)).toEqual(['View', 'Text', 'Button']);
+    expect(getComponent('Nope')).toBeUndefined();
+  });
+
+  it.each(listComponents().map((c) => [c.type, c] as const))(
+    '%s defaults are valid against its own schemas',
+    (_type, def) => {
+      expect(def.propsSchema.safeParse(def.defaultProps).success).toBe(true);
+      expect(styleSchema.safeParse(def.defaultStyle).success).toBe(true);
+    },
+  );
+});
