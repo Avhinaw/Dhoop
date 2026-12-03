@@ -1,0 +1,104 @@
+import { produce } from 'immer';
+import {
+  createNode,
+  isSelfOrDescendant,
+  locateNode,
+  projectSchema,
+  type Project,
+} from '@dhoop/schema';
+
+export type EditResult = { ok: true; project: Project } | { ok: false; error: string };
+
+/**
+ * The single choke point for edits: run a recipe on a draft, then re-validate the
+ * whole project with Zod. An invalid result is rejected and the input is untouched.
+ * A recipe may return a message to abort early.
+ */
+function edit(project: Project, recipe: (draft: Project) => string | void): EditResult {
+  let aborted: string | undefined;
+  const next = produce(project, (draft) => {
+    aborted = recipe(draft) ?? undefined;
+  });
+  if (aborted !== undefined) return { ok: false, error: aborted };
+
+  const check = projectSchema.safeParse(next);
+  if (!check.success) {
+    const issue = check.error.issues[0];
+    const where = issue && issue.path.length > 0 ? `${issue.path.join('.')}: ` : '';
+    return { ok: false, error: `${where}${issue?.message ?? 'Invalid project'}` };
+  }
+  return { ok: true, project: next };
+}
+
+/** Appends to the parent's children, or inserts at `index`. */
+export function addNode(
+  project: Project,
+  parentId: string,
+  type: string,
+  id: string,
+  index?: number,
+): EditResult {
+  return edit(project, (draft) => {
+    const parent = locateNode(draft, parentId)?.node;
+    if (!parent) return `Node "${parentId}" not found`;
+    let node;
+    try {
+      node = createNode(type, id);
+    } catch (e) {
+      return e instanceof Error ? e.message : 'Could not create node';
+    }
+    parent.children.splice(index ?? parent.children.length, 0, node);
+  });
+}
+
+/** Merges `patch` into the node's props; an `undefined` value removes that prop. */
+export function updateProps(project: Project, nodeId: string, patch: Record<string, unknown>): EditResult {
+  return edit(project, (draft) => {
+    const node = locateNode(draft, nodeId)?.node;
+    if (!node) return `Node "${nodeId}" not found`;
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === undefined) delete node.props[key];
+      else node.props[key] = value;
+    }
+  });
+}
+
+/** Merges `patch` into the node's style; an `undefined` value removes that style key. */
+export function updateStyle(project: Project, nodeId: string, patch: Record<string, unknown>): EditResult {
+  return edit(project, (draft) => {
+    const node = locateNode(draft, nodeId)?.node;
+    if (!node) return `Node "${nodeId}" not found`;
+    // Keys/values are unchecked here on purpose: the schema re-validates the result.
+    const style: Record<string, unknown> = node.style;
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === undefined) delete style[key];
+      else style[key] = value;
+    }
+  });
+}
+
+export function deleteNode(project: Project, nodeId: string): EditResult {
+  return edit(project, (draft) => {
+    const found = locateNode(draft, nodeId);
+    if (!found) return `Node "${nodeId}" not found`;
+    if (!found.parent) return "A screen's root node can't be deleted";
+    found.parent.children.splice(found.index, 1);
+  });
+}
+
+/** `index` is the position among the new parent's children after the node is removed. */
+export function moveNode(project: Project, nodeId: string, newParentId: string, index?: number): EditResult {
+  return edit(project, (draft) => {
+    const found = locateNode(draft, nodeId);
+    if (!found) return `Node "${nodeId}" not found`;
+    if (!found.parent) return "A screen's root node can't be moved";
+    if (isSelfOrDescendant(found.node, newParentId)) return "Can't move a node into itself";
+
+    const newParent = locateNode(draft, newParentId)?.node;
+    if (!newParent) return `Node "${newParentId}" not found`;
+
+    found.parent.children.splice(found.index, 1);
+    const at = Math.min(Math.max(index ?? newParent.children.length, 0), newParent.children.length);
+    newParent.children.splice(at, 0, found.node);
+  });
+}
