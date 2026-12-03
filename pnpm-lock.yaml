@@ -234,6 +234,19 @@ importers:
         specifier: ^5.5.0
         version: 5.9.3
 
+  packages/codegen:
+    dependencies:
+      '@dhoop/schema':
+        specifier: workspace:*
+        version: link:../schema
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(vite@8.4.1(@types/node@20.19.43)(jiti@2.7.0)(terser@5.51.4))
+
   packages/renderer:
     dependencies:
       '@dhoop/schema':
@@ -283,6 +296,9 @@ importers:
 
   web:
     dependencies:
+      '@dhoop/codegen':
+        specifier: workspace:*
+        version: link:../packages/codegen
       '@dhoop/renderer':
         specifier: workspace:*
         version: link:../packages/renderer
