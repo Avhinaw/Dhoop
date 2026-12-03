@@ -9,5 +9,8 @@ export {
   type Screen,
 } from './project';
 export { defineComponent, type ComponentDefinition, type PropertyField } from './components/define';
+export { Button as ButtonComponent } from './components/button';
+export { Text as TextComponent } from './components/text';
+export { View as ViewComponent } from './components/view';
 export { getComponent, listComponents } from './registry';
 export { sampleProject } from './sample';
