@@ -9,8 +9,9 @@ export {
   type Screen,
 } from './project';
 export { defineComponent, type ComponentDefinition, type PropertyField } from './components/define';
-export { Button as ButtonComponent } from './components/button';
-export { Text as TextComponent } from './components/text';
-export { View as ViewComponent } from './components/view';
 export { getComponent, listComponents } from './registry';
+export { View as ViewComponent } from './components/view';
+export { Text as TextComponent } from './components/text';
+export { Button as ButtonComponent } from './components/button';
 export { sampleProject } from './sample';
+export { locateNode, isSelfOrDescendant, createNode, type NodeLocation } from './tree';
