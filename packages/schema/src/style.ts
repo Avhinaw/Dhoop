@@ -7,7 +7,12 @@ const COLOR_RE =
 
 const color = z.string().regex(COLOR_RE, 'Invalid color');
 
-const percent = z.string().regex(/^\d+(\.\d+)?%$/, 'Expected a percentage like "50%"');
+// Typed as `${number}%` so the value is assignable to React Native's width/height.
+const PERCENT_RE = /^\d+(\.\d+)?%$/;
+const percent = z.custom<`${number}%`>(
+  (v) => typeof v === 'string' && PERCENT_RE.test(v),
+  'Expected a percentage like "50%"',
+);
 const size = z.union([z.number().nonnegative(), percent]);
 const space = z.number().nonnegative();
 
