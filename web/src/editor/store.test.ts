@@ -17,6 +17,36 @@ describe('initial state', () => {
   });
 });
 
+describe('screens', () => {
+  it('adds screens, switches the editing target, and keeps their trees separate', () => {
+    const homeId = state().activeScreenId;
+    expect(state().addScreen()).toEqual({ ok: true });
+    const newScreen = state().project.screens.find((screen) => screen.id === state().activeScreenId);
+    expect(newScreen?.name).toBe('Screen 2');
+    expect(newScreen?.root.style.flex).toBe(1);
+
+    expect(state().addNode(newScreen?.root.id ?? '', 'Text')).toEqual({ ok: true });
+    expect(locateNode(state().project, newScreen?.root.id ?? '')?.node.children).toHaveLength(1);
+    expect(locateNode(state().project, state().selectedNodeId ?? '')?.node.type).toBe('Text');
+
+    state().setActiveScreen(homeId);
+    expect(state().activeScreenId).toBe(homeId);
+    expect(rootChildIds()).toEqual(['title', 'subtitle', 'cta']);
+    expect(state().selectedNodeId).toBeNull();
+  });
+
+  it('deletes a screen, clears links to it, and prevents deleting the last screen', () => {
+    state().addScreen();
+    const removed = state().activeScreenId;
+    state().setActiveScreen('screen-home');
+    expect(state().updateProps('cta', { navigateTo: removed })).toEqual({ ok: true });
+    expect(state().deleteScreen(removed)).toEqual({ ok: true });
+    expect(state().project.screens.map((screen) => screen.id)).toEqual(['screen-home']);
+    expect(locateNode(state().project, 'cta')?.node.props).not.toHaveProperty('navigateTo');
+    expect(state().deleteScreen('screen-home')).toEqual({ ok: false, error: 'The last screen cannot be deleted' });
+  });
+});
+
 describe('addNode', () => {
   it('adds a default node under the parent and selects it', () => {
     const before = state().project;

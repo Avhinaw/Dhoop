@@ -2,17 +2,42 @@ import { locateNode } from '@dhoop/schema';
 import { useEditorStore } from '../store';
 import { useDragStore } from './dragStore';
 import { hitNodeIds, nodeRect } from './dom';
-import { resolveDrop, resizeBox, type Dragging, type DropTarget, type Point, type ResizeHandle } from './geometry';
+import {
+  resolveDrop,
+  resolveLayerDrop,
+  resizeBox,
+  type Dragging,
+  type DropTarget,
+  type Point,
+  type ResizeHandle,
+} from './geometry';
 import { trackPointer } from './track';
 
-function targetAt(point: Point, dragging: Dragging): DropTarget | null {
-  return resolveDrop({
+function targetAt(point: Point, dragging: Dragging): { target: DropTarget | null; area: 'canvas' | 'layers' | null } {
+  const layerRow = document.elementFromPoint?.(point.x, point.y)?.closest<HTMLElement>('[data-layer-id]');
+  const layerId = layerRow?.dataset.layerId;
+  if (layerRow && layerId) {
+    const rect = layerRow.getBoundingClientRect();
+    return {
+      target: resolveLayerDrop(
+        useEditorStore.getState().project,
+        layerId,
+        point,
+        { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        dragging,
+      ),
+      area: 'layers',
+    };
+  }
+
+  const target = resolveDrop({
     project: useEditorStore.getState().project,
     point,
     hitIds: hitNodeIds(point.x, point.y),
     rectOf: nodeRect,
     dragging,
   });
+  return { target, area: target ? 'canvas' : null };
 }
 
 interface TargetDragOptions {
@@ -29,7 +54,10 @@ export function beginTargetDrag(start: Point, opts: TargetDragOptions): void {
   const drag = useDragStore.getState();
   trackPointer(start, {
     onDragStart: (p) => drag.start(opts.dragging, opts.label, p),
-    onDragMove: (p) => drag.move(p, targetAt(p, opts.dragging)),
+    onDragMove: (p) => {
+      const { target, area } = targetAt(p, opts.dragging);
+      drag.move(p, target, area);
+    },
     onDragEnd: (_p, _s, cancelled) => {
       const target = useDragStore.getState().target;
       drag.end();

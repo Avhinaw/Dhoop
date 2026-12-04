@@ -16,7 +16,6 @@ function HomeScreen() {
   );
 }
 
-// Only the first screen is rendered; navigation between screens is not generated yet.
 export default function App() {
   return <HomeScreen />;
 }

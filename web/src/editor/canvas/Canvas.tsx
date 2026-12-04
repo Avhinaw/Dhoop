@@ -9,12 +9,13 @@ import { metaFor } from '../componentMeta';
 import { useEditorStore } from '../store';
 import { useUiStore } from '../uiStore';
 import { ViewportControls } from '../ViewportControls';
+import { ScreenTabs } from '../ScreenTabs';
 import { inlineTextKey } from './InlineEditor';
 import { Overlays } from './Overlays';
 
 /** The phone canvas: select, drag to rearrange, double-click to edit text. */
 export function Canvas() {
-  const screen = useEditorStore((s) => s.project.screens[0]);
+  const screen = useEditorStore((s) => s.project.screens.find((screen) => screen.id === s.activeScreenId));
   const frameRef = useRef<HTMLDivElement>(null);
   const deviceType = useUiStore((s) => s.deviceType);
   const viewportWidth = useUiStore((s) => s.viewportWidth);
@@ -55,6 +56,7 @@ export function Canvas() {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="z-10 shrink-0 border-b border-stone-200/70 bg-white/80 p-3">
+        <ScreenTabs />
         <ViewportControls />
       </div>
       <div

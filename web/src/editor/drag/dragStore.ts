@@ -1,13 +1,16 @@
 import { create } from 'zustand';
 import type { Dragging, DropTarget, Point } from './geometry';
 
+export type DropArea = 'canvas' | 'layers' | null;
+
 interface DragState {
   dragging: Dragging | null;
   label: string;
   point: Point | null;
   target: DropTarget | null;
+  area: DropArea;
   start: (dragging: Dragging, label: string, point: Point) => void;
-  move: (point: Point, target: DropTarget | null) => void;
+  move: (point: Point, target: DropTarget | null, area: DropArea) => void;
   end: () => void;
 }
 
@@ -17,7 +20,8 @@ export const useDragStore = create<DragState>()((set) => ({
   label: '',
   point: null,
   target: null,
-  start: (dragging, label, point) => set({ dragging, label, point, target: null }),
-  move: (point, target) => set({ point, target }),
-  end: () => set({ dragging: null, point: null, target: null }),
+  area: null,
+  start: (dragging, label, point) => set({ dragging, label, point, target: null, area: null }),
+  move: (point, target, area) => set({ point, target, area }),
+  end: () => set({ dragging: null, point: null, target: null, area: null }),
 }));

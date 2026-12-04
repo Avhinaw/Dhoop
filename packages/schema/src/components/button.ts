@@ -9,6 +9,7 @@ export const Button = defineComponent({
       title: z.string().min(1),
       color: z.string().optional(),
       disabled: z.boolean().optional(),
+      navigateTo: z.string().min(1).optional(),
     })
     .strict(),
   defaultProps: { title: 'Button' },

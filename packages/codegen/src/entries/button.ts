@@ -10,7 +10,7 @@ export const buttonCodegen = defineCodegen(
     tag: 'Pressable',
     attrs: [
       ...attr('disabled', props.disabled),
-      'onPress={() => {}}',
+      props.navigateTo ? `onPress={() => navigate(${JSON.stringify(props.navigateTo)})}` : 'onPress={() => {}}',
       ...mergeStyleAttrs(styleAttrs, '{ padding: 10, borderRadius: 6, backgroundColor: "#ea580c" }'),
     ],
     children:

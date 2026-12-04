@@ -123,3 +123,27 @@ export function wrapNode(project: Project, nodeId: string, wrapperId: string): E
     found.parent.children[found.index] = wrapper;
   });
 }
+
+export function addScreen(project: Project, screenId: string, rootId: string, name: string): EditResult {
+  return edit(project, (draft) => {
+    if (draft.screens.some((screen) => screen.id === screenId)) return `Screen "${screenId}" already exists`;
+    const root = createNode('View', rootId);
+    root.style.flex = 1;
+    draft.screens.push({ id: screenId, name, root });
+  });
+}
+
+export function deleteScreen(project: Project, screenId: string): EditResult {
+  return edit(project, (draft) => {
+    if (draft.screens.length <= 1) return 'The last screen cannot be deleted';
+    const index = draft.screens.findIndex((screen) => screen.id === screenId);
+    if (index < 0) return `Screen "${screenId}" not found`;
+    draft.screens.splice(index, 1);
+
+    const clearNavigation = (node: Node): void => {
+      if (node.props.navigateTo === screenId) delete node.props.navigateTo;
+      node.children.forEach(clearNavigation);
+    };
+    draft.screens.forEach((screen) => clearNavigation(screen.root));
+  });
+}

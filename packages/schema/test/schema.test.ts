@@ -83,6 +83,20 @@ describe('project validation rejects bad input', () => {
     expect(projectSchema.safeParse(p).success).toBe(false);
   });
 
+  it('rejects duplicate screen ids and unknown navigation destinations', () => {
+    const p = clone();
+    p.screens.push({ ...p.screens[0]!, name: 'Another screen' });
+    const duplicateScreenResult = projectSchema.safeParse(p);
+    expect(duplicateScreenResult.success).toBe(false);
+    expect(duplicateScreenResult.error?.issues.some((issue) => issue.message.includes('Duplicate screen id'))).toBe(true);
+
+    const withNavigation = clone();
+    const button = firstRoot(withNavigation).children[2];
+    if (!button) throw new Error('missing button');
+    button.props = { ...button.props, navigateTo: 'missing-screen' };
+    expect(projectSchema.safeParse(withNavigation).success).toBe(false);
+  });
+
   it('invalid style value', () => {
     const p = clone();
     firstChild(p).style = { backgroundColor: 'not-a-color' };

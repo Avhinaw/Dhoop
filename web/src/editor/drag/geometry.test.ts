@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseProject, type Node, type Project } from '@dhoop/schema';
-import { resizeBox, resolveDrop, type Rect } from './geometry';
+import { resizeBox, resolveDrop, resolveLayerDrop, type Rect } from './geometry';
 
 const n = (id: string, type: string, extra: Partial<Node> = {}): Node => ({
   id,
@@ -139,6 +139,32 @@ describe('resolveDrop', () => {
       dragging: { kind: 'block' },
     });
     expect(t).toMatchObject({ parentId: 'root', index: 2 });
+  });
+});
+
+describe('resolveLayerDrop', () => {
+  it('places a layer before or after the row it targets', () => {
+    expect(resolveLayerDrop(project, 'b', { x: 10, y: 52 }, rects.b!, { kind: 'new', type: 'Text' })).toMatchObject({
+      parentId: 'root',
+      index: 1,
+      indicator: { kind: 'line' },
+    });
+    expect(resolveLayerDrop(project, 'b', { x: 10, y: 98 }, rects.b!, { kind: 'new', type: 'Text' })).toMatchObject({
+      parentId: 'root',
+      index: 2,
+    });
+  });
+
+  it('nests into a container when dropped near its middle', () => {
+    expect(resolveLayerDrop(project, 'row', { x: 20, y: 150 }, rects.row!, { kind: 'new', type: 'Text' })).toMatchObject({
+      parentId: 'row',
+      index: 2,
+      indicator: { kind: 'inside' },
+    });
+  });
+
+  it('rejects drops into the dragged layer or its descendants', () => {
+    expect(resolveLayerDrop(project, 'c', { x: 20, y: 120 }, rects.c!, { kind: 'move', nodeId: 'row' })).toBeNull();
   });
 });
 

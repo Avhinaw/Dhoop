@@ -108,20 +108,59 @@ describe('generateExpoApp', () => {
       root: node({ id: `root-${id}`, type: 'View', style: { flex: 1 } }),
     });
     const out = generateExpoApp(project(screen('a'), screen('b')));
-    expect(out).toContain('function HomeScreen()');
-    expect(out).toContain('function HomeScreen2()');
+    expect(out).toContain('function HomeScreen({ navigate }:');
+    expect(out).toContain('function HomeScreen2({ navigate }:');
     expect(out).toContain('const homeScreenStyles =');
     expect(out).toContain('const homeScreen2Styles =');
   });
 
-  it('renders only the first screen from App', () => {
+  it('generates screen switching for a multi-screen app', () => {
     const out = generateExpoApp(
       project(
         { id: 'a', name: 'One', root: node({ id: 'r1', type: 'View' }) },
         { id: 'b', name: 'Two', root: node({ id: 'r2', type: 'View' }) },
       ),
     );
-    expect(out).toContain('return <OneScreen />;');
+    expect(out).toContain("import { useState } from 'react';");
+    expect(out).toContain('case "a": return <OneScreen navigate={navigate} />;');
+    expect(out).toContain('case "b": return <TwoScreen navigate={navigate} />;');
+  });
+
+  it('generates button and pressable navigation actions', () => {
+    const out = generateExpoApp(
+      project(
+        {
+          id: 'home',
+          name: 'Home',
+          root: node({
+            id: 'root-home',
+            type: 'View',
+            children: [
+              node({ id: 'button', type: 'Button', props: { title: 'Open', navigateTo: 'details' } }),
+              node({ id: 'pressable', type: 'Pressable', props: { title: 'More', navigateTo: 'details' } }),
+            ],
+          }),
+        },
+        { id: 'details', name: 'Details', root: node({ id: 'root-details', type: 'View' }) },
+      ),
+    );
+    expect(out.match(/onPress=\{\(\) => navigate\("details"\)\}/g)).toHaveLength(2);
+  });
+
+  it('rejects navigation targets that do not exist', () => {
+    expect(() =>
+      generateExpoApp(
+        project({
+          id: 'home',
+          name: 'Home',
+          root: node({
+            id: 'root',
+            type: 'View',
+            children: [node({ id: 'button', type: 'Button', props: { title: 'Open', navigateTo: 'missing' } })],
+          }),
+        }),
+      ),
+    ).toThrow(/Navigation target/);
   });
 
   it('handles a project with no screens', () => {

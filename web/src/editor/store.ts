@@ -23,6 +23,7 @@ export interface DropPlacement {
 
 interface EditorState {
   project: Project;
+  activeScreenId: string;
   selectedNodeId: string | null;
   past: Project[];
   future: Project[];
@@ -31,6 +32,9 @@ interface EditorState {
   lastEdit: { key: string; time: number } | null;
 
   selectNode: (id: string | null) => void;
+  setActiveScreen: (id: string) => void;
+  addScreen: () => ActionResult;
+  deleteScreen: (id: string) => ActionResult;
   addNode: (parentId: string, type: string, index?: number) => ActionResult;
   /** Adds into the selected container, after the selected leaf, or into the first screen's root. */
   addComponent: (type: string) => ActionResult;
@@ -54,6 +58,7 @@ const newId = (type: string): string => `${type.toLowerCase()}-${crypto.randomUU
 const initialState = () => ({
   // Parsing gives the store its own copy, so the shared sample is never mutated.
   project: parseProject(sampleProject),
+  activeScreenId: sampleProject.screens[0]?.id ?? '',
   selectedNodeId: null,
   past: [],
   future: [],
@@ -91,13 +96,19 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       if (getComponent(selected.node.type)?.acceptsChildren) return { parentId: selected.node.id };
       if (selected.parent) return { parentId: selected.parent.id, index: selected.index + 1 };
     }
-    const root = project.screens[0]?.root;
+    const activeScreenId = get().activeScreenId;
+    const root = (project.screens.find((screen) => screen.id === activeScreenId) ?? project.screens[0])?.root;
     return root ? { parentId: root.id } : undefined;
   };
 
   const keepSelection = (project: Project): string | null => {
     const id = get().selectedNodeId;
     return id !== null && locateNode(project, id) ? id : null;
+  };
+
+  const keepActiveScreen = (project: Project): string => {
+    const activeId = get().activeScreenId;
+    return project.screens.some((screen) => screen.id === activeId) ? activeId : project.screens[0]?.id ?? '';
   };
 
   const keyFor = (kind: string, nodeId: string, patch: Record<string, unknown>): string =>
@@ -108,6 +119,35 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     selectNode: (id) => {
       if (id === null || locateNode(get().project, id)) set({ selectedNodeId: id });
+    },
+
+    setActiveScreen: (id) => {
+      if (get().project.screens.some((screen) => screen.id === id)) {
+        set({ activeScreenId: id, selectedNodeId: null });
+      }
+    },
+
+    addScreen: () => {
+      const { project } = get();
+      let number = project.screens.length === 0 ? 1 : 2;
+      while (project.screens.some((screen) => screen.name === `Screen ${number}`)) number += 1;
+      const id = newId('screen');
+      const result = ops.addScreen(project, id, newId('view'), `Screen ${number}`);
+      return commit(result, { after: () => ({ activeScreenId: id, selectedNodeId: null }) });
+    },
+
+    deleteScreen: (id) => {
+      const result = ops.deleteScreen(get().project, id);
+      return commit(result, {
+        after: (project) => {
+          const currentActive = get().activeScreenId;
+          const currentSelection = get().selectedNodeId;
+          return {
+            ...(currentActive === id ? { activeScreenId: project.screens[0]?.id ?? '', selectedNodeId: null } : {}),
+            ...(currentSelection !== null && !locateNode(project, currentSelection) ? { selectedNodeId: null } : {}),
+          };
+        },
+      });
     },
 
     addNode: (parentId, type, index) => {
@@ -177,6 +217,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         past: past.slice(0, -1),
         future: [project, ...future],
         selectedNodeId: keepSelection(previous),
+        activeScreenId: keepActiveScreen(previous),
         lastEdit: null,
       });
     },
@@ -190,6 +231,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         past: [...past, project],
         future: rest,
         selectedNodeId: keepSelection(next),
+        activeScreenId: keepActiveScreen(next),
         lastEdit: null,
       });
     },

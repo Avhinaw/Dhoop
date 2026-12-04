@@ -11,7 +11,7 @@ interface ScreenOutput {
   imports: Set<string>;
 }
 
-function generateScreen(screen: Screen, componentName: string): ScreenOutput {
+function generateScreen(screen: Screen, componentName: string, supportsNavigation: boolean): ScreenOutput {
   const stylesVar = `${toCamelCase(componentName)}Styles`;
   const styleKeys = new UniqueNames();
   const styleLines: string[] = [];
@@ -33,7 +33,9 @@ function generateScreen(screen: Screen, componentName: string): ScreenOutput {
 
   const root = toElement(screen.root);
   const source = [
-    `function ${componentName}() {`,
+    supportsNavigation
+      ? `function ${componentName}({ navigate }: { navigate: (screenId: string) => void }) {`
+      : `function ${componentName}() {`,
     '  return (',
     printElement(root, 2),
     '  );',
@@ -58,24 +60,44 @@ export function generateExpoApp(input: Project): string {
   const project = parseProject(input);
 
   const screenNames = new UniqueNames();
+  const hasConfiguredNavigation = (node: Node): boolean =>
+    typeof node.props.navigateTo === 'string' || node.children.some(hasConfiguredNavigation);
+  const supportsNavigation =
+    project.screens.length > 1 || project.screens.some((screen) => hasConfiguredNavigation(screen.root));
   const screens = project.screens.map((screen) =>
-    generateScreen(screen, screenNames.next(`${toPascalCase(screen.name)}Screen`, 'Screen')),
+    generateScreen(screen, screenNames.next(`${toPascalCase(screen.name)}Screen`, 'Screen'), supportsNavigation),
   );
 
   const rnImports = [...new Set(screens.flatMap((s) => [...s.imports]))].sort();
   const first = screens[0];
 
-  const app = [
-    '// Only the first screen is rendered; navigation between screens is not generated yet.',
-    'export default function App() {',
-    first ? `  return <${first.componentName} />;` : '  return null;',
-    '}',
-  ].join('\n');
+  const appLines = ['export default function App() {'];
+  if (!first) {
+    appLines.push('  return null;');
+  } else if (supportsNavigation) {
+    const firstScreenId = project.screens[0]?.id;
+    appLines.push(
+      `  const [screenId, setScreenId] = useState(${JSON.stringify(firstScreenId)});`,
+      '  const navigate = (nextScreenId: string) => setScreenId(nextScreenId);',
+      '  switch (screenId) {',
+      ...project.screens.map(
+        (screen, index) => `    case ${JSON.stringify(screen.id)}: return <${screens[index]?.componentName} navigate={navigate} />;`,
+      ),
+      `    default: return <${first.componentName} navigate={navigate} />;`,
+      '  }',
+    );
+  } else {
+    appLines.push(`  return <${first.componentName} />;`);
+  }
+  appLines.push('}');
+  const app = appLines.join('\n');
 
   const top =
-    rnImports.length > 0
-      ? `${HEADER}\nimport { ${rnImports.join(', ')} } from 'react-native';`
-      : HEADER;
+    [
+      HEADER,
+      ...(supportsNavigation ? ["import { useState } from 'react';"] : []),
+      ...(rnImports.length > 0 ? [`import { ${rnImports.join(', ')} } from 'react-native';`] : []),
+    ].join('\n');
 
   const blocks = [
     top,

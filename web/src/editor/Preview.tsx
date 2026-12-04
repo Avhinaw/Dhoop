@@ -6,7 +6,7 @@ import { useUiStore } from './uiStore';
 
 /** The phone preview; clicking a component selects it, clicking elsewhere clears the selection. */
 export function Preview() {
-  const screen = useEditorStore((s) => s.project.screens[0]);
+  const screen = useEditorStore((s) => s.project.screens.find((screen) => screen.id === s.activeScreenId));
   const selectedId = useEditorStore((s) => s.selectedNodeId);
   const selectNode = useEditorStore((s) => s.selectNode);
   const deviceType = useUiStore((s) => s.deviceType);

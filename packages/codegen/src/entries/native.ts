@@ -51,12 +51,17 @@ export const scrollViewCodegen = defineCodegen(
 function pressableElement(
   title: string,
   disabled: boolean | undefined,
+  navigateTo: string | undefined,
   styleAttrs: string[],
   children: JsxElement[],
 ): JsxElement {
   return {
     tag: 'Pressable',
-    attrs: [...attr('disabled', disabled), 'onPress={() => {}}', ...styleAttrs],
+    attrs: [
+      ...attr('disabled', disabled),
+      navigateTo ? `onPress={() => navigate(${JSON.stringify(navigateTo)})}` : 'onPress={() => {}}',
+      ...styleAttrs,
+    ],
     children: children.length > 0 ? children : [{ tag: 'Text', attrs: [], children: [title] }],
   };
 }
@@ -64,7 +69,8 @@ function pressableElement(
 export const pressableCodegen = defineCodegen(
   PressableComponent,
   ['Pressable', 'Text'],
-  ({ props, styleAttrs, children }) => pressableElement(props.title, props.disabled, styleAttrs, children),
+  ({ props, styleAttrs, children }) =>
+    pressableElement(props.title, props.disabled, props.navigateTo, styleAttrs, children),
 );
 
 export const switchCodegen = defineCodegen(SwitchComponent, ['Switch', 'Text', 'View'], ({ props, styleAttrs }) => ({

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { locateNode } from '@dhoop/schema';
 import { App } from '../App';
 import { installPointerEvent, SAMPLE_LAYOUT, stubLayout } from '../test/dom';
+import type { Rect } from './drag/geometry';
 import { resetEditorStore, useEditorStore } from './store';
 import { resetUiStore, useUiStore } from './uiStore';
 
@@ -11,9 +12,11 @@ installPointerEvent();
 
 const state = () => useEditorStore.getState();
 const node = (id: string) => locateNode(state().project, id)?.node;
-const rootIds = (): string[] => state().project.screens[0]?.root.children.map((c) => c.id) ?? [];
+const rootIds = (): string[] =>
+  state().project.screens.find((screen) => screen.id === state().activeScreenId)?.root.children.map((c) => c.id) ?? [];
 
 let restoreLayout: () => void;
+let restoreLayerTargets: (() => void) | undefined;
 beforeEach(() => {
   resetEditorStore();
   resetUiStore();
@@ -22,6 +25,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  restoreLayerTargets?.();
+  restoreLayerTargets = undefined;
   restoreLayout();
 });
 
@@ -33,6 +38,43 @@ const release = (x: number, y: number) => fireEvent.pointerUp(window, at(x, y));
 const clickNode = (el: Element, x: number, y: number) => {
   press(el, x, y);
   release(x, y);
+};
+const stubLayerTargets = (tree: HTMLElement, rects: Record<string, Rect>) => {
+  const rows = [...tree.querySelectorAll<HTMLElement>('[data-layer-id]')];
+  const previousRects = rows.map((row) => [row, Object.getOwnPropertyDescriptor(row, 'getBoundingClientRect')] as const);
+  for (const row of rows) {
+    const rect = rects[row.dataset.layerId ?? ''];
+    if (!rect) continue;
+    Object.defineProperty(row, 'getBoundingClientRect', {
+      configurable: true,
+      value: () =>
+        ({
+          ...rect,
+          left: rect.x,
+          top: rect.y,
+          right: rect.x + rect.width,
+          bottom: rect.y + rect.height,
+          toJSON: () => rect,
+        }) as DOMRect,
+    });
+  }
+  const previousElementFromPoint = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+  Object.defineProperty(document, 'elementFromPoint', {
+    configurable: true,
+    value: (x: number, y: number) =>
+      rows.find((row) => {
+        const r = rects[row.dataset.layerId ?? ''];
+        return r && x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height;
+      }) ?? null,
+  });
+  return () => {
+    for (const [row, descriptor] of previousRects) {
+      if (descriptor) Object.defineProperty(row, 'getBoundingClientRect', descriptor);
+      else Reflect.deleteProperty(row, 'getBoundingClientRect');
+    }
+    if (previousElementFromPoint) Object.defineProperty(document, 'elementFromPoint', previousElementFromPoint);
+    else Reflect.deleteProperty(document, 'elementFromPoint');
+  };
 };
 // Scoped to the canvas: the property panel's text box can hold the same words.
 const nodeEl = (text: string) => within(document.querySelector('.canvas-surface') as HTMLElement).getByText(text);
@@ -114,6 +156,51 @@ describe('modes', () => {
   });
 });
 
+describe('screens and navigation', () => {
+  it('adds screens, edits their trees independently, and switches between them', () => {
+    const homeId = state().activeScreenId;
+    fireEvent.click(screen.getByRole('button', { name: 'Add screen' }));
+    const screenTab = screen.getByRole('tab', { name: 'Screen 2' });
+    expect(screenTab.getAttribute('aria-selected')).toBe('true');
+    const secondScreen = state().project.screens.find((item) => item.id === state().activeScreenId);
+    expect(secondScreen?.root.children).toHaveLength(0);
+
+    press(screen.getByRole('button', { name: 'Add Text' }), 50, 50);
+    release(50, 50);
+    expect(state().project.screens.find((item) => item.id === secondScreen?.id)?.root.children).toHaveLength(1);
+    fireEvent.click(screen.getByRole('tab', { name: 'Home' }));
+    expect(state().activeScreenId).toBe(homeId);
+    expect(rootIds()).toEqual(['title', 'subtitle', 'cta']);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Screen 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Screen 2 screen' }));
+    expect(state().project.screens).toHaveLength(1);
+    expect(state().activeScreenId).toBe(homeId);
+  });
+
+  it('lets buttons and pressables navigate to another screen', () => {
+    act(() => {
+      expect(state().addScreen().ok).toBe(true);
+    });
+    const destination = state().activeScreenId;
+    act(() => state().setActiveScreen('screen-home'));
+    advanced();
+
+    act(() => {
+      state().selectNode('cta');
+      expect(state().updateProps('cta', { navigateTo: destination })).toEqual({ ok: true });
+    });
+    expect((screen.getByLabelText('Navigate to') as HTMLSelectElement).value).toBe(destination);
+
+    act(() => {
+      expect(state().addNode('root', 'Pressable', 3).ok).toBe(true);
+    });
+    fireEvent.change(screen.getByLabelText('Navigate to'), { target: { value: destination } });
+    const pressableId = state().selectedNodeId;
+    expect(locateNode(state().project, pressableId ?? '')?.node.props.navigateTo).toBe(destination);
+  });
+});
+
 describe('selecting', () => {
   it('selects a node by pressing it on the canvas and shows simple controls', () => {
     clickNode(nodeEl('Welcome to Dhoop'), 100, 310);
@@ -132,8 +219,55 @@ describe('selecting', () => {
   it('selects from the Layers tab in Advanced', () => {
     advanced();
     fireEvent.click(screen.getByRole('tab', { name: 'Layers' }));
-    fireEvent.click(within(screen.getByRole('tree')).getByRole('button', { name: /subtitle/ }));
+    fireEvent.click(within(screen.getByRole('tree')).getByRole('button', { name: 'Select Text subtitle' }));
     expect(state().selectedNodeId).toBe('subtitle');
+  });
+});
+
+describe('Layers drag and drop', () => {
+  const openLayers = () => {
+    advanced();
+    fireEvent.click(screen.getByRole('tab', { name: 'Layers' }));
+    return screen.getByRole('tree', { name: 'Layers' });
+  };
+
+  it('reorders layers by dragging a row', () => {
+    const tree = openLayers();
+    restoreLayerTargets = stubLayerTargets(tree, {
+      root: { x: 0, y: 0, width: 220, height: 24 },
+      title: { x: 0, y: 24, width: 220, height: 24 },
+      subtitle: { x: 0, y: 48, width: 220, height: 24 },
+      cta: { x: 0, y: 72, width: 220, height: 24 },
+    });
+
+    press(within(tree).getByRole('button', { name: 'Select Text title' }), 20, 36);
+    moveTo(100, 66);
+    expect(screen.getByTestId('layer-drop-indicator').getAttribute('data-kind')).toBe('line');
+    expect(screen.queryByTestId('drop-indicator')).toBeNull();
+    release(100, 66);
+    expect(rootIds()).toEqual(['subtitle', 'title', 'cta']);
+  });
+
+  it('nests a dragged layer inside a container', () => {
+    act(() => {
+      expect(state().addNode('root', 'View', 3).ok).toBe(true);
+    });
+    const containerId = state().selectedNodeId;
+    expect(containerId).not.toBeNull();
+    const tree = openLayers();
+    restoreLayerTargets = stubLayerTargets(tree, {
+      root: { x: 0, y: 0, width: 220, height: 24 },
+      title: { x: 0, y: 24, width: 220, height: 24 },
+      subtitle: { x: 0, y: 48, width: 220, height: 24 },
+      cta: { x: 0, y: 72, width: 220, height: 24 },
+      [containerId ?? '']: { x: 0, y: 96, width: 220, height: 24 },
+    });
+
+    press(within(tree).getByRole('button', { name: 'Select Text title' }), 20, 36);
+    moveTo(100, 108);
+    expect(screen.getByTestId('layer-drop-indicator').getAttribute('data-kind')).toBe('inside');
+    release(100, 108);
+    expect(locateNode(state().project, 'title')?.parent?.id).toBe(containerId);
   });
 });
 
@@ -192,6 +326,29 @@ describe('drag and drop', () => {
     expect(rootIds()[3]).toMatch(/^text-/);
     expect(screen.queryByTestId('drop-indicator')).toBeNull();
     expect(screen.queryByTestId('drag-ghost')).toBeNull();
+  });
+
+  it('adds a library element inside a container on the canvas', () => {
+    let containerId: string | null = null;
+    act(() => {
+      expect(state().addNode('root', 'View', 3).ok).toBe(true);
+      containerId = state().selectedNodeId;
+    });
+    expect(containerId).not.toBeNull();
+    restoreLayout();
+    restoreLayout = stubLayout({
+      ...SAMPLE_LAYOUT,
+      [containerId ?? '']: { x: 24, y: 440, width: 327, height: 100 },
+    });
+
+    press(screen.getByRole('button', { name: 'Add Switch' }), 50, 50);
+    moveTo(100, 490);
+    expect(screen.getByTestId('drop-indicator').getAttribute('data-kind')).toBe('inside');
+    release(100, 490);
+
+    const switchId = state().selectedNodeId;
+    expect(locateNode(state().project, switchId ?? '')?.node.type).toBe('Switch');
+    expect(locateNode(state().project, switchId ?? '')?.parent?.id).toBe(containerId);
   });
 
   it('drops a block at the pointer', () => {

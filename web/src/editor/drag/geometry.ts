@@ -106,6 +106,48 @@ export function resolveDrop({ project, point, hitIds, rectOf, dragging }: Resolv
   };
 }
 
+/** Resolves before/after/inside drop positions for the compact Layers tree. */
+export function resolveLayerDrop(
+  project: Project,
+  targetId: string,
+  point: Point,
+  rect: Rect,
+  dragging: Dragging,
+): DropTarget | null {
+  const moving = dragging.kind === 'move' ? locateNode(project, dragging.nodeId)?.node : undefined;
+  if (moving && isSelfOrDescendant(moving, targetId)) return null;
+
+  const found = locateNode(project, targetId);
+  if (!found) return null;
+  const ratio = rect.height > 0 ? (point.y - rect.y) / rect.height : 0.5;
+  const canContain = getComponent(found.node.type)?.acceptsChildren === true;
+
+  if (canContain && ratio >= 0.25 && ratio <= 0.75) {
+    const children = found.node.children.filter((child) => child.id !== moving?.id);
+    return {
+      parentId: found.node.id,
+      index: children.length,
+      indicator: { kind: 'inside', rect },
+    };
+  }
+
+  if (!found.parent) return null;
+  const siblings = found.parent.children.filter((child) => child.id !== moving?.id);
+  const targetIndex = siblings.findIndex((child) => child.id === targetId);
+  if (targetIndex < 0) return null;
+  const before = ratio < 0.5;
+  const edgeY = before ? rect.y : rect.y + rect.height;
+
+  return {
+    parentId: found.parent.id,
+    index: before ? targetIndex : targetIndex + 1,
+    indicator: {
+      kind: 'line',
+      rect: { x: rect.x, y: edgeY - LINE / 2, width: rect.width, height: LINE },
+    },
+  };
+}
+
 export type ResizeHandle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 export interface Box {
   left: number;

@@ -39,6 +39,7 @@ export function Overlays({ frameRef }: { frameRef: RefObject<HTMLDivElement | nu
   const mode = useUiStore((s) => s.mode);
   const dragging = useDragStore((s) => s.dragging);
   const target = useDragStore((s) => s.target);
+  const targetArea = useDragStore((s) => s.area);
   const [m, setM] = useState<Measured>({ origin: { x: 0, y: 0 }, selected: null, hovered: null });
 
   const measure = useCallback(() => {
@@ -98,7 +99,7 @@ export function Overlays({ frameRef }: { frameRef: RefObject<HTMLDivElement | nu
         </>
       )}
 
-      {target && (
+      {target && targetArea !== 'layers' && (
         <div
           data-testid="drop-indicator"
           data-kind={target.indicator.kind}

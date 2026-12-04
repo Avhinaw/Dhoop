@@ -30,7 +30,7 @@ export const ScrollView = defineComponent({
 export const Pressable = defineComponent({
   type: 'Pressable',
   label: 'Pressable',
-  propsSchema: z.object({ title: z.string(), disabled: z.boolean().optional() }).strict(),
+  propsSchema: z.object({ title: z.string(), disabled: z.boolean().optional(), navigateTo: z.string().min(1).optional() }).strict(),
   defaultProps: { title: 'Press me' },
   defaultStyle: { padding: 12, backgroundColor: '#f5f5f4', borderRadius: 8 },
   acceptsChildren: true,

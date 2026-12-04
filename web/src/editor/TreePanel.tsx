@@ -2,7 +2,7 @@ import type { Node } from '@dhoop/schema';
 import { useEditorStore } from './store';
 
 export function TreePanel() {
-  const root = useEditorStore((s) => s.project.screens[0]?.root);
+  const root = useEditorStore((s) => s.project.screens.find((screen) => screen.id === s.activeScreenId)?.root);
   if (!root) return <p className="text-sm text-neutral-500">No screens</p>;
   return (
     <ul role="tree" aria-label="Component tree">

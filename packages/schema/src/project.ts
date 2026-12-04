@@ -22,6 +22,14 @@ type Path = (string | number)[];
 /** Registry-level checks: known type, valid props, children allowed, unique ids. */
 export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
   const seenIds = new Set<string>();
+  const screenIds = new Set<string>();
+
+  project.screens.forEach((screen, i) => {
+    if (screenIds.has(screen.id)) {
+      ctx.addIssue({ code: 'custom', path: ['screens', i, 'id'], message: `Duplicate screen id "${screen.id}"` });
+    }
+    screenIds.add(screen.id);
+  });
 
   const visit = (node: Node, path: Path): void => {
     if (seenIds.has(node.id)) {
@@ -38,6 +46,14 @@ export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
         for (const issue of result.error.issues) {
           ctx.addIssue({ code: 'custom', path: [...path, 'props', ...issue.path.map(String)], message: issue.message });
         }
+      }
+      const navigateTo = node.props.navigateTo;
+      if (typeof navigateTo === 'string' && !screenIds.has(navigateTo)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [...path, 'props', 'navigateTo'],
+          message: `Navigation target "${navigateTo}" does not exist`,
+        });
       }
       if (!def.acceptsChildren && node.children.length > 0) {
         ctx.addIssue({ code: 'custom', path: [...path, 'children'], message: `${node.type} cannot have children` });
