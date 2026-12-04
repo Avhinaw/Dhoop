@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ActionResult } from './store';
 
 export type FieldKind = 'text' | 'number' | 'size' | 'color' | 'boolean' | 'select';
@@ -33,9 +33,18 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
   const id = useId();
   const [draft, setDraft] = useState(value === undefined ? '' : String(value));
   const [error, setError] = useState<string | null>(null);
+  // Last value this field itself wrote, so only outside changes (e.g. undo) reset the draft.
+  const written = useRef<unknown>(value);
+  useEffect(() => {
+    if (value !== written.current) {
+      written.current = value;
+      setDraft(value === undefined ? '' : String(value));
+    }
+  }, [value]);
 
   const commit = (next: unknown) => {
     const result = onCommit(next);
+    if (result.ok) written.current = next;
     setError(result.ok ? null : result.error);
   };
 

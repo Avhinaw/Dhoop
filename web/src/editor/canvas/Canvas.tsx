@@ -1,0 +1,80 @@
+import { useRef, type PointerEvent } from 'react';
+import { NodeRenderer } from '@dhoop/renderer';
+import { locateNode } from '@dhoop/schema';
+import { PhoneFrame } from '../../PhoneFrame';
+import { beginFreeMove, beginTargetDrag } from '../drag/actions';
+import { nodeIdFromTarget } from '../drag/dom';
+import { useDragStore } from '../drag/dragStore';
+import { metaFor } from '../componentMeta';
+import { useEditorStore } from '../store';
+import { useUiStore } from '../uiStore';
+import { inlineTextKey } from './InlineEditor';
+import { Overlays } from './Overlays';
+
+/** The phone canvas: select, drag to rearrange, double-click to edit text. */
+export function Canvas() {
+  const screen = useEditorStore((s) => s.project.screens[0]);
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  const onSurfaceDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const id = nodeIdFromTarget(e.target);
+    if (!id) return;
+    const store = useEditorStore.getState();
+    store.selectNode(id);
+    const found = locateNode(store.project, id);
+    if (!found?.parent) return; // a screen's root can be selected but not dragged
+
+    const start = { x: e.clientX, y: e.clientY };
+    if (found.node.style.position === 'absolute') {
+      beginFreeMove(start, id);
+    } else {
+      beginTargetDrag(start, {
+        dragging: { kind: 'move', nodeId: id },
+        label: metaFor(found.node.type).label,
+        onDrop: (t) => useEditorStore.getState().moveNode(id, t.parentId, t.index),
+      });
+    }
+  };
+
+  const onSurfaceDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const id = nodeIdFromTarget(e.target);
+    const node = id ? locateNode(useEditorStore.getState().project, id)?.node : undefined;
+    if (node && inlineTextKey(node.type)) useUiStore.getState().setEditing(node.id);
+  };
+
+  const onSurfaceMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (useDragStore.getState().dragging) return;
+    useUiStore.getState().setHovered(nodeIdFromTarget(e.target));
+  };
+
+  return (
+    <div
+      className="canvas-bg relative flex-1 overflow-auto"
+      // Clicking the backdrop (not the phone or its overlays) clears the selection.
+      onPointerDown={(e) => {
+        if (e.target instanceof Element && !e.target.closest('[data-keep-selection]')) {
+          useEditorStore.getState().selectNode(null);
+        }
+      }}
+    >
+      <div className="flex min-h-full items-start justify-center px-10 py-10">
+        <div ref={frameRef} className="relative">
+          <PhoneFrame>
+            <div
+              data-keep-selection
+              className="canvas-surface flex flex-1 flex-col"
+              onPointerDownCapture={onSurfaceDown}
+              onDoubleClick={onSurfaceDoubleClick}
+              onPointerMove={onSurfaceMove}
+              onPointerLeave={() => useUiStore.getState().setHovered(null)}
+            >
+              {screen ? <NodeRenderer node={screen.root} editor={{ selectedId: null }} /> : <p>No screens</p>}
+            </div>
+          </PhoneFrame>
+          <Overlays frameRef={frameRef} />
+        </div>
+      </div>
+    </div>
+  );
+}

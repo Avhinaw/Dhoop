@@ -1,13 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { locateNode, parseProject, sampleProject } from '@dhoop/schema';
-import { useEditorStore } from './store';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { locateNode, sampleProject } from '@dhoop/schema';
+import { resetEditorStore, useEditorStore } from './store';
 
 const state = () => useEditorStore.getState();
 const rootChildIds = (): string[] =>
   state().project.screens[0]?.root.children.map((c) => c.id) ?? [];
 
 beforeEach(() => {
-  useEditorStore.setState({ project: parseProject(sampleProject), selectedNodeId: null });
+  resetEditorStore();
 });
 
 describe('initial state', () => {
@@ -72,7 +72,7 @@ describe('updateStyle', () => {
   it('rejects invalid style values and unknown keys', () => {
     const before = state().project;
     expect(state().updateStyle('title', { backgroundColor: 'red' }).ok).toBe(false);
-    expect(state().updateStyle('title', { position: 'absolute' }).ok).toBe(false);
+    expect(state().updateStyle('title', { zIndex: 5 }).ok).toBe(false);
     expect(state().project).toBe(before);
   });
 });
@@ -167,5 +167,128 @@ describe('error messages', () => {
   it('are readable without a schema path', () => {
     const result = state().addNode('cta', 'Text');
     expect(result).toEqual({ ok: false, error: 'Button cannot have children' });
+  });
+});
+
+
+describe('duplicate, wrap and reorder', () => {
+  it('duplicates a node right after the original and selects the copy', () => {
+    expect(state().duplicateNode('subtitle')).toEqual({ ok: true });
+    const ids = rootChildIds();
+    expect(ids).toHaveLength(4);
+    expect(ids.slice(0, 2)).toEqual(['title', 'subtitle']);
+    expect(ids[2]).toMatch(/^text-/);
+    expect(state().selectedNodeId).toBe(ids[2]);
+    expect(locateNode(state().project, ids[2] ?? '')?.node.props).toEqual({ text: 'Built from a JSON tree.' });
+  });
+
+  it("refuses to duplicate or wrap a screen's root", () => {
+    expect(state().duplicateNode('root').ok).toBe(false);
+    expect(state().wrapNode('root').ok).toBe(false);
+  });
+
+  it('wraps a node in a new container in the same spot', () => {
+    expect(state().wrapNode('subtitle')).toEqual({ ok: true });
+    const wrapper = state().project.screens[0]?.root.children[1];
+    expect(wrapper?.type).toBe('View');
+    expect(wrapper?.children.map((c) => c.id)).toEqual(['subtitle']);
+    expect(rootChildIds()).toHaveLength(3);
+  });
+
+  it('moves a node up and down, stopping at the ends', () => {
+    state().moveNodeBy('title', 1);
+    expect(rootChildIds()).toEqual(['subtitle', 'title', 'cta']);
+    state().moveNodeBy('title', -1);
+    state().moveNodeBy('title', -1);
+    expect(rootChildIds()).toEqual(['title', 'subtitle', 'cta']);
+    const before = state().project;
+    state().moveNodeBy('cta', 1);
+    expect(state().project).toBe(before);
+  });
+});
+
+describe('blocks', () => {
+  it('inserts a block and selects its root', () => {
+    expect(state().insertBlock('hero')).toEqual({ ok: true });
+    expect(rootChildIds()).toHaveLength(4);
+    const id = state().selectedNodeId ?? '';
+    expect(locateNode(state().project, id)?.node.children).toHaveLength(3);
+  });
+
+  it('inserts at a drop position', () => {
+    state().insertBlock('card', { parentId: 'root', index: 0 });
+    expect(rootChildIds()[0]).toBe(state().selectedNodeId);
+  });
+
+  it('rejects an unknown block', () => {
+    expect(state().insertBlock('nope').ok).toBe(false);
+  });
+});
+
+describe('undo / redo', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('undoes and redoes structural edits', () => {
+    state().deleteNode('subtitle');
+    state().addComponent('Text');
+    expect(rootChildIds()).toHaveLength(3);
+    state().undo();
+    expect(rootChildIds()).toEqual(['title', 'cta']);
+    state().undo();
+    expect(rootChildIds()).toEqual(['title', 'subtitle', 'cta']);
+    state().redo();
+    expect(rootChildIds()).toEqual(['title', 'cta']);
+  });
+
+  it('drops the redo history after a new edit', () => {
+    state().deleteNode('subtitle');
+    state().undo();
+    state().deleteNode('cta');
+    expect(state().future).toHaveLength(0);
+  });
+
+  it('clears a selection that undo removes', () => {
+    state().addComponent('Text');
+    expect(state().selectedNodeId).not.toBeNull();
+    state().undo();
+    expect(state().selectedNodeId).toBeNull();
+  });
+
+  it('merges quick successive edits to one field into a single undo step', () => {
+    vi.useFakeTimers();
+    state().updateStyle('title', { fontSize: 30 });
+    vi.advanceTimersByTime(200);
+    state().updateStyle('title', { fontSize: 31 });
+    vi.advanceTimersByTime(200);
+    state().updateStyle('title', { fontSize: 32 });
+    expect(state().past).toHaveLength(1);
+    state().undo();
+    expect(locateNode(state().project, 'title')?.node.style.fontSize).toBe(28);
+  });
+
+  it('starts a new undo step after a pause or for a different field', () => {
+    vi.useFakeTimers();
+    state().updateStyle('title', { fontSize: 30 });
+    vi.advanceTimersByTime(2000);
+    state().updateStyle('title', { fontSize: 31 });
+    state().updateStyle('title', { color: '#000000' });
+    expect(state().past).toHaveLength(3);
+  });
+
+  it('treats a gesture as one undo step however many edits it contains', () => {
+    state().beginGesture();
+    state().updateStyle('title', { left: 1, top: 1 });
+    state().updateStyle('title', { left: 5, top: 9 });
+    state().updateStyle('title', { left: 20, top: 30 });
+    state().endGesture();
+    expect(state().past).toHaveLength(1);
+    state().undo();
+    expect(locateNode(state().project, 'title')?.node.style).not.toHaveProperty('left');
+  });
+
+  it('adds no history for an empty gesture', () => {
+    state().beginGesture();
+    state().endGesture();
+    expect(state().past).toHaveLength(0);
   });
 });

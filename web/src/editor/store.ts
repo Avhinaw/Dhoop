@@ -1,37 +1,110 @@
 import { create } from 'zustand';
-import { getComponent, locateNode, parseProject, sampleProject, type Project } from '@dhoop/schema';
+import {
+  blocks,
+  cloneNode,
+  getComponent,
+  locateNode,
+  parseProject,
+  sampleProject,
+  type Project,
+} from '@dhoop/schema';
 import * as ops from './operations';
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
+const MAX_HISTORY = 100;
+/** Edits to the same field within this window share one undo step (typing, slider drags). */
+const COALESCE_MS = 1000;
+
+export interface DropPlacement {
+  parentId: string;
+  index?: number;
+}
+
 interface EditorState {
   project: Project;
   selectedNodeId: string | null;
+  past: Project[];
+  future: Project[];
+  /** Set while a drag gesture is running: all edits until endGesture are one undo step. */
+  gestureBase: Project | null;
+  lastEdit: { key: string; time: number } | null;
 
   selectNode: (id: string | null) => void;
   addNode: (parentId: string, type: string, index?: number) => ActionResult;
   /** Adds into the selected container, after the selected leaf, or into the first screen's root. */
   addComponent: (type: string) => ActionResult;
+  insertBlock: (blockId: string, at?: DropPlacement) => ActionResult;
+  duplicateNode: (nodeId: string) => ActionResult;
+  wrapNode: (nodeId: string) => ActionResult;
+  moveNodeBy: (nodeId: string, delta: -1 | 1) => ActionResult;
   updateProps: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
   updateStyle: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
   deleteNode: (nodeId: string) => ActionResult;
   moveNode: (nodeId: string, newParentId: string, index?: number) => ActionResult;
+
+  undo: () => void;
+  redo: () => void;
+  beginGesture: () => void;
+  endGesture: () => void;
 }
 
 const newId = (type: string): string => `${type.toLowerCase()}-${crypto.randomUUID().slice(0, 8)}`;
 
+const initialState = () => ({
+  // Parsing gives the store its own copy, so the shared sample is never mutated.
+  project: parseProject(sampleProject),
+  selectedNodeId: null,
+  past: [],
+  future: [],
+  gestureBase: null,
+  lastEdit: null,
+});
+
 export const useEditorStore = create<EditorState>()((set, get) => {
-  /** Applies an edit result; on success runs `after` against the new project. */
-  const commit = (result: ops.EditResult, after?: (project: Project) => Partial<EditorState>): ActionResult => {
+  /** Applies an edit result; on success records history and runs `after`. */
+  const commit = (
+    result: ops.EditResult,
+    opts: { coalesceKey?: string; after?: (project: Project) => Partial<EditorState> } = {},
+  ): ActionResult => {
     if (!result.ok) return result;
-    set({ project: result.project, ...after?.(result.project) });
+    const { project: previous, past, gestureBase, lastEdit } = get();
+    const now = Date.now();
+    const coalesce =
+      opts.coalesceKey !== undefined && lastEdit?.key === opts.coalesceKey && now - lastEdit.time < COALESCE_MS;
+    const skipHistory = gestureBase !== null || coalesce;
+    set({
+      project: result.project,
+      past: skipHistory ? past : [...past.slice(-(MAX_HISTORY - 1)), previous],
+      future: [],
+      lastEdit: opts.coalesceKey === undefined ? null : { key: opts.coalesceKey, time: now },
+      ...opts.after?.(result.project),
+    });
     return { ok: true };
   };
 
+  /** Where a new thing goes when the user clicks instead of dropping it somewhere. */
+  const defaultPlacement = (): DropPlacement | undefined => {
+    const { project, selectedNodeId } = get();
+    const selected = selectedNodeId === null ? undefined : locateNode(project, selectedNodeId);
+    if (selected) {
+      if (getComponent(selected.node.type)?.acceptsChildren) return { parentId: selected.node.id };
+      if (selected.parent) return { parentId: selected.parent.id, index: selected.index + 1 };
+    }
+    const root = project.screens[0]?.root;
+    return root ? { parentId: root.id } : undefined;
+  };
+
+  const keepSelection = (project: Project): string | null => {
+    const id = get().selectedNodeId;
+    return id !== null && locateNode(project, id) ? id : null;
+  };
+
+  const keyFor = (kind: string, nodeId: string, patch: Record<string, unknown>): string =>
+    `${kind}:${nodeId}:${Object.keys(patch).sort().join(',')}`;
+
   return {
-    // Parsing gives the store its own copy, so the shared sample is never mutated.
-    project: parseProject(sampleProject),
-    selectedNodeId: null,
+    ...initialState(),
 
     selectNode: (id) => {
       if (id === null || locateNode(get().project, id)) set({ selectedNodeId: id });
@@ -39,32 +112,100 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     addNode: (parentId, type, index) => {
       const id = newId(type);
-      return commit(ops.addNode(get().project, parentId, type, id, index), () => ({ selectedNodeId: id }));
+      return commit(ops.addNode(get().project, parentId, type, id, index), { after: () => ({ selectedNodeId: id }) });
     },
 
     addComponent: (type) => {
-      const { project, selectedNodeId, addNode } = get();
-      const selected = selectedNodeId === null ? undefined : locateNode(project, selectedNodeId);
-      if (selected) {
-        if (getComponent(selected.node.type)?.acceptsChildren) return addNode(selected.node.id, type);
-        if (selected.parent) return addNode(selected.parent.id, type, selected.index + 1);
-      }
-      const root = project.screens[0]?.root;
-      return root ? addNode(root.id, type) : { ok: false, error: 'The project has no screens' };
+      const at = defaultPlacement();
+      return at ? get().addNode(at.parentId, type, at.index) : { ok: false, error: 'The project has no screens' };
     },
 
-    updateProps: (nodeId, patch) => commit(ops.updateProps(get().project, nodeId, patch)),
+    insertBlock: (blockId, at) => {
+      const block = blocks.find((b) => b.id === blockId);
+      if (!block) return { ok: false, error: `Unknown block "${blockId}"` };
+      const target = at ?? defaultPlacement();
+      if (!target) return { ok: false, error: 'The project has no screens' };
+      const node = block.build(newId);
+      return commit(ops.insertNode(get().project, target.parentId, node, target.index), {
+        after: () => ({ selectedNodeId: node.id }),
+      });
+    },
 
-    updateStyle: (nodeId, patch) => commit(ops.updateStyle(get().project, nodeId, patch)),
+    duplicateNode: (nodeId) => {
+      const found = locateNode(get().project, nodeId);
+      if (!found) return { ok: false, error: `Node "${nodeId}" not found` };
+      if (!found.parent) return { ok: false, error: "A screen's root node can't be duplicated" };
+      const copy = cloneNode(found.node, newId);
+      return commit(ops.insertNode(get().project, found.parent.id, copy, found.index + 1), {
+        after: () => ({ selectedNodeId: copy.id }),
+      });
+    },
+
+    wrapNode: (nodeId) => commit(ops.wrapNode(get().project, nodeId, newId('View'))),
+
+    moveNodeBy: (nodeId, delta) => {
+      const found = locateNode(get().project, nodeId);
+      if (!found?.parent) return { ok: false, error: "A screen's root node can't be moved" };
+      const target = found.index + delta;
+      if (target < 0 || target >= found.parent.children.length) return { ok: true };
+      return commit(ops.moveNode(get().project, nodeId, found.parent.id, target));
+    },
+
+    updateProps: (nodeId, patch) =>
+      commit(ops.updateProps(get().project, nodeId, patch), { coalesceKey: keyFor('props', nodeId, patch) }),
+
+    updateStyle: (nodeId, patch) =>
+      commit(ops.updateStyle(get().project, nodeId, patch), { coalesceKey: keyFor('style', nodeId, patch) }),
 
     deleteNode: (nodeId) =>
-      commit(ops.deleteNode(get().project, nodeId), (project) => {
+      commit(ops.deleteNode(get().project, nodeId), {
         // Clear the selection if the deleted node (or its parent chain) took it with it.
-        const selected = get().selectedNodeId;
-        return selected !== null && !locateNode(project, selected) ? { selectedNodeId: null } : {};
+        after: (project) => {
+          const selected = get().selectedNodeId;
+          return selected !== null && !locateNode(project, selected) ? { selectedNodeId: null } : {};
+        },
       }),
 
-    moveNode: (nodeId, newParentId, index) =>
-      commit(ops.moveNode(get().project, nodeId, newParentId, index)),
+    moveNode: (nodeId, newParentId, index) => commit(ops.moveNode(get().project, nodeId, newParentId, index)),
+
+    undo: () => {
+      const { past, project, future } = get();
+      const previous = past[past.length - 1];
+      if (!previous) return;
+      set({
+        project: previous,
+        past: past.slice(0, -1),
+        future: [project, ...future],
+        selectedNodeId: keepSelection(previous),
+        lastEdit: null,
+      });
+    },
+
+    redo: () => {
+      const { past, project, future } = get();
+      const [next, ...rest] = future;
+      if (!next) return;
+      set({
+        project: next,
+        past: [...past, project],
+        future: rest,
+        selectedNodeId: keepSelection(next),
+        lastEdit: null,
+      });
+    },
+
+    beginGesture: () => set({ gestureBase: get().project, lastEdit: null }),
+
+    endGesture: () => {
+      const { gestureBase, project, past } = get();
+      if (!gestureBase) return;
+      set({
+        gestureBase: null,
+        past: gestureBase === project ? past : [...past.slice(-(MAX_HISTORY - 1)), gestureBase],
+      });
+    },
   };
 });
+
+/** Back to the sample project with empty history. Used by tests. */
+export const resetEditorStore = (): void => useEditorStore.setState(initialState());

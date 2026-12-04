@@ -4,6 +4,7 @@ import {
   isSelfOrDescendant,
   locateNode,
   projectSchema,
+  type Node,
   type Project,
 } from '@dhoop/schema';
 
@@ -99,5 +100,26 @@ export function moveNode(project: Project, nodeId: string, newParentId: string, 
     found.parent.children.splice(found.index, 1);
     const at = Math.min(Math.max(index ?? newParent.children.length, 0), newParent.children.length);
     newParent.children.splice(at, 0, found.node);
+  });
+}
+
+/** Inserts an already-built subtree (a block or a duplicate) under the parent. */
+export function insertNode(project: Project, parentId: string, node: Node, index?: number): EditResult {
+  return edit(project, (draft) => {
+    const parent = locateNode(draft, parentId)?.node;
+    if (!parent) return `Node "${parentId}" not found`;
+    parent.children.splice(index ?? parent.children.length, 0, node);
+  });
+}
+
+/** Replaces the node with a View that contains it. */
+export function wrapNode(project: Project, nodeId: string, wrapperId: string): EditResult {
+  return edit(project, (draft) => {
+    const found = locateNode(draft, nodeId);
+    if (!found) return `Node "${nodeId}" not found`;
+    if (!found.parent) return "A screen's root node can't be wrapped";
+    const wrapper = createNode('View', wrapperId);
+    wrapper.children = [found.node];
+    found.parent.children[found.index] = wrapper;
   });
 }

@@ -1,116 +1,360 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { locateNode, parseProject, sampleProject } from '@dhoop/schema';
+import { locateNode } from '@dhoop/schema';
 import { App } from '../App';
-import { useEditorStore } from './store';
+import { installPointerEvent, SAMPLE_LAYOUT, stubLayout } from '../test/dom';
+import { resetEditorStore, useEditorStore } from './store';
+import { resetUiStore, useUiStore } from './uiStore';
+
+installPointerEvent();
 
 const state = () => useEditorStore.getState();
-const treeItem = (id: string) => within(screen.getByRole('tree')).getByRole('button', { name: new RegExp(` ${id}$`) });
+const node = (id: string) => locateNode(state().project, id)?.node;
+const rootIds = (): string[] => state().project.screens[0]?.root.children.map((c) => c.id) ?? [];
 
+let restoreLayout: () => void;
 beforeEach(() => {
-  useEditorStore.setState({ project: parseProject(sampleProject), selectedNodeId: null });
+  resetEditorStore();
+  resetUiStore();
+  restoreLayout = stubLayout(SAMPLE_LAYOUT);
   render(<App />);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  restoreLayout();
+});
 
-describe('selection', () => {
-  it('selects a node by clicking it in the preview', () => {
-    fireEvent.click(screen.getByText('Welcome to Dhoop'));
-    expect(state().selectedNodeId).toBe('title');
-    expect(screen.getByLabelText('Text')).toHaveProperty('value', 'Welcome to Dhoop');
+const at = (x: number, y: number) => ({ clientX: x, clientY: y, button: 0 });
+const press = (el: Element, x: number, y: number) => fireEvent.pointerDown(el, at(x, y));
+const moveTo = (x: number, y: number) => fireEvent.pointerMove(window, at(x, y));
+const release = (x: number, y: number) => fireEvent.pointerUp(window, at(x, y));
+/** A plain click on a canvas element. */
+const clickNode = (el: Element, x: number, y: number) => {
+  press(el, x, y);
+  release(x, y);
+};
+// Scoped to the canvas: the property panel's text box can hold the same words.
+const nodeEl = (text: string) => within(document.querySelector('.canvas-surface') as HTMLElement).getByText(text);
+const advanced = () => fireEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+
+describe('modes', () => {
+  it('starts in Regular with only the essentials', () => {
+    expect(screen.getByRole('radio', { name: 'Regular' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByRole('tab', { name: 'Layers' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Code' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add Text' })).toBeTruthy();
   });
 
-  it('selects a node by clicking its row in the tree', () => {
-    fireEvent.click(treeItem('subtitle'));
+  it('reveals layers, code, JSON and all properties in Advanced', () => {
+    advanced();
+    expect(screen.getByRole('tab', { name: 'Layers' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Code' }));
+    expect(screen.getByText(/export default function App/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'JSON' }));
+    expect(screen.getByText(/"schemaVersion"/)).toBeTruthy();
+  });
+
+  it('returns to the simple layout when switching back', () => {
+    advanced();
+    fireEvent.click(screen.getByRole('tab', { name: 'Layers' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Regular' }));
+    expect(screen.queryByRole('tab', { name: 'Layers' })).toBeNull();
+  });
+});
+
+describe('selecting', () => {
+  it('selects a node by pressing it on the canvas and shows simple controls', () => {
+    clickNode(nodeEl('Welcome to Dhoop'), 100, 310);
+    expect(state().selectedNodeId).toBe('title');
+    expect((screen.getByLabelText('Content') as HTMLTextAreaElement).value).toBe('Welcome to Dhoop');
+    expect(screen.getByTestId('selection-box')).toBeTruthy();
+  });
+
+  it('clears the selection when the backdrop is pressed', () => {
+    clickNode(nodeEl('Welcome to Dhoop'), 100, 310);
+    fireEvent.pointerDown(document.querySelector('.canvas-bg') as Element, at(5, 5));
+    expect(state().selectedNodeId).toBeNull();
+    expect(screen.getByText('Nothing selected')).toBeTruthy();
+  });
+
+  it('selects from the Layers tab in Advanced', () => {
+    advanced();
+    fireEvent.click(screen.getByRole('tab', { name: 'Layers' }));
+    fireEvent.click(within(screen.getByRole('tree')).getByRole('button', { name: /subtitle/ }));
     expect(state().selectedNodeId).toBe('subtitle');
-    expect(screen.getByRole('treeitem', { selected: true })).toBeTruthy();
-  });
-
-  it('clears the selection when clicking inside the preview but off any node', () => {
-    fireEvent.click(treeItem('title'));
-    expect(state().selectedNodeId).toBe('title');
-    const offNode = document.getElementById('dhoop-node:root')?.parentElement;
-    expect(offNode).toBeTruthy();
-    if (offNode) fireEvent.click(offNode);
-    expect(state().selectedNodeId).toBeNull();
-  });
-
-  it('shows a prompt when nothing is selected', () => {
-    expect(screen.getByText(/Select a component/)).toBeTruthy();
   });
 });
 
-describe('property panel', () => {
-  it('edits a prop and updates the preview', () => {
-    fireEvent.click(screen.getByText('Welcome to Dhoop'));
-    fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'Hi there' } });
-    expect(screen.getAllByText('Hi there').length).toBeGreaterThan(0);
-    expect(locateNode(state().project, 'title')?.node.props).toEqual({ text: 'Hi there' });
+describe('simple design controls', () => {
+  beforeEach(() => clickNode(nodeEl('Welcome to Dhoop'), 100, 310));
+
+  it('edits text content live', () => {
+    fireEvent.change(screen.getByLabelText('Content'), { target: { value: 'Hello' } });
+    expect(node('title')?.props).toEqual({ text: 'Hello' });
+    expect(nodeEl('Hello')).toBeTruthy();
   });
 
-  it('edits a style value', () => {
-    fireEvent.click(treeItem('title'));
-    fireEvent.change(screen.getByLabelText('Font size'), { target: { value: '40' } });
-    expect(locateNode(state().project, 'title')?.node.style.fontSize).toBe(40);
+  it('changes size, weight, color and alignment', () => {
+    fireEvent.change(screen.getByLabelText('Size'), { target: { value: '40' } });
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Weight' })).getByRole('radio', { name: 'Regular' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Color #dc2626' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Text right' }));
+    expect(node('title')?.style).toMatchObject({
+      fontSize: 40,
+      fontWeight: 'normal',
+      color: '#dc2626',
+      textAlign: 'right',
+    });
   });
 
-  it('changes a select style value and clears it with (default)', () => {
-    fireEvent.click(treeItem('root'));
-    fireEvent.change(screen.getByLabelText('Direction'), { target: { value: 'row' } });
-    expect(locateNode(state().project, 'root')?.node.style.flexDirection).toBe('row');
-    fireEvent.change(screen.getByLabelText('Direction'), { target: { value: '' } });
-    expect(locateNode(state().project, 'root')?.node.style).not.toHaveProperty('flexDirection');
+  it('clears a color with the none swatch', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Color none' }));
+    expect(node('title')?.style).not.toHaveProperty('color');
   });
 
-  it('shows an error for an invalid value and keeps the project unchanged', () => {
-    fireEvent.click(treeItem('title'));
-    const before = state().project;
-    fireEvent.change(screen.getByLabelText('Text color'), { target: { value: 'red' } });
-    expect(screen.getByRole('alert').textContent).toMatch(/color/i);
-    expect(state().project).toBe(before);
+  it('shows container controls for the screen', () => {
+    clickNode(document.getElementById('dhoop-node:root')?.firstElementChild as Element, 5, 5);
+    expect(state().selectedNodeId).toBe('root');
+    fireEvent.click(screen.getByRole('radio', { name: 'Row' }));
+    fireEvent.change(screen.getByLabelText('Gap'), { target: { value: '30' } });
+    expect(node('root')?.style).toMatchObject({ flexDirection: 'row', gap: 30 });
   });
 
-  it('rejects non-numeric input in a number field', () => {
-    fireEvent.click(treeItem('title'));
-    fireEvent.change(screen.getByLabelText('Font size'), { target: { value: 'abc' } });
-    expect(screen.getByRole('alert').textContent).toBe('Enter a number');
-  });
-
-  it('rejects an empty button title', () => {
-    fireEvent.click(treeItem('cta'));
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: '' } });
+  it('shows an error instead of saving an empty button label', () => {
+    clickNode(nodeEl('Get started'), 100, 400);
+    expect(state().selectedNodeId).toBe('cta');
+    fireEvent.change(screen.getByLabelText('Label'), { target: { value: '' } });
     expect(screen.getByRole('alert')).toBeTruthy();
-    expect(locateNode(state().project, 'cta')?.node.props).toHaveProperty('title', 'Get started');
+    expect(node('cta')?.props).toHaveProperty('title', 'Get started');
   });
 });
 
-describe('add and delete', () => {
-  it('adds a component from the palette next to the selected leaf', () => {
-    fireEvent.click(treeItem('title'));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Button' }));
-    expect(screen.getAllByRole('treeitem')).toHaveLength(5);
-    expect(state().selectedNodeId).toMatch(/^button-/);
+describe('drag and drop', () => {
+  it('drags an element from the library onto the canvas', () => {
+    press(screen.getByRole('button', { name: 'Add Text' }), 50, 50);
+    moveTo(100, 415); // lower half of the button → after it
+    expect(screen.getByTestId('drag-ghost').textContent).toBe('Text');
+    expect(screen.getByTestId('drop-indicator').getAttribute('data-kind')).toBe('line');
+    release(100, 415);
+    expect(rootIds()).toHaveLength(4);
+    expect(rootIds()[3]).toMatch(/^text-/);
+    expect(screen.queryByTestId('drop-indicator')).toBeNull();
+    expect(screen.queryByTestId('drag-ghost')).toBeNull();
   });
 
-  it('adds into the selected container', () => {
-    fireEvent.click(treeItem('root'));
-    fireEvent.click(screen.getByRole('button', { name: 'Add View' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Text' }));
-    const box = state().project.screens[0]?.root.children[3];
-    expect(box?.type).toBe('View');
-    expect(box?.children).toHaveLength(1);
+  it('drops a block at the pointer', () => {
+    press(screen.getByRole('button', { name: 'Add Hero block' }), 50, 50);
+    moveTo(100, 340); // upper half of subtitle? subtitle is 350–370, so this is below title's centre
+    release(100, 340);
+    expect(rootIds()).toHaveLength(4);
+    const added = state().project.screens[0]?.root.children.find((c) => c.id !== 'title' && c.id !== 'subtitle' && c.id !== 'cta');
+    expect(added?.children).toHaveLength(3);
   });
 
-  it('deletes the selected node', () => {
-    fireEvent.click(treeItem('subtitle'));
+  it('adds next to the selection when an element is only clicked', () => {
+    clickNode(nodeEl('Welcome to Dhoop'), 100, 310);
+    const lib = screen.getByRole('button', { name: 'Add Button' });
+    press(lib, 50, 50);
+    release(50, 50);
+    expect(rootIds()[1]).toMatch(/^button-/);
+  });
+
+  it('drops nothing when released off the canvas', () => {
+    press(screen.getByRole('button', { name: 'Add Text' }), 50, 50);
+    moveTo(900, 900);
+    expect(screen.queryByTestId('drop-indicator')).toBeNull();
+    release(900, 900);
+    expect(rootIds()).toHaveLength(3);
+  });
+
+  it('cancels a drag with Escape', () => {
+    press(screen.getByRole('button', { name: 'Add Text' }), 50, 50);
+    moveTo(100, 415);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    release(100, 415);
+    expect(rootIds()).toHaveLength(3);
+    expect(screen.queryByTestId('drag-ghost')).toBeNull();
+  });
+
+  it('rearranges by dragging a node on the canvas', () => {
+    press(nodeEl('Built from a JSON tree.'), 100, 360);
+    moveTo(100, 361); // below the 4px threshold: still a click
+    moveTo(100, 415); // lower half of the button
+    release(100, 415);
+    expect(rootIds()).toEqual(['title', 'cta', 'subtitle']);
+    expect(state().selectedNodeId).toBe('subtitle');
+  });
+
+  it('treats a small movement as a click, not a drag', () => {
+    press(nodeEl('Built from a JSON tree.'), 100, 360);
+    moveTo(101, 361);
+    release(101, 361);
+    expect(rootIds()).toEqual(['title', 'subtitle', 'cta']);
+  });
+
+  it('does not allow dragging the screen root', () => {
+    clickNode(document.getElementById('dhoop-node:root')?.firstElementChild as Element, 5, 5);
+    press(document.getElementById('dhoop-node:root')?.firstElementChild as Element, 5, 5);
+    moveTo(100, 415);
+    expect(screen.queryByTestId('drag-ghost')).toBeNull();
+    release(100, 415);
+    expect(rootIds()).toHaveLength(3);
+  });
+
+  it('undoes a drop in one step', () => {
+    press(screen.getByRole('button', { name: 'Add Text' }), 50, 50);
+    moveTo(100, 415);
+    release(100, 415);
+    state().undo();
+    expect(rootIds()).toHaveLength(3);
+  });
+});
+
+describe('selection toolbar', () => {
+  beforeEach(() => clickNode(nodeEl('Built from a JSON tree.'), 100, 360));
+
+  it('moves, duplicates, wraps and deletes', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Move down' }));
+    expect(rootIds()).toEqual(['title', 'cta', 'subtitle']);
+    fireEvent.click(screen.getByRole('button', { name: 'Move up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }));
+    expect(rootIds()).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', { name: 'Wrap in container' }));
+    expect(state().project.screens[0]?.root.children.some((c) => c.type === 'View')).toBe(true);
+    clickNode(nodeEl('Welcome to Dhoop'), 100, 310);
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(screen.queryByText('Built from a JSON tree.')).toBeNull();
+    expect(rootIds()).not.toContain('title');
+  });
+
+  it('only offers free positioning in Advanced', () => {
+    expect(screen.queryByRole('button', { name: 'Free position' })).toBeNull();
+    advanced();
+    expect(screen.getByRole('button', { name: 'Free position' })).toBeTruthy();
+  });
+
+  it('shows no destructive actions for the screen root', () => {
+    clickNode(document.getElementById('dhoop-node:root')?.firstElementChild as Element, 5, 5);
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Duplicate' })).toBeNull();
+  });
+});
+
+describe('free-form positioning (Advanced)', () => {
+  beforeEach(() => {
+    advanced();
+    clickNode(nodeEl('Built from a JSON tree.'), 100, 360);
+    fireEvent.click(screen.getByRole('button', { name: 'Free position' }));
+  });
+
+  it('pins the node where it is', () => {
+    expect(node('subtitle')?.style).toMatchObject({ position: 'absolute', left: 24, top: 350, width: 327, height: 20 });
+  });
+
+  it('moves it by dragging, as a single undo step', () => {
+    press(nodeEl('Built from a JSON tree.'), 100, 360);
+    moveTo(110, 370);
+    moveTo(130, 400);
+    release(130, 400);
+    expect(node('subtitle')?.style).toMatchObject({ left: 54, top: 390 });
+    state().undo();
+    expect(node('subtitle')?.style).toMatchObject({ position: 'absolute', left: 24, top: 350 });
+  });
+
+  it('resizes from a handle', () => {
+    const handle = document.querySelector('[data-handle="se"]') as Element;
+    press(handle, 351, 370);
+    moveTo(371, 380);
+    release(371, 380);
+    expect(node('subtitle')?.style).toMatchObject({ width: 347, height: 30, left: 24, top: 350 });
+  });
+
+  it('can go back to normal layout', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Back to flow' }));
+    expect(node('subtitle')?.style).not.toHaveProperty('position');
+    expect(node('subtitle')?.style).not.toHaveProperty('left');
+  });
+
+  it('exports the absolute styles in the generated code', () => {
+    fireEvent.click(screen.getByRole('tab', { name: 'Code' }));
+    expect(screen.getByText(/position: 'absolute'/)).toBeTruthy();
+  });
+});
+
+describe('inline text editing', () => {
+  beforeEach(() => {
+    clickNode(nodeEl('Welcome to Dhoop'), 100, 310);
+    fireEvent.doubleClick(nodeEl('Welcome to Dhoop'));
+  });
+
+  it('saves on Enter', () => {
+    const box = screen.getByLabelText('Edit text');
+    fireEvent.change(box, { target: { value: 'Typed here' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(node('title')?.props).toEqual({ text: 'Typed here' });
+    expect(screen.queryByLabelText('Edit text')).toBeNull();
+  });
+
+  it('cancels on Escape', () => {
+    const box = screen.getByLabelText('Edit text');
+    fireEvent.change(box, { target: { value: 'nope' } });
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(node('title')?.props).toEqual({ text: 'Welcome to Dhoop' });
+    expect(useUiStore.getState().editingId).toBeNull();
+  });
+
+  it('saves when focus leaves', () => {
+    const box = screen.getByLabelText('Edit text');
+    fireEvent.change(box, { target: { value: 'blurred' } });
+    fireEvent.blur(box);
+    expect(node('title')?.props).toEqual({ text: 'blurred' });
+  });
+});
+
+describe('inline editing of a button label', () => {
+  it('keeps the editor open when the label is invalid', () => {
+    clickNode(nodeEl('Get started'), 100, 400);
+    fireEvent.doubleClick(nodeEl('Get started'));
+    const box = screen.getByLabelText('Edit text');
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(screen.getByLabelText('Edit text')).toBeTruthy();
+    expect(node('cta')?.props).toHaveProperty('title', 'Get started');
+  });
+});
+
+describe('keyboard shortcuts', () => {
+  it('deletes the selection and undoes it', () => {
+    clickNode(nodeEl('Built from a JSON tree.'), 100, 360);
+    fireEvent.keyDown(window, { key: 'Delete' });
+    expect(rootIds()).toEqual(['title', 'cta']);
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(rootIds()).toEqual(['title', 'subtitle', 'cta']);
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true, shiftKey: true });
+    expect(rootIds()).toEqual(['title', 'cta']);
+  });
+
+  it('duplicates with Ctrl+D and clears with Escape', () => {
+    clickNode(nodeEl('Built from a JSON tree.'), 100, 360);
+    fireEvent.keyDown(window, { key: 'd', ctrlKey: true });
+    expect(rootIds()).toHaveLength(4);
+    fireEvent.keyDown(window, { key: 'Escape' });
     expect(state().selectedNodeId).toBeNull();
   });
 
-  it("can't delete a screen's root", () => {
-    fireEvent.click(treeItem('root'));
-    expect(screen.getByRole('button', { name: 'Delete' })).toHaveProperty('disabled', true);
+  it('ignores shortcuts while typing in a field', () => {
+    clickNode(nodeEl('Welcome to Dhoop'), 100, 310);
+    const field = screen.getByLabelText('Content');
+    fireEvent.keyDown(field, { key: 'Delete' });
+    expect(rootIds()).toHaveLength(3);
+  });
+
+  it('wires the undo and redo buttons', () => {
+    expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);
+    clickNode(nodeEl('Built from a JSON tree.'), 100, 360);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(rootIds()).toHaveLength(3);
+    expect((screen.getByRole('button', { name: 'Redo' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
