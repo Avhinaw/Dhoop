@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { locateNode } from '@dhoop/schema';
 import { App } from '../App';
@@ -44,6 +44,57 @@ describe('modes', () => {
     expect(screen.queryByRole('tab', { name: 'Layers' })).toBeNull();
     expect(screen.queryByRole('tab', { name: 'Code' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Add Text' })).toBeTruthy();
+  });
+
+  it('switches between device types, phone presets, and custom screen dimensions', () => {
+    const viewport = screen.getByTestId('screen-viewport') as HTMLElement;
+    const preset = screen.getByLabelText('Device preset') as HTMLSelectElement;
+    expect(viewport.style.width).toBe('375px');
+    expect(viewport.style.height).toBe('812px');
+
+    fireEvent.change(preset, { target: { value: 'iphone-se' } });
+    expect(viewport.style.height).toBe('667px');
+    fireEvent.change(preset, { target: { value: 'pixel-8' } });
+    expect(viewport.style.width).toBe('412px');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Tablet' }));
+    expect(preset.value).toBe('ipad-mini');
+    expect(viewport.style.width).toBe('768px');
+    expect(viewport.style.height).toBe('1024px');
+
+    const width = screen.getByLabelText('Screen width');
+    fireEvent.change(width, { target: { value: '900' } });
+    fireEvent.blur(width);
+    expect(preset.value).toBe('custom');
+    expect(viewport.style.width).toBe('900px');
+  });
+
+  it('offers the supported React Native elements in the visual palette', () => {
+    expect(screen.getByText(/StyleSheet styles are edited/)).toBeTruthy();
+    for (const label of [
+      'Add Image',
+      'Add ScrollView',
+      'Add Pressable',
+      'Add Switch',
+      'Add FlatList',
+      'Add SectionList',
+      'Add Alert',
+      'Add ActivityIndicator',
+      'Add Modal',
+    ]) {
+      expect(screen.getByRole('button', { name: label })).toBeTruthy();
+    }
+  });
+
+  it('edits FlatList items as multiline data', () => {
+    act(() => {
+      expect(state().addComponent('FlatList')).toEqual({ ok: true });
+    });
+    const items = screen.getByLabelText('Items (one per line)') as HTMLTextAreaElement;
+    fireEvent.change(items, { target: { value: 'Alpha\nBeta' } });
+    const selected = state().selectedNodeId;
+    expect(selected).not.toBeNull();
+    expect(locateNode(state().project, selected ?? '')?.node.props.items).toBe('Alpha\nBeta');
   });
 
   it('reveals layers, code, JSON and all properties in Advanced', () => {

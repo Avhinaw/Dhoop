@@ -229,6 +229,7 @@ function Fallback({
           key={f.key}
           label={f.label}
           kind={f.kind}
+          options={f.kind === 'select' ? f.options : undefined}
           value={node.props[f.key]}
           onCommit={(v) => commit('prop', f.key, v)}
         />

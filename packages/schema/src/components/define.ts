@@ -4,9 +4,11 @@ import type { NodeStyle } from '../style';
 /** One editable field in the (future) property panel. */
 export type PropertyField =
   | { kind: 'text'; key: string; label: string }
+  | { kind: 'multiline'; key: string; label: string }
   | { kind: 'number'; key: string; label: string }
   | { kind: 'boolean'; key: string; label: string }
-  | { kind: 'color'; key: string; label: string };
+  | { kind: 'color'; key: string; label: string }
+  | { kind: 'select'; key: string; label: string; options: readonly string[] };
 
 export interface ComponentDefinition<TProps extends z.ZodType = z.ZodType> {
   type: string;

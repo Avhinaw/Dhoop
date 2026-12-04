@@ -75,6 +75,9 @@ export function AddPanel() {
       <p className="mt-4 text-xs leading-relaxed text-stone-400">
         Drag onto the canvas, or click to add next to what&apos;s selected.
       </p>
+      <p className="mt-2 text-xs leading-relaxed text-stone-400">
+        StyleSheet styles are edited on each element and generated in the exported React Native code.
+      </p>
     </div>
   );
 }

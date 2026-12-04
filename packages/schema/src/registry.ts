@@ -2,9 +2,33 @@ import type { ComponentDefinition } from './components/define';
 import { Button } from './components/button';
 import { Text } from './components/text';
 import { View } from './components/view';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  SectionList,
+  Switch,
+} from './components/native';
 
 // To add a component: create its module in ./components and add it here.
-const components: ComponentDefinition[] = [View, Text, Button];
+const components: ComponentDefinition[] = [
+  View,
+  Text,
+  Button,
+  Image,
+  ScrollView,
+  Pressable,
+  Switch,
+  FlatList,
+  SectionList,
+  Alert,
+  ActivityIndicator,
+  Modal,
+];
 
 const byType = new Map<string, ComponentDefinition>();
 for (const def of components) {

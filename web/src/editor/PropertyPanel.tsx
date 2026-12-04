@@ -33,6 +33,7 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
       key={field.key}
       label={field.label}
       kind={field.kind}
+      options={field.kind === 'select' ? field.options : undefined}
       value={node.props[field.key]}
       onCommit={(value) => updateProps(node.id, { [field.key]: value })}
     />

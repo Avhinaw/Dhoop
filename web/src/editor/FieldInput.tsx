@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ActionResult } from './store';
 
-export type FieldKind = 'text' | 'number' | 'size' | 'color' | 'boolean' | 'select';
+export type FieldKind = 'text' | 'multiline' | 'number' | 'size' | 'color' | 'boolean' | 'select';
 
 interface FieldInputProps {
   label: string;
@@ -18,7 +18,7 @@ const inputClass =
 
 /** Turns the text a person typed into the value to store, or an error message. */
 function parseDraft(kind: FieldKind, draft: string): { value: unknown } | { error: string } {
-  if (kind === 'text') return { value: draft };
+  if (kind === 'text' || kind === 'multiline') return { value: draft };
   const trimmed = draft.trim();
   if (trimmed === '') return { value: undefined };
   if (kind === 'color') return { value: trimmed };
@@ -96,6 +96,16 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
         />
         <input id={id} className={inputClass} value={draft} onChange={(e) => onText(e.target.value)} />
       </div>
+    );
+  } else if (kind === 'multiline') {
+    control = (
+      <textarea
+        id={id}
+        className={inputClass}
+        rows={4}
+        value={draft}
+        onChange={(e) => onText(e.target.value)}
+      />
     );
   } else {
     control = <input id={id} className={inputClass} value={draft} onChange={(e) => onText(e.target.value)} />;

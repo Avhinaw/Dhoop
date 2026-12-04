@@ -29,10 +29,15 @@ describe('addNode', () => {
     expect(rootChildIds()).not.toEqual(before.screens[0]?.root.children.map((c) => c.id));
   });
 
-  it('rejects adding to a component that takes no children', () => {
-    const result = state().addNode('cta', 'Text');
+  it('rejects adding to a leaf component', () => {
+    const result = state().addNode('title', 'Text');
     expect(result.ok).toBe(false);
     expect(rootChildIds()).toHaveLength(3);
+  });
+
+  it('allows nesting a Switch inside a Button', () => {
+    expect(state().addNode('cta', 'Switch')).toEqual({ ok: true });
+    expect(locateNode(state().project, 'cta')?.node.children[0]?.type).toBe('Switch');
   });
 
   it('rejects unknown types and missing parents', () => {
@@ -124,7 +129,7 @@ describe('moveNode', () => {
   });
 
   it('refuses to move into a leaf component', () => {
-    expect(state().moveNode('title', 'cta').ok).toBe(false);
+    expect(state().moveNode('cta', 'title').ok).toBe(false);
     expect(rootChildIds()).toContain('title');
   });
 });
@@ -165,8 +170,8 @@ describe('addComponent', () => {
 
 describe('error messages', () => {
   it('are readable without a schema path', () => {
-    const result = state().addNode('cta', 'Text');
-    expect(result).toEqual({ ok: false, error: 'Button cannot have children' });
+    const result = state().addNode('title', 'Text');
+    expect(result).toEqual({ ok: false, error: 'Text cannot have children' });
   });
 });
 

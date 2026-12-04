@@ -91,7 +91,7 @@ describe('project validation rejects bad input', () => {
 
   it('unsupported style key', () => {
     const p = clone();
-    firstChild(p).style = { position: 'absolute' } as never;
+    firstChild(p).style = { shadowColor: '#000000' } as never;
     expect(projectSchema.safeParse(p).success).toBe(false);
   });
 });
@@ -116,8 +116,21 @@ describe('style schema', () => {
 });
 
 describe('registry', () => {
-  it('registers View, Text and Button', () => {
-    expect(listComponents().map((c) => c.type)).toEqual(['View', 'Text', 'Button']);
+  it('registers the visual editor components', () => {
+    expect(listComponents().map((c) => c.type)).toEqual([
+      'View',
+      'Text',
+      'Button',
+      'Image',
+      'ScrollView',
+      'Pressable',
+      'Switch',
+      'FlatList',
+      'SectionList',
+      'Alert',
+      'ActivityIndicator',
+      'Modal',
+    ]);
     expect(getComponent('Nope')).toBeUndefined();
   });
 

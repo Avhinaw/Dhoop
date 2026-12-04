@@ -1,10 +1,34 @@
 import type { RendererEntry } from './define';
 import { buttonRenderer } from './entries/button';
+import {
+  activityIndicatorRenderer,
+  alertRenderer,
+  flatListRenderer,
+  imageRenderer,
+  modalRenderer,
+  pressableRenderer,
+  scrollViewRenderer,
+  sectionListRenderer,
+  switchRenderer,
+} from './entries/native';
 import { textRenderer } from './entries/text';
 import { viewRenderer } from './entries/view';
 
 // To add a component: create its entry in ./entries and add it here.
-const entries: RendererEntry[] = [viewRenderer, textRenderer, buttonRenderer];
+const entries: RendererEntry[] = [
+  viewRenderer,
+  textRenderer,
+  buttonRenderer,
+  imageRenderer,
+  scrollViewRenderer,
+  pressableRenderer,
+  switchRenderer,
+  flatListRenderer,
+  sectionListRenderer,
+  alertRenderer,
+  activityIndicatorRenderer,
+  modalRenderer,
+];
 
 const byType = new Map(entries.map((e) => [e.type, e]));
 

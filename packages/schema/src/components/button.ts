@@ -13,7 +13,7 @@ export const Button = defineComponent({
     .strict(),
   defaultProps: { title: 'Button' },
   defaultStyle: {},
-  acceptsChildren: false,
+  acceptsChildren: true,
   fields: [
     { kind: 'text', key: 'title', label: 'Title' },
     { kind: 'color', key: 'color', label: 'Color' },

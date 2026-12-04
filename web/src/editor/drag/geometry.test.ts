@@ -22,7 +22,7 @@ const project: Project = parseProject({
       root: n('root', 'View', {
         children: [
           n('a', 'Text'),
-          n('b', 'Button'),
+          n('b', 'Text'),
           n('row', 'View', { style: { flexDirection: 'row' }, children: [n('c', 'Text'), n('d', 'Text')] }),
           n('empty', 'View'),
         ],
@@ -53,7 +53,7 @@ describe('resolveDrop', () => {
     expect(drop(100, 40, ['a', 'root'])).toMatchObject({ parentId: 'root', index: 1 });
   });
 
-  it('treats a leaf with no children slot (Button) as a sibling target', () => {
+  it('treats a leaf with no children slot as a sibling target', () => {
     expect(drop(100, 90, ['b', 'root'])).toMatchObject({ parentId: 'root', index: 2 });
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sampleProject, type Node, type Project } from '@dhoop/schema';
+import { getComponent, sampleProject, type Node, type Project } from '@dhoop/schema';
 import { generateExpoApp } from '../src';
 
 const node = (over: Partial<Node> & Pick<Node, 'id' | 'type'>): Node => ({
@@ -44,7 +44,61 @@ describe('generateExpoApp', () => {
       }),
     );
     expect(out).toContain("{'a {b} <c> & d'}");
-    expect(out).toContain("title={'it\\'s \"ok\"'}");
+    expect(out).toContain(">it's \"ok\"</Text>");
+  });
+
+  it('generates native components and permits nested content in pressables and buttons', () => {
+    const component = (id: string, type: string, children: Node[] = []): Node => {
+      const def = getComponent(type);
+      if (!def) throw new Error(`Unknown test component ${type}`);
+      const defaultProps: Record<string, Record<string, unknown>> = {
+        ScrollView: { showsIndicators: true },
+        Switch: { value: false, label: 'Toggle' },
+        FlatList: { items: 'First item\nSecond item\nThird item' },
+        SectionList: { sections: 'Fruits: Apple, Orange\nVegetables: Carrot, Peas' },
+        Alert: { title: 'Notice', message: 'Your message goes here.', severity: 'info' },
+        ActivityIndicator: { animating: true, size: 'large' },
+        Modal: { visible: true, title: 'Modal title' },
+      };
+      return node({ id, type, props: defaultProps[type] ?? {}, style: def.defaultStyle, children });
+    };
+    const out = generateExpoApp(
+      project({
+        id: 's',
+        name: 'Native',
+        root: node({
+          id: 'r',
+          type: 'View',
+          style: { flex: 1 },
+          children: [
+            component('scroll', 'ScrollView', [
+              node({ id: 'image', type: 'Image', props: { source: 'https://example.test/image.png' } }),
+            ]),
+            node({
+              ...component('button', 'Button', [component('switch', 'Switch')]),
+              props: { title: 'Settings' },
+            }),
+            component('flat', 'FlatList'),
+            component('sections', 'SectionList'),
+            component('alert', 'Alert'),
+            component('spinner', 'ActivityIndicator'),
+            component('modal', 'Modal'),
+          ],
+        }),
+      }),
+    );
+
+    expect(out).toContain('from \'react-native\'');
+    expect(out).toContain('<ScrollView');
+    expect(out).toContain('<Image');
+    expect(out).toContain('<Pressable');
+    expect(out).toContain('<Switch');
+    expect(out).toContain('<FlatList');
+    expect(out).toContain('<SectionList');
+    expect(out).toContain('accessibilityRole="alert"');
+    expect(out).toContain('<ActivityIndicator');
+    expect(out).toContain('<Modal');
+    expect(out).toContain('StyleSheet.create');
   });
 
   it('gives colliding screen names and node ids unique identifiers', () => {

@@ -1,10 +1,34 @@
 import type { CodegenEntry } from './define';
 import { buttonCodegen } from './entries/button';
+import {
+  activityIndicatorCodegen,
+  alertCodegen,
+  flatListCodegen,
+  imageCodegen,
+  modalCodegen,
+  pressableCodegen,
+  scrollViewCodegen,
+  sectionListCodegen,
+  switchCodegen,
+} from './entries/native';
 import { textCodegen } from './entries/text';
 import { viewCodegen } from './entries/view';
 
 // To add a component: create its entry in ./entries and add it here.
-const entries: CodegenEntry[] = [viewCodegen, textCodegen, buttonCodegen];
+const entries: CodegenEntry[] = [
+  viewCodegen,
+  textCodegen,
+  buttonCodegen,
+  imageCodegen,
+  scrollViewCodegen,
+  pressableCodegen,
+  switchCodegen,
+  flatListCodegen,
+  sectionListCodegen,
+  alertCodegen,
+  activityIndicatorCodegen,
+  modalCodegen,
+];
 
 const byType = new Map(entries.map((e) => [e.type, e]));
 

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { sampleProject, type Node } from '@dhoop/schema';
+import { getComponent, sampleProject, type Node } from '@dhoop/schema';
 import { NodeRenderer } from '../src';
 
 const html = (node: Node): string => renderToStaticMarkup(<NodeRenderer node={node} />);
@@ -41,6 +41,37 @@ describe('NodeRenderer', () => {
     const out = html(parent);
     expect(out).toContain('Unknown component type');
     expect(out).toContain('still here');
+  });
+
+  it.each([
+    'Image',
+    'ScrollView',
+    'Pressable',
+    'Switch',
+    'FlatList',
+    'SectionList',
+    'Alert',
+    'ActivityIndicator',
+    'Modal',
+  ])('renders %s from the component registry', (type) => {
+    const def = getComponent(type);
+    if (!def) throw new Error(`Missing component ${type}`);
+    const propsByType: Record<string, Record<string, unknown>> = {
+      Image: {},
+      ScrollView: { showsIndicators: true },
+      Pressable: { title: 'Press me' },
+      Switch: { value: false, label: 'Toggle' },
+      FlatList: { items: 'First item\nSecond item' },
+      SectionList: { sections: 'Fruits: Apple, Orange' },
+      Alert: { title: 'Notice', message: 'A message', severity: 'info' },
+      ActivityIndicator: { animating: true, size: 'large' },
+      Modal: { visible: true, title: 'Modal title' },
+    };
+    const props = propsByType[type];
+    if (!props) throw new Error(`Missing test props for ${type}`);
+    expect(
+      html({ id: type, type, props, style: def.defaultStyle, children: [] }),
+    ).not.toContain('No renderer for');
   });
 });
 

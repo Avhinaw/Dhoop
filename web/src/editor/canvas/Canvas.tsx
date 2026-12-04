@@ -8,6 +8,7 @@ import { useDragStore } from '../drag/dragStore';
 import { metaFor } from '../componentMeta';
 import { useEditorStore } from '../store';
 import { useUiStore } from '../uiStore';
+import { ViewportControls } from '../ViewportControls';
 import { inlineTextKey } from './InlineEditor';
 import { Overlays } from './Overlays';
 
@@ -15,6 +16,9 @@ import { Overlays } from './Overlays';
 export function Canvas() {
   const screen = useEditorStore((s) => s.project.screens[0]);
   const frameRef = useRef<HTMLDivElement>(null);
+  const deviceType = useUiStore((s) => s.deviceType);
+  const viewportWidth = useUiStore((s) => s.viewportWidth);
+  const viewportHeight = useUiStore((s) => s.viewportHeight);
 
   const onSurfaceDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -58,9 +62,10 @@ export function Canvas() {
         }
       }}
     >
-      <div className="flex min-h-full items-start justify-center px-10 py-10">
+      <div className="flex min-h-full min-w-full w-max flex-col items-center gap-4 px-6 py-6">
+        <ViewportControls />
         <div ref={frameRef} className="relative">
-          <PhoneFrame>
+          <PhoneFrame width={viewportWidth} height={viewportHeight} deviceType={deviceType}>
             <div
               data-keep-selection
               className="canvas-surface flex flex-1 flex-col"
