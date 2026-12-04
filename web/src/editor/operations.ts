@@ -23,9 +23,8 @@ function edit(project: Project, recipe: (draft: Project) => string | void): Edit
 
   const check = projectSchema.safeParse(next);
   if (!check.success) {
-    const issue = check.error.issues[0];
-    const where = issue && issue.path.length > 0 ? `${issue.path.join('.')}: ` : '';
-    return { ok: false, error: `${where}${issue?.message ?? 'Invalid project'}` };
+    // The message alone reads best in the UI; the failing node is already known to the caller.
+    return { ok: false, error: check.error.issues[0]?.message ?? 'Invalid project' };
   }
   return { ok: true, project: next };
 }

@@ -139,3 +139,33 @@ describe('selectNode', () => {
     expect(state().selectedNodeId).toBeNull();
   });
 });
+
+describe('addComponent', () => {
+  it('adds inside the selected container', () => {
+    state().addNode('root', 'View');
+    const box = state().selectedNodeId ?? '';
+    expect(state().addComponent('Text')).toEqual({ ok: true });
+    expect(locateNode(state().project, box)?.node.children).toHaveLength(1);
+  });
+
+  it('adds after a selected leaf, as its sibling', () => {
+    state().selectNode('title');
+    expect(state().addComponent('Button')).toEqual({ ok: true });
+    expect(rootChildIds().slice(0, 1)).toEqual(['title']);
+    expect(rootChildIds()[1]).toMatch(/^button-/);
+    expect(rootChildIds()).toHaveLength(4);
+  });
+
+  it("adds to the first screen's root when nothing is selected", () => {
+    expect(state().addComponent('Text')).toEqual({ ok: true });
+    expect(rootChildIds()).toHaveLength(4);
+    expect(rootChildIds()[3]).toMatch(/^text-/);
+  });
+});
+
+describe('error messages', () => {
+  it('are readable without a schema path', () => {
+    const result = state().addNode('cta', 'Text');
+    expect(result).toEqual({ ok: false, error: 'Button cannot have children' });
+  });
+});

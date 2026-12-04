@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { locateNode, parseProject, sampleProject, type Project } from '@dhoop/schema';
+import { getComponent, locateNode, parseProject, sampleProject, type Project } from '@dhoop/schema';
 import * as ops from './operations';
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -9,7 +9,9 @@ interface EditorState {
   selectedNodeId: string | null;
 
   selectNode: (id: string | null) => void;
-  addNode: (parentId: string, type: string) => ActionResult;
+  addNode: (parentId: string, type: string, index?: number) => ActionResult;
+  /** Adds into the selected container, after the selected leaf, or into the first screen's root. */
+  addComponent: (type: string) => ActionResult;
   updateProps: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
   updateStyle: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
   deleteNode: (nodeId: string) => ActionResult;
@@ -35,9 +37,20 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       if (id === null || locateNode(get().project, id)) set({ selectedNodeId: id });
     },
 
-    addNode: (parentId, type) => {
+    addNode: (parentId, type, index) => {
       const id = newId(type);
-      return commit(ops.addNode(get().project, parentId, type, id), () => ({ selectedNodeId: id }));
+      return commit(ops.addNode(get().project, parentId, type, id, index), () => ({ selectedNodeId: id }));
+    },
+
+    addComponent: (type) => {
+      const { project, selectedNodeId, addNode } = get();
+      const selected = selectedNodeId === null ? undefined : locateNode(project, selectedNodeId);
+      if (selected) {
+        if (getComponent(selected.node.type)?.acceptsChildren) return addNode(selected.node.id, type);
+        if (selected.parent) return addNode(selected.parent.id, type, selected.index + 1);
+      }
+      const root = project.screens[0]?.root;
+      return root ? addNode(root.id, type) : { ok: false, error: 'The project has no screens' };
     },
 
     updateProps: (nodeId, patch) => commit(ops.updateProps(get().project, nodeId, patch)),
