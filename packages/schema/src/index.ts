@@ -15,3 +15,4 @@ export { Text as TextComponent } from './components/text';
 export { Button as ButtonComponent } from './components/button';
 export { sampleProject } from './sample';
 export { locateNode, isSelfOrDescendant, createNode, type NodeLocation } from './tree';
+export { styleFields, styleGroups, type StyleField, type StyleGroup } from './style-fields';

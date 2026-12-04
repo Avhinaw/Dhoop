@@ -1,0 +1,67 @@
+import type { NodeStyle } from './style';
+import { styleSchema } from './style';
+
+export type StyleGroup = 'Layout' | 'Spacing' | 'Appearance' | 'Text';
+
+/** One editable style key in the property panel. `size` accepts a number or "50%". */
+export type StyleField = { key: keyof NodeStyle; label: string; group: StyleGroup } & (
+  | { kind: 'number' | 'size' | 'color' }
+  | { kind: 'select'; options: readonly string[] }
+);
+
+const s = styleSchema.shape;
+
+const number = (key: keyof NodeStyle, label: string, group: StyleGroup): StyleField => ({ key, label, group, kind: 'number' });
+const size = (key: keyof NodeStyle, label: string, group: StyleGroup): StyleField => ({ key, label, group, kind: 'size' });
+const color = (key: keyof NodeStyle, label: string, group: StyleGroup): StyleField => ({ key, label, group, kind: 'color' });
+const select = (key: keyof NodeStyle, label: string, group: StyleGroup, options: readonly string[]): StyleField => ({
+  key,
+  label,
+  group,
+  kind: 'select',
+  options,
+});
+
+/** Every key in `styleSchema` has exactly one entry here (enforced by a test). */
+export const styleFields: readonly StyleField[] = [
+  number('flex', 'Flex', 'Layout'),
+  select('flexDirection', 'Direction', 'Layout', s.flexDirection.unwrap().options),
+  select('flexWrap', 'Wrap', 'Layout', s.flexWrap.unwrap().options),
+  number('flexGrow', 'Flex grow', 'Layout'),
+  number('flexShrink', 'Flex shrink', 'Layout'),
+  select('justifyContent', 'Justify content', 'Layout', s.justifyContent.unwrap().options),
+  select('alignItems', 'Align items', 'Layout', s.alignItems.unwrap().options),
+  select('alignSelf', 'Align self', 'Layout', s.alignSelf.unwrap().options),
+  number('gap', 'Gap', 'Layout'),
+  size('width', 'Width', 'Layout'),
+  size('height', 'Height', 'Layout'),
+
+  number('padding', 'Padding', 'Spacing'),
+  number('paddingHorizontal', 'Padding horizontal', 'Spacing'),
+  number('paddingVertical', 'Padding vertical', 'Spacing'),
+  number('paddingTop', 'Padding top', 'Spacing'),
+  number('paddingRight', 'Padding right', 'Spacing'),
+  number('paddingBottom', 'Padding bottom', 'Spacing'),
+  number('paddingLeft', 'Padding left', 'Spacing'),
+  number('margin', 'Margin', 'Spacing'),
+  number('marginHorizontal', 'Margin horizontal', 'Spacing'),
+  number('marginVertical', 'Margin vertical', 'Spacing'),
+  number('marginTop', 'Margin top', 'Spacing'),
+  number('marginRight', 'Margin right', 'Spacing'),
+  number('marginBottom', 'Margin bottom', 'Spacing'),
+  number('marginLeft', 'Margin left', 'Spacing'),
+
+  color('backgroundColor', 'Background', 'Appearance'),
+  number('opacity', 'Opacity', 'Appearance'),
+  number('borderRadius', 'Border radius', 'Appearance'),
+  number('borderWidth', 'Border width', 'Appearance'),
+  color('borderColor', 'Border color', 'Appearance'),
+
+  color('color', 'Text color', 'Text'),
+  number('fontSize', 'Font size', 'Text'),
+  select('fontWeight', 'Font weight', 'Text', s.fontWeight.unwrap().options),
+  select('textAlign', 'Text align', 'Text', s.textAlign.unwrap().options),
+  number('lineHeight', 'Line height', 'Text'),
+];
+
+export const styleGroups: readonly StyleGroup[] = ['Layout', 'Spacing', 'Appearance', 'Text'];

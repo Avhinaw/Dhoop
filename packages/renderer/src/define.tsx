@@ -1,17 +1,18 @@
 import type { ComponentType, ReactElement, ReactNode } from 'react';
 import type { z } from 'zod';
-import type { ComponentDefinition, NodeStyle } from '@dhoop/schema';
+import type { ComponentDefinition } from '@dhoop/schema';
 import { ErrorPlaceholder } from './placeholder';
+import type { RenderStyle } from './selection';
 
 export interface RenderProps<TProps> {
   props: TProps;
-  style: NodeStyle;
+  style: RenderStyle;
   children: ReactNode;
 }
 
 export interface RendererEntry {
   type: string;
-  render: (rawProps: unknown, style: NodeStyle, children: ReactNode) => ReactElement;
+  render: (rawProps: unknown, style: RenderStyle, children: ReactNode) => ReactElement;
 }
 
 /**
