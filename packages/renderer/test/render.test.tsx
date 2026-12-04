@@ -43,3 +43,31 @@ describe('NodeRenderer', () => {
     expect(out).toContain('still here');
   });
 });
+
+describe('editor mode', () => {
+  const tree: Node = {
+    id: 'root',
+    type: 'View',
+    props: {},
+    style: {},
+    children: [{ ...leaf('Text', { text: 'hello' }), id: 'greeting' }],
+  };
+  const render = (selectedId: string | null): string =>
+    renderToStaticMarkup(<NodeRenderer node={tree} editor={{ selectedId }} />);
+
+  it('wraps every node with a prefixed, layout-neutral id', () => {
+    const out = render(null);
+    expect(out).toContain('id="dhoop-node:root"');
+    expect(out).toContain('id="dhoop-node:greeting"');
+    expect(out).toContain('display:contents');
+  });
+
+  it('does not add wrappers or ids outside editor mode', () => {
+    expect(html(tree)).not.toContain('dhoop-node');
+  });
+
+  it('outlines only the selected node', () => {
+    expect(render('greeting')).toContain('outline');
+    expect(render(null)).not.toContain('outline');
+  });
+});

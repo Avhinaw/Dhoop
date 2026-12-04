@@ -48,3 +48,14 @@ export function createNode(type: string, id: string): Node {
     children: [],
   };
 }
+
+/** Deep copy of a subtree where every node gets a fresh id from `makeId` (called parent-first). */
+export function cloneNode(node: Node, makeId: (type: string) => string): Node {
+  return {
+    id: makeId(node.type),
+    type: node.type,
+    props: propsRecord.parse(JSON.parse(JSON.stringify(node.props))),
+    style: styleSchema.parse(node.style),
+    children: node.children.map((child) => cloneNode(child, makeId)),
+  };
+}

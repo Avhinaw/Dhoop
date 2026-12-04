@@ -1,7 +1,7 @@
 import type { NodeStyle } from './style';
 import { styleSchema } from './style';
 
-export type StyleGroup = 'Layout' | 'Spacing' | 'Appearance' | 'Text';
+export type StyleGroup = 'Layout' | 'Position' | 'Spacing' | 'Appearance' | 'Text';
 
 /** One editable style key in the property panel. `size` accepts a number or "50%". */
 export type StyleField = { key: keyof NodeStyle; label: string; group: StyleGroup } & (
@@ -36,6 +36,12 @@ export const styleFields: readonly StyleField[] = [
   size('width', 'Width', 'Layout'),
   size('height', 'Height', 'Layout'),
 
+  select('position', 'Position', 'Position', s.position.unwrap().options),
+  number('top', 'Top', 'Position'),
+  number('right', 'Right', 'Position'),
+  number('bottom', 'Bottom', 'Position'),
+  number('left', 'Left', 'Position'),
+
   number('padding', 'Padding', 'Spacing'),
   number('paddingHorizontal', 'Padding horizontal', 'Spacing'),
   number('paddingVertical', 'Padding vertical', 'Spacing'),
@@ -64,4 +70,4 @@ export const styleFields: readonly StyleField[] = [
   number('lineHeight', 'Line height', 'Text'),
 ];
 
-export const styleGroups: readonly StyleGroup[] = ['Layout', 'Spacing', 'Appearance', 'Text'];
+export const styleGroups: readonly StyleGroup[] = ['Layout', 'Position', 'Spacing', 'Appearance', 'Text'];

@@ -1,0 +1,13 @@
+import type { CodegenEntry } from './define';
+import { buttonCodegen } from './entries/button';
+import { textCodegen } from './entries/text';
+import { viewCodegen } from './entries/view';
+
+// To add a component: create its entry in ./entries and add it here.
+const entries: CodegenEntry[] = [viewCodegen, textCodegen, buttonCodegen];
+
+const byType = new Map(entries.map((e) => [e.type, e]));
+
+export function getCodegen(type: string): CodegenEntry | undefined {
+  return byType.get(type);
+}

@@ -42,6 +42,13 @@ export const styleSchema = z
     width: size,
     height: size,
 
+    // Free-form positioning (absolute children are placed relative to their parent)
+    position: z.enum(['relative', 'absolute']),
+    top: z.number(),
+    right: z.number(),
+    bottom: z.number(),
+    left: z.number(),
+
     // Spacing
     padding: space,
     paddingHorizontal: space,

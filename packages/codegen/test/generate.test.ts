@@ -1,48 +1,100 @@
 import { describe, expect, it } from 'vitest';
-import { sampleProject } from '@dhoop/schema';
+import { sampleProject, type Node, type Project } from '@dhoop/schema';
 import { generateExpoApp } from '../src';
 
+const node = (over: Partial<Node> & Pick<Node, 'id' | 'type'>): Node => ({
+  props: {},
+  style: {},
+  children: [],
+  ...over,
+});
+
+const project = (...screens: Project['screens']): Project => ({
+  schemaVersion: 1,
+  name: 'Test',
+  screens,
+});
+
 describe('generateExpoApp', () => {
-  it('generates React Native components and styles from the first screen', () => {
-    const code = generateExpoApp(sampleProject);
-
-    expect(code).toContain("from 'react-native'");
-    expect(code).toContain('<RNText style=');
-    expect(code).toContain('{"Welcome to Dhoop"}');
-    expect(code).toContain('title={"Get started"}');
+  it('matches the snapshot for the sample project', async () => {
+    await expect(generateExpoApp(sampleProject)).toMatchFileSnapshot('./__snapshots__/App.sample.tsx');
   });
 
-  it('escapes text through a JavaScript string literal', () => {
-    const screen = sampleProject.screens[0];
-    if (!screen) throw new Error('sample has no screen');
-    const project = {
-      ...sampleProject,
-      screens: [
-        {
-          ...screen,
-          root: {
-            ...screen.root,
-            children: [
-              ...screen.root.children,
-              {
-                id: 'quoted-text',
-                type: 'Text',
-                props: { text: 'He said "yes"' },
-                style: {},
-                children: [],
-              },
-            ],
-          },
-        },
-      ],
-    };
-
-    expect(generateExpoApp(project)).toContain('{"He said \\"yes\\""}');
-  });
-
-  it('requires at least one screen', () => {
-    expect(() => generateExpoApp({ ...sampleProject, screens: [] })).toThrow(
-      'Cannot generate an Expo app without at least one screen',
+  it('omits StyleSheet when no node has styles', () => {
+    const out = generateExpoApp(
+      project({ id: 's', name: 'Plain', root: node({ id: 'r', type: 'View' }) }),
     );
+    expect(out).toContain("import { View } from 'react-native';");
+    expect(out).not.toContain('StyleSheet');
+  });
+
+  it('escapes text and attribute values that are unsafe in JSX', () => {
+    const out = generateExpoApp(
+      project({
+        id: 's',
+        name: 'Esc',
+        root: node({
+          id: 'r',
+          type: 'View',
+          children: [
+            node({ id: 't', type: 'Text', props: { text: 'a {b} <c> & d' } }),
+            node({ id: 'b', type: 'Button', props: { title: `it's "ok"` } }),
+          ],
+        }),
+      }),
+    );
+    expect(out).toContain("{'a {b} <c> & d'}");
+    expect(out).toContain("title={'it\\'s \"ok\"'}");
+  });
+
+  it('gives colliding screen names and node ids unique identifiers', () => {
+    const screen = (id: string): Project['screens'][number] => ({
+      id,
+      name: 'Home',
+      root: node({ id: `root-${id}`, type: 'View', style: { flex: 1 } }),
+    });
+    const out = generateExpoApp(project(screen('a'), screen('b')));
+    expect(out).toContain('function HomeScreen()');
+    expect(out).toContain('function HomeScreen2()');
+    expect(out).toContain('const homeScreenStyles =');
+    expect(out).toContain('const homeScreen2Styles =');
+  });
+
+  it('renders only the first screen from App', () => {
+    const out = generateExpoApp(
+      project(
+        { id: 'a', name: 'One', root: node({ id: 'r1', type: 'View' }) },
+        { id: 'b', name: 'Two', root: node({ id: 'r2', type: 'View' }) },
+      ),
+    );
+    expect(out).toContain('return <OneScreen />;');
+  });
+
+  it('handles a project with no screens', () => {
+    expect(generateExpoApp(project())).toContain('return null;');
+  });
+
+  it('throws on an invalid tree instead of emitting broken code', () => {
+    const bad = project({ id: 's', name: 'Bad', root: node({ id: 'r', type: 'Marquee' }) });
+    expect(() => generateExpoApp(bad)).toThrow();
+  });
+});
+
+describe('free-form styles', () => {
+  it('writes absolute positioning into the generated styles', () => {
+    const out = generateExpoApp(
+      project({
+        id: 's',
+        name: 'Free',
+        root: node({
+          id: 'r',
+          type: 'View',
+          children: [node({ id: 'badge', type: 'Text', props: { text: 'New' }, style: { position: 'absolute', top: 10, left: -4 } })],
+        }),
+      }),
+    );
+    expect(out).toContain("position: 'absolute',");
+    expect(out).toContain('top: 10,');
+    expect(out).toContain('left: -4,');
   });
 });
