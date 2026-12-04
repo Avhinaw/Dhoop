@@ -53,31 +53,35 @@ export function Canvas() {
   };
 
   return (
-    <div
-      className="canvas-bg relative flex-1 overflow-auto"
-      // Clicking the backdrop (not the phone or its overlays) clears the selection.
-      onPointerDown={(e) => {
-        if (e.target instanceof Element && !e.target.closest('[data-keep-selection]')) {
-          useEditorStore.getState().selectNode(null);
-        }
-      }}
-    >
-      <div className="flex min-h-full min-w-full w-max flex-col items-center gap-4 px-6 py-6">
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="z-10 shrink-0 border-b border-stone-200/70 bg-white/80 p-3">
         <ViewportControls />
-        <div ref={frameRef} className="relative">
-          <PhoneFrame width={viewportWidth} height={viewportHeight} deviceType={deviceType}>
-            <div
-              data-keep-selection
-              className="canvas-surface flex flex-1 flex-col"
-              onPointerDownCapture={onSurfaceDown}
-              onDoubleClick={onSurfaceDoubleClick}
-              onPointerMove={onSurfaceMove}
-              onPointerLeave={() => useUiStore.getState().setHovered(null)}
-            >
-              {screen ? <NodeRenderer node={screen.root} editor={{ selectedId: null }} /> : <p>No screens</p>}
-            </div>
-          </PhoneFrame>
-          <Overlays frameRef={frameRef} />
+      </div>
+      <div
+        className="canvas-bg relative min-h-0 flex-1 overflow-auto"
+        // Clicking the backdrop (not the phone or its overlays) clears the selection.
+        onPointerDown={(e) => {
+          if (e.target instanceof Element && !e.target.closest('[data-keep-selection]')) {
+            useEditorStore.getState().selectNode(null);
+          }
+        }}
+      >
+        <div className="flex min-h-full min-w-full w-max items-start justify-center px-6 py-6">
+          <div ref={frameRef} className="relative">
+            <PhoneFrame width={viewportWidth} height={viewportHeight} deviceType={deviceType}>
+              <div
+                data-keep-selection
+                className="canvas-surface flex flex-1 flex-col"
+                onPointerDownCapture={onSurfaceDown}
+                onDoubleClick={onSurfaceDoubleClick}
+                onPointerMove={onSurfaceMove}
+                onPointerLeave={() => useUiStore.getState().setHovered(null)}
+              >
+                {screen ? <NodeRenderer node={screen.root} editor={{ selectedId: null }} /> : <p>No screens</p>}
+              </div>
+            </PhoneFrame>
+            <Overlays frameRef={frameRef} />
+          </div>
         </div>
       </div>
     </div>

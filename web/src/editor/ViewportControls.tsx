@@ -35,16 +35,25 @@ export function ViewportControls() {
     setError(null);
   };
 
+  const changeDeviceType = (type: DeviceType) => {
+    setError(null);
+    setDeviceType(type);
+  };
+  const changePreset = (preset: string) => {
+    setError(null);
+    setViewportPreset(preset);
+  };
+
   return (
     <div
       data-keep-selection
-      className="flex flex-wrap items-end justify-center gap-3 rounded-xl border border-stone-200 bg-white/95 p-3 shadow-sm"
+      className="flex w-full flex-wrap items-end justify-center gap-3 rounded-xl border border-stone-200 bg-white/95 p-3 shadow-sm"
     >
       <div className="w-40">
         <Segmented<DeviceType>
           label="Screen type"
           value={deviceType}
-          onChange={setDeviceType}
+          onChange={changeDeviceType}
           options={[
             { value: 'mobile', title: 'Mobile', label: 'Mobile' },
             { value: 'tablet', title: 'Tablet', label: 'Tablet' },
@@ -57,7 +66,7 @@ export function ViewportControls() {
         <select
           aria-label="Device preset"
           value={presetId}
-          onChange={(event) => setViewportPreset(event.target.value)}
+          onChange={(event) => changePreset(event.target.value)}
           className="max-w-48 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
         >
           {VIEWPORT_PRESETS.filter((preset) => preset.type === deviceType).map((preset) => (
@@ -109,6 +118,9 @@ export function ViewportControls() {
         <p role="alert" className="basis-full text-center text-xs text-red-600">
           {error}
         </p>
+      )}
+      {!error && (width > 640 || height > 900) && (
+        <p className="basis-full text-center text-[11px] text-stone-400">Scroll the canvas to view the full screen.</p>
       )}
     </div>
   );
