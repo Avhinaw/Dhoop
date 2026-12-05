@@ -7,6 +7,7 @@ import { Canvas } from './editor/canvas/Canvas';
 import { DragGhost } from './editor/canvas/DragGhost';
 import { useShortcuts } from './editor/shortcuts';
 import { TopBar } from './editor/TopBar';
+import { useEditorStore } from './editor/store';
 import { useUiStore, type LeftTab, type RightTab } from './editor/uiStore';
 import { TabBar } from './ui/primitives';
 
@@ -23,6 +24,7 @@ const RIGHT_TABS: readonly { value: RightTab; label: string }[] = [
 export function App() {
   useShortcuts();
   const mode = useUiStore((s) => s.mode);
+  const theme = useEditorStore((s) => s.project.theme ?? 'light');
   const leftTab = useUiStore((s) => s.leftTab);
   const rightTab = useUiStore((s) => s.rightTab);
   const setLeftTab = useUiStore((s) => s.setLeftTab);
@@ -30,7 +32,7 @@ export function App() {
   const advanced = mode === 'advanced';
 
   return (
-    <div className="flex h-full flex-col">
+    <div data-editor-theme={theme} className="flex h-full flex-col bg-white text-stone-900">
       <TopBar />
       <div className="flex min-h-0 flex-1">
         <aside className="flex w-72 shrink-0 flex-col border-r border-stone-200 bg-white" aria-label="Library">

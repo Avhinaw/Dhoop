@@ -16,6 +16,7 @@ import { Overlays } from './Overlays';
 /** The phone canvas: select, drag to rearrange, double-click to edit text. */
 export function Canvas() {
   const screen = useEditorStore((s) => s.project.screens.find((screen) => screen.id === s.activeScreenId));
+  const theme = useEditorStore((s) => s.project.theme ?? 'light');
   const frameRef = useRef<HTMLDivElement>(null);
   const deviceType = useUiStore((s) => s.deviceType);
   const viewportWidth = useUiStore((s) => s.viewportWidth);
@@ -79,7 +80,7 @@ export function Canvas() {
                 onPointerMove={onSurfaceMove}
                 onPointerLeave={() => useUiStore.getState().setHovered(null)}
               >
-                {screen ? <NodeRenderer node={screen.root} editor={{ selectedId: null }} /> : <p>No screens</p>}
+                {screen ? <NodeRenderer node={screen.root} editor={{ selectedId: null }} theme={theme} root /> : <p>No screens</p>}
               </div>
             </PhoneFrame>
             <Overlays frameRef={frameRef} />

@@ -7,6 +7,7 @@ import { useUiStore } from './uiStore';
 /** The phone preview; clicking a component selects it, clicking elsewhere clears the selection. */
 export function Preview() {
   const screen = useEditorStore((s) => s.project.screens.find((screen) => screen.id === s.activeScreenId));
+  const theme = useEditorStore((s) => s.project.theme ?? 'light');
   const selectedId = useEditorStore((s) => s.selectedNodeId);
   const selectNode = useEditorStore((s) => s.selectNode);
   const deviceType = useUiStore((s) => s.deviceType);
@@ -23,7 +24,7 @@ export function Preview() {
     <PhoneFrame width={viewportWidth} height={viewportHeight} deviceType={deviceType}>
       {/* Plain div wrapper: a click here is the delegated handler for the whole tree. */}
       <div className="flex flex-1 flex-col" onClick={onClick}>
-        {screen ? <NodeRenderer node={screen.root} editor={{ selectedId }} /> : <p>No screens</p>}
+        {screen ? <NodeRenderer node={screen.root} editor={{ selectedId }} theme={theme} root /> : <p>No screens</p>}
       </div>
     </PhoneFrame>
   );

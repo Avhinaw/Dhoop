@@ -4,6 +4,7 @@ import { getComponent } from './registry';
 
 // Bump when the tree format changes and add a migration for older versions.
 export const CURRENT_SCHEMA_VERSION = 1 as const;
+export const appThemeSchema = z.enum(['light', 'dark']);
 
 export const screenSchema = z.object({
   id: z.string().min(1),
@@ -14,6 +15,7 @@ export const screenSchema = z.object({
 const baseProjectSchema = z.object({
   schemaVersion: z.literal(CURRENT_SCHEMA_VERSION),
   name: z.string().min(1).max(100),
+  theme: appThemeSchema.optional(),
   screens: z.array(screenSchema),
 });
 
@@ -67,6 +69,7 @@ export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
 });
 
 export type Screen = z.infer<typeof screenSchema>;
+export type AppTheme = z.infer<typeof appThemeSchema>;
 export type Project = z.infer<typeof baseProjectSchema>;
 
 /** Parse untrusted input into a Project. Throws a ZodError on failure. */

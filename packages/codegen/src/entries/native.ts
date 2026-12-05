@@ -14,12 +14,18 @@ import { defineCodegen } from '../define';
 import { attr, type JsxElement } from '../jsx';
 import { mergeStyleAttrs } from '../styles';
 
-export const imageCodegen = defineCodegen(ImageComponent, ['Image', 'Text', 'View'], ({ props, styleAttrs }) => {
+export const imageCodegen = defineCodegen(ImageComponent, ['Image', 'Text', 'View'], ({ props, styleAttrs, theme }) => {
   if (!props.source) {
     return {
       tag: 'View',
       attrs: styleAttrs,
-      children: [{ tag: 'Text', attrs: [], children: ['Image'] }],
+      children: [
+        {
+          tag: 'Text',
+          attrs: theme === 'dark' ? ['style={{ color: "#fafaf9" }}'] : [],
+          children: ['Image'],
+        },
+      ],
     };
   }
   return {
@@ -52,6 +58,7 @@ function pressableElement(
   title: string,
   disabled: boolean | undefined,
   navigateTo: string | undefined,
+  theme: 'light' | 'dark',
   styleAttrs: string[],
   children: JsxElement[],
 ): JsxElement {
@@ -62,22 +69,31 @@ function pressableElement(
       navigateTo ? `onPress={() => navigate(${JSON.stringify(navigateTo)})}` : 'onPress={() => {}}',
       ...styleAttrs,
     ],
-    children: children.length > 0 ? children : [{ tag: 'Text', attrs: [], children: [title] }],
+    children:
+      children.length > 0
+        ? children
+        : [
+            {
+              tag: 'Text',
+              attrs: theme === 'dark' ? ['style={{ color: "#fafaf9" }}'] : [],
+              children: [title],
+            },
+          ],
   };
 }
 
 export const pressableCodegen = defineCodegen(
   PressableComponent,
   ['Pressable', 'Text'],
-  ({ props, styleAttrs, children }) =>
-    pressableElement(props.title, props.disabled, props.navigateTo, styleAttrs, children),
+  ({ props, styleAttrs, children, theme }) =>
+    pressableElement(props.title, props.disabled, props.navigateTo, theme, styleAttrs, children),
 );
 
-export const switchCodegen = defineCodegen(SwitchComponent, ['Switch', 'Text', 'View'], ({ props, styleAttrs }) => ({
+export const switchCodegen = defineCodegen(SwitchComponent, ['Switch', 'Text', 'View'], ({ props, styleAttrs, theme }) => ({
   tag: 'View',
   attrs: styleAttrs,
   children: [
-    { tag: 'Text', attrs: [], children: [props.label] },
+    { tag: 'Text', attrs: theme === 'dark' ? ['style={{ color: "#fafaf9" }}'] : [], children: [props.label] },
     {
       tag: 'Switch',
       attrs: [
@@ -90,12 +106,14 @@ export const switchCodegen = defineCodegen(SwitchComponent, ['Switch', 'Text', '
   ],
 }));
 
-export const flatListCodegen = defineCodegen(FlatListComponent, ['FlatList', 'Text'], ({ props, styleAttrs }) => ({
+export const flatListCodegen = defineCodegen(FlatListComponent, ['FlatList', 'Text'], ({ props, styleAttrs, theme }) => ({
   tag: 'FlatList',
   attrs: [
     `data={${JSON.stringify(props.items.split(/\r?\n/).map((item) => item.trim()).filter(Boolean))}}`,
     'keyExtractor={(item, index) => `${index}-${item}`}',
-    'renderItem={({ item }) => <Text>{item}</Text>}',
+    theme === 'dark'
+      ? 'renderItem={({ item }) => <Text style={{ color: "#fafaf9" }}>{item}</Text>}'
+      : 'renderItem={({ item }) => <Text>{item}</Text>}',
     ...styleAttrs,
   ],
   children: [],
@@ -104,13 +122,17 @@ export const flatListCodegen = defineCodegen(FlatListComponent, ['FlatList', 'Te
 export const sectionListCodegen = defineCodegen(
   SectionListComponent,
   ['SectionList', 'Text'],
-  ({ props, styleAttrs }) => ({
+  ({ props, styleAttrs, theme }) => ({
     tag: 'SectionList',
     attrs: [
       `sections={${JSON.stringify(parseSections(props.sections))}}`,
       'keyExtractor={(item, index) => `${index}-${item}`}',
-      'renderSectionHeader={({ section }) => <Text>{section.title}</Text>}',
-      'renderItem={({ item }) => <Text>{item}</Text>}',
+      theme === 'dark'
+        ? 'renderSectionHeader={({ section }) => <Text style={{ fontWeight: "bold", color: "#fafaf9" }}>{section.title}</Text>}'
+        : 'renderSectionHeader={({ section }) => <Text style={{ fontWeight: "bold" }}>{section.title}</Text>}',
+      theme === 'dark'
+        ? 'renderItem={({ item }) => <Text style={{ color: "#fafaf9" }}>{item}</Text>}'
+        : 'renderItem={({ item }) => <Text>{item}</Text>}',
       ...styleAttrs,
     ],
     children: [],
@@ -127,7 +149,7 @@ const alertColors = {
 export const alertCodegen = defineCodegen(
   AlertComponent,
   ['Text', 'View'],
-  ({ props, styleAttrs, children }) => ({
+  ({ props, styleAttrs, children, theme }) => ({
     tag: 'View',
     attrs: [
       'accessibilityRole="alert"',
@@ -137,8 +159,12 @@ export const alertCodegen = defineCodegen(
       ),
     ],
     children: [
-      { tag: 'Text', attrs: ['style={{ fontWeight: "bold" }}'], children: [props.title] },
-      { tag: 'Text', attrs: [], children: [props.message] },
+      {
+        tag: 'Text',
+        attrs: [theme === 'dark' ? 'style={{ fontWeight: "bold", color: "#fafaf9" }}' : 'style={{ fontWeight: "bold" }}'],
+        children: [props.title],
+      },
+      { tag: 'Text', attrs: theme === 'dark' ? ['style={{ color: "#fafaf9" }}'] : [], children: [props.message] },
       ...children,
     ],
   }),
@@ -147,19 +173,19 @@ export const alertCodegen = defineCodegen(
 export const activityIndicatorCodegen = defineCodegen(
   ActivityIndicatorComponent,
   ['ActivityIndicator'],
-  ({ props, styleAttrs }) => ({
+  ({ props, styleAttrs, theme }) => ({
     tag: 'ActivityIndicator',
     attrs: [
       ...attr('animating', props.animating),
       ...attr('size', props.size),
-      ...attr('color', props.color),
+      ...attr('color', props.color ?? (theme === 'dark' ? '#fafaf9' : undefined)),
       ...styleAttrs,
     ],
     children: [],
   }),
 );
 
-export const modalCodegen = defineCodegen(ModalComponent, ['Modal', 'Text', 'View'], ({ props, styleAttrs, children }) => ({
+export const modalCodegen = defineCodegen(ModalComponent, ['Modal', 'Text', 'View'], ({ props, styleAttrs, children, theme }) => ({
   tag: 'Modal',
   attrs: [
     ...attr('visible', props.visible),
@@ -175,7 +201,14 @@ export const modalCodegen = defineCodegen(ModalComponent, ['Modal', 'Text', 'Vie
         {
           tag: 'View',
           attrs: styleAttrs,
-          children: [{ tag: 'Text', attrs: [], children: [props.title] }, ...children],
+          children: [
+            {
+              tag: 'Text',
+              attrs: theme === 'dark' ? ['style={{ color: "#fafaf9" }}'] : [],
+              children: [props.title],
+            },
+            ...children,
+          ],
         },
       ],
     },

@@ -1,7 +1,8 @@
 import { Redo2, Sun, Undo2 } from 'lucide-react';
 import { generateExpoApp } from '@dhoop/codegen';
+import type { AppTheme } from '@dhoop/schema';
 import { CopyCodeButton } from '../CopyCodeButton';
-import { IconButton, Segmented } from '../ui/primitives';
+import { IconButton, Segmented, useCommitError } from '../ui/primitives';
 import { useEditorStore } from './store';
 import { useUiStore, type Mode } from './uiStore';
 
@@ -9,8 +10,11 @@ export function TopBar() {
   const name = useEditorStore((s) => s.project.name);
   const canUndo = useEditorStore((s) => s.past.length > 0);
   const canRedo = useEditorStore((s) => s.future.length > 0);
+  const theme = useEditorStore((s) => s.project.theme ?? 'light');
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
+  const setTheme = useEditorStore((s) => s.setTheme);
+  const [themeError, reportTheme] = useCommitError();
   const mode = useUiStore((s) => s.mode);
   const setMode = useUiStore((s) => s.setMode);
 
@@ -25,16 +29,32 @@ export function TopBar() {
         <span className="text-sm text-stone-600">{name}</span>
       </div>
 
-      <div className="w-64">
-        <Segmented<Mode>
-          label="Builder mode"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: 'regular', title: 'Regular', label: 'Regular' },
-            { value: 'advanced', title: 'Advanced', label: 'Advanced' },
-          ]}
-        />
+      <div>
+        <div className="flex items-center gap-3">
+          <div className="w-36">
+            <Segmented<AppTheme>
+              label="Editor and app theme"
+              value={theme}
+              onChange={(next) => reportTheme(setTheme(next))}
+              options={[
+                { value: 'light', title: 'Light theme', label: 'Light' },
+                { value: 'dark', title: 'Dark theme', label: 'Dark' },
+              ]}
+            />
+          </div>
+          <div className="w-64">
+            <Segmented<Mode>
+              label="Builder mode"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: 'regular', title: 'Regular', label: 'Regular' },
+                { value: 'advanced', title: 'Advanced', label: 'Advanced' },
+              ]}
+            />
+          </div>
+        </div>
+        {themeError && <p role="alert" className="mt-1 text-[10px] text-red-600">{themeError}</p>}
       </div>
 
       <div className="flex items-center gap-1.5">

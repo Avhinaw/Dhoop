@@ -147,6 +147,29 @@ describe('generateExpoApp', () => {
     expect(out.match(/onPress=\{\(\) => navigate\("details"\)\}/g)).toHaveLength(2);
   });
 
+  it('generates dark colors for the app root, text, and controls', () => {
+    const out = generateExpoApp({
+      ...project({
+        id: 's',
+        name: 'Dark',
+        root: node({
+          id: 'root',
+          type: 'View',
+          style: { backgroundColor: '#ffffff' },
+          children: [
+            node({ id: 'text', type: 'Text', props: { text: 'Dark text' }, style: { color: '#111111' } }),
+            node({ id: 'white', type: 'Text', props: { text: 'White text' }, style: { color: '#ffffff' } }),
+            node({ id: 'pressable', type: 'Pressable', props: { title: 'Open' } }),
+          ],
+        }),
+      }),
+      theme: 'dark',
+    });
+    expect(out).toContain("backgroundColor: '#171717'");
+    expect(out).toContain("color: '#fafaf9'");
+    expect(out).toContain("color: '#ffffff'");
+  });
+
   it('rejects navigation targets that do not exist', () => {
     expect(() =>
       generateExpoApp(

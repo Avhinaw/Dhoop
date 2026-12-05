@@ -106,4 +106,146 @@ export const blocks: readonly BlockDefinition[] = [
         ],
       }),
   },
+  {
+    id: 'header',
+    name: 'Header',
+    description: 'Brand title with a profile action',
+    build: (id) =>
+      make(id, 'View', {
+        style: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: 16,
+          paddingVertical: 12,
+          borderWidth: 1,
+          borderColor: '#e7e5e4',
+          backgroundColor: '#ffffff',
+        },
+        children: [
+          make(id, 'Text', { props: { text: 'Your App' }, style: { fontSize: 20, fontWeight: 'bold' } }),
+          make(id, 'Button', { props: { title: 'Profile' } }),
+        ],
+      }),
+  },
+  {
+    id: 'footer',
+    name: 'Footer',
+    description: 'Copyright and support links',
+    build: (id) =>
+      make(id, 'View', {
+        style: {
+          alignItems: 'center',
+          gap: 8,
+          padding: 20,
+          borderWidth: 1,
+          borderColor: '#e7e5e4',
+          backgroundColor: '#ffffff',
+        },
+        children: [
+          make(id, 'Text', { props: { text: 'Copyright 2025 Your Company' }, style: { fontSize: 12, color: '#78716c' } }),
+          make(id, 'View', {
+            style: { flexDirection: 'row', gap: 16 },
+            children: [
+              make(id, 'Pressable', { props: { title: 'Help' } }),
+              make(id, 'Pressable', { props: { title: 'Privacy' } }),
+              make(id, 'Pressable', { props: { title: 'Terms' } }),
+            ],
+          }),
+        ],
+      }),
+  },
+  {
+    id: 'top-navigation',
+    name: 'Top navigation',
+    description: 'Horizontal links for app sections',
+    build: (id) =>
+      make(id, 'View', {
+        style: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-around',
+          padding: 12,
+          borderWidth: 1,
+          borderColor: '#e7e5e4',
+          backgroundColor: '#ffffff',
+        },
+        children: [
+          make(id, 'Pressable', { props: { title: 'Home' } }),
+          make(id, 'Pressable', { props: { title: 'Explore' } }),
+          make(id, 'Pressable', { props: { title: 'Profile' } }),
+        ],
+      }),
+  },
+  {
+    id: 'bottom-tabs',
+    name: 'Bottom tab navigation',
+    description: 'Four-column bottom navigation bar',
+    build: (id) =>
+      make(id, 'View', {
+        style: {
+          flexDirection: 'row',
+          justifyContent: 'space-around',
+          paddingVertical: 8,
+          borderWidth: 1,
+          borderColor: '#e7e5e4',
+          backgroundColor: '#ffffff',
+        },
+        children: ['Home', 'Search', 'Saved', 'Profile'].map((title) =>
+          make(id, 'Pressable', {
+            props: { title },
+            style: { flex: 1, alignItems: 'center', paddingVertical: 8 },
+          }),
+        ),
+      }),
+  },
+  {
+    id: 'drawer-navigation',
+    name: 'Drawer navigation',
+    description: 'Vertical menu links for a side drawer',
+    build: (id) =>
+      make(id, 'View', {
+        style: {
+          width: 280,
+          gap: 16,
+          padding: 20,
+          backgroundColor: '#ffffff',
+          borderWidth: 1,
+          borderColor: '#e7e5e4',
+        },
+        children: [
+          make(id, 'Text', { props: { text: 'Your App' }, style: { fontSize: 22, fontWeight: 'bold' } }),
+          ...['Home', 'Explore', 'Messages', 'Settings'].map((title) =>
+            make(id, 'Pressable', {
+              props: { title },
+              style: { paddingVertical: 8 },
+            }),
+          ),
+        ],
+      }),
+  },
+  {
+    id: 'search-header',
+    name: 'Search header',
+    description: 'Search prompt with a search action',
+    build: (id) =>
+      make(id, 'View', {
+        style: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          padding: 12,
+          borderWidth: 1,
+          borderColor: '#e7e5e4',
+          backgroundColor: '#ffffff',
+        },
+        children: [
+          make(id, 'Text', {
+            props: { text: 'Search for anything' },
+            style: { flex: 1, color: '#78716c' },
+          }),
+          make(id, 'Button', { props: { title: 'Search' } }),
+        ],
+      }),
+  },
 ];

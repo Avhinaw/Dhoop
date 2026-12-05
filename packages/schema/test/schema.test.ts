@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { styleSchema } from '../src/style';
 import { getComponent, listComponents } from '../src/registry';
-import { parseProject, projectSchema, sampleProject, type Node, type Project } from '../src';
+import { blocks, parseProject, projectSchema, sampleProject, styleForTheme, type Node, type Project } from '../src';
 
 const clone = (): Project => JSON.parse(JSON.stringify(sampleProject)) as Project;
 const firstRoot = (p: Project): Node => {
@@ -31,6 +31,29 @@ describe('sample project', () => {
   });
 });
 
+describe('themes and templates', () => {
+  it('maps known light palette colors while preserving custom colors', () => {
+    expect(styleForTheme({ backgroundColor: '#ffffff', color: '#111111', borderColor: '#123456' }, 'dark')).toEqual({
+      backgroundColor: '#171717',
+      color: '#fafaf9',
+      borderColor: '#123456',
+    });
+    expect(styleForTheme({ color: '#ffffff' }, 'dark')).toEqual({ color: '#ffffff' });
+    expect(styleForTheme({ backgroundColor: '#ffffff' }, 'light')).toEqual({ backgroundColor: '#ffffff' });
+  });
+
+  it.each(blocks.map((block) => [block.name, block] as const))(
+    'builds a valid %s template',
+    (_name, block) => {
+      let nextId = 0;
+      const root = block.build((type) => `${block.id}-${type}-${nextId++}`);
+      const project = clone();
+      project.screens[0]?.root.children.push(root);
+      expect(projectSchema.safeParse(project).success).toBe(true);
+    },
+  );
+});
+
 describe('project validation rejects bad input', () => {
   it('non-object input', () => {
     expect(() => parseProject(null)).toThrow();
@@ -44,6 +67,11 @@ describe('project validation rejects bad input', () => {
 
   it('wrong schemaVersion', () => {
     expect(projectSchema.safeParse({ ...clone(), schemaVersion: 99 }).success).toBe(false);
+  });
+
+  it('rejects unknown themes', () => {
+    const p = { ...clone(), theme: 'purple' };
+    expect(projectSchema.safeParse(p).success).toBe(false);
   });
 
   it('unknown component type', () => {

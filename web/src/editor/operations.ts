@@ -4,6 +4,7 @@ import {
   isSelfOrDescendant,
   locateNode,
   projectSchema,
+  type AppTheme,
   type Node,
   type Project,
 } from '@dhoop/schema';
@@ -145,5 +146,11 @@ export function deleteScreen(project: Project, screenId: string): EditResult {
       node.children.forEach(clearNavigation);
     };
     draft.screens.forEach((screen) => clearNavigation(screen.root));
+  });
+}
+
+export function setTheme(project: Project, theme: AppTheme): EditResult {
+  return edit(project, (draft) => {
+    draft.theme = theme;
   });
 }

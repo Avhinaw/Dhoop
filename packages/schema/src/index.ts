@@ -2,12 +2,15 @@ export { styleSchema, type NodeStyle } from './style';
 export { nodeSchema, type Node } from './node';
 export {
   CURRENT_SCHEMA_VERSION,
+  appThemeSchema,
   projectSchema,
   screenSchema,
   parseProject,
   type Project,
+  type AppTheme,
   type Screen,
 } from './project';
+export { styleForTheme } from './theme';
 export { defineComponent, type ComponentDefinition, type PropertyField } from './components/define';
 export { getComponent, listComponents } from './registry';
 export { View as ViewComponent } from './components/view';

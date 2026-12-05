@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AlignCenter, AlignLeft, AlignRight, Columns3, Rows3 } from 'lucide-react';
-import { getComponent, locateNode, type Node } from '@dhoop/schema';
+import { getComponent, locateNode, type Node, type Screen } from '@dhoop/schema';
 import {
   ColorField,
   Field,
@@ -108,6 +108,7 @@ const controls: Record<string, readonly Control[]> = {
 
 export function DesignPanel() {
   const project = useEditorStore((s) => s.project);
+  const activeScreenId = useEditorStore((s) => s.activeScreenId);
   const selectedId = useEditorStore((s) => s.selectedNodeId);
   const found = selectedId === null ? undefined : locateNode(project, selectedId);
 
@@ -124,10 +125,28 @@ export function DesignPanel() {
       </div>
     );
   }
-  return <NodeDesign key={found.node.id} node={found.node} isRoot={found.parent === null} />;
+  return (
+    <NodeDesign
+      key={found.node.id}
+      node={found.node}
+      isRoot={found.parent === null}
+      screens={project.screens}
+      activeScreenId={activeScreenId}
+    />
+  );
 }
 
-function NodeDesign({ node, isRoot }: { node: Node; isRoot: boolean }) {
+function NodeDesign({
+  node,
+  isRoot,
+  screens,
+  activeScreenId,
+}: {
+  node: Node;
+  isRoot: boolean;
+  screens: Screen[];
+  activeScreenId: string;
+}) {
   const updateProps = useEditorStore((s) => s.updateProps);
   const updateStyle = useEditorStore((s) => s.updateStyle);
   const { label } = metaFor(node.type, getComponent(node.type)?.label);
@@ -147,7 +166,42 @@ function NodeDesign({ node, isRoot }: { node: Node; isRoot: boolean }) {
       ) : (
         <Fallback node={node} commit={commit} />
       )}
+      {(node.type === 'Button' || node.type === 'Pressable') && (
+        <NavigationField node={node} screens={screens} activeScreenId={activeScreenId} />
+      )}
     </div>
+  );
+}
+
+function NavigationField({
+  node,
+  screens,
+  activeScreenId,
+}: {
+  node: Node;
+  screens: Screen[];
+  activeScreenId: string;
+}) {
+  const updateProps = useEditorStore((s) => s.updateProps);
+  const [error, report] = useCommitError();
+  const value = typeof node.props.navigateTo === 'string' ? node.props.navigateTo : '';
+
+  return (
+    <Field label="Navigate to" error={error}>
+      <select
+        aria-label="Navigate to"
+        className="w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900"
+        value={value}
+        onChange={(event) => report(updateProps(node.id, { navigateTo: event.target.value || undefined }))}
+      >
+        <option value="">No navigation</option>
+        {screens
+          .filter((screen) => screen.id !== activeScreenId)
+          .map((screen) => (
+            <option key={screen.id} value={screen.id}>{screen.name}</option>
+          ))}
+      </select>
+    </Field>
   );
 }
 

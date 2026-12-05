@@ -126,6 +126,16 @@ describe('modes', () => {
     ]) {
       expect(screen.getByRole('button', { name: label })).toBeTruthy();
     }
+    for (const name of [
+      'Header',
+      'Footer',
+      'Top navigation',
+      'Bottom tab navigation',
+      'Drawer navigation',
+      'Search header',
+    ]) {
+      expect(screen.getByRole('button', { name: `Add ${name} block` })).toBeTruthy();
+    }
   });
 
   it('edits FlatList items as multiline data', () => {
@@ -153,6 +163,19 @@ describe('modes', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Layers' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Regular' }));
     expect(screen.queryByRole('tab', { name: 'Layers' })).toBeNull();
+  });
+});
+
+describe('app theme', () => {
+  it('switches the editor and project theme together', () => {
+    const app = document.querySelector('[data-editor-theme]') as HTMLElement;
+    expect(app.dataset.editorTheme).toBe('light');
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark theme' }));
+    expect(state().project.theme).toBe('dark');
+    expect(app.dataset.editorTheme).toBe('dark');
+    fireEvent.click(screen.getByRole('radio', { name: 'Light theme' }));
+    expect(state().project.theme).toBe('light');
+    expect(app.dataset.editorTheme).toBe('light');
   });
 });
 
@@ -184,7 +207,6 @@ describe('screens and navigation', () => {
     });
     const destination = state().activeScreenId;
     act(() => state().setActiveScreen('screen-home'));
-    advanced();
 
     act(() => {
       state().selectNode('cta');

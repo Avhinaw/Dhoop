@@ -78,6 +78,9 @@ export function AddPanel() {
       <p className="mt-2 text-xs leading-relaxed text-stone-400">
         StyleSheet styles are edited on each element and generated in the exported React Native code.
       </p>
+      <p className="mt-2 text-xs leading-relaxed text-stone-400">
+        Select a Button or Pressable to connect it to another screen.
+      </p>
     </div>
   );
 }

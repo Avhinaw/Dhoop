@@ -22,6 +22,19 @@ describe('NodeRenderer', () => {
     expect(out).toContain('Get started');
   });
 
+  it('applies dark colors to the screen root and default text', () => {
+    const tree: Node = {
+      id: 'dark-root',
+      type: 'View',
+      props: {},
+      style: {},
+      children: [leaf('Text', { text: 'Dark text' })],
+    };
+    const out = renderToStaticMarkup(<NodeRenderer node={tree} theme="dark" root />);
+    expect(out).toContain('background-color:rgba(23,23,23,1.00)');
+    expect(out).toContain('color:rgba(250,250,249,1.00)');
+  });
+
   it('shows a placeholder for unknown types instead of crashing', () => {
     expect(html(leaf('Marquee', {}))).toContain('Unknown component type &quot;Marquee&quot;');
   });

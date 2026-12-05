@@ -6,6 +6,7 @@ import {
   locateNode,
   parseProject,
   sampleProject,
+  type AppTheme,
   type Project,
 } from '@dhoop/schema';
 import * as ops from './operations';
@@ -32,6 +33,7 @@ interface EditorState {
   lastEdit: { key: string; time: number } | null;
 
   selectNode: (id: string | null) => void;
+  setTheme: (theme: AppTheme) => ActionResult;
   setActiveScreen: (id: string) => void;
   addScreen: () => ActionResult;
   deleteScreen: (id: string) => ActionResult;
@@ -119,6 +121,11 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     selectNode: (id) => {
       if (id === null || locateNode(get().project, id)) set({ selectedNodeId: id });
+    },
+
+    setTheme: (theme) => {
+      if ((get().project.theme ?? 'light') === theme) return { ok: true };
+      return commit(ops.setTheme(get().project, theme));
     },
 
     setActiveScreen: (id) => {

@@ -1,6 +1,6 @@
 import type { ComponentType, ReactElement, ReactNode } from 'react';
 import type { z } from 'zod';
-import type { ComponentDefinition } from '@dhoop/schema';
+import type { AppTheme, ComponentDefinition } from '@dhoop/schema';
 import { ErrorPlaceholder } from './placeholder';
 import type { RenderStyle } from './selection';
 
@@ -8,11 +8,12 @@ export interface RenderProps<TProps> {
   props: TProps;
   style: RenderStyle;
   children: ReactNode;
+  theme: AppTheme;
 }
 
 export interface RendererEntry {
   type: string;
-  render: (rawProps: unknown, style: RenderStyle, children: ReactNode) => ReactElement;
+  render: (rawProps: unknown, style: RenderStyle, children: ReactNode, theme: AppTheme) => ReactElement;
 }
 
 /**
@@ -25,14 +26,14 @@ export function defineRenderer<TProps extends z.ZodType>(
 ): RendererEntry {
   return {
     type: def.type,
-    render(rawProps, style, children) {
+    render(rawProps, style, children, theme) {
       const parsed = def.propsSchema.safeParse(rawProps);
       if (!parsed.success) {
         const reason = parsed.error.issues[0]?.message ?? 'invalid props';
         return <ErrorPlaceholder message={`Invalid props for ${def.type}: ${reason}`} />;
       }
       return (
-        <Component props={parsed.data} style={style}>
+        <Component props={parsed.data} style={style} theme={theme}>
           {children}
         </Component>
       );

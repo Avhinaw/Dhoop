@@ -26,15 +26,22 @@ import { defineRenderer } from '../define';
 
 const noop = (): void => {};
 
-export const imageRenderer = defineRenderer(ImageComponent, ({ props, style }) =>
+export const imageRenderer = defineRenderer(ImageComponent, ({ props, style, theme }) =>
   props.source ? (
     <RNImage source={{ uri: props.source }} accessibilityLabel={props.accessibilityLabel} style={style} />
   ) : (
     <RNView
       accessibilityLabel={props.accessibilityLabel || 'Image placeholder'}
-      style={[style, { alignItems: 'center', justifyContent: 'center', backgroundColor: '#e7e5e4' }]}
+      style={[
+        style,
+        {
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme === 'dark' ? '#292524' : '#e7e5e4',
+        },
+      ]}
     >
-      <RNText style={{ color: '#78716c' }}>Image</RNText>
+      <RNText style={{ color: theme === 'dark' ? '#fafaf9' : '#78716c' }}>Image</RNText>
     </RNView>
   ),
 );
@@ -50,37 +57,45 @@ export const scrollViewRenderer = defineRenderer(ScrollViewComponent, ({ props, 
   </RNScrollView>
 ));
 
-export const pressableRenderer = defineRenderer(PressableComponent, ({ props, style, children }) => (
+export const pressableRenderer = defineRenderer(PressableComponent, ({ props, style, children, theme }) => (
   <RNPressable disabled={props.disabled} onPress={noop} style={style}>
-    {Children.count(children) > 0 ? children : <RNText>{props.title}</RNText>}
+    {Children.count(children) > 0 ? children : <RNText style={theme === 'dark' ? { color: '#fafaf9' } : undefined}>{props.title}</RNText>}
   </RNPressable>
 ));
 
-export const switchRenderer = defineRenderer(SwitchComponent, ({ props, style }) => (
+export const switchRenderer = defineRenderer(SwitchComponent, ({ props, style, theme }) => (
   <RNView style={[style, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-    <RNText>{props.label}</RNText>
+    <RNText style={theme === 'dark' ? { color: '#fafaf9' } : undefined}>{props.label}</RNText>
     <RNSwitch value={props.value} disabled={props.disabled} onValueChange={noop} />
   </RNView>
 ));
 
-export const flatListRenderer = defineRenderer(FlatListComponent, ({ props, style }) => {
+export const flatListRenderer = defineRenderer(FlatListComponent, ({ props, style, theme }) => {
   const data = props.items.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
   return (
     <RNFlatList
       data={data}
       keyExtractor={(item, index) => `${index}-${item}`}
-      renderItem={({ item }) => <RNText style={{ paddingVertical: 6 }}>{item}</RNText>}
+      renderItem={({ item }) => (
+        <RNText style={{ paddingVertical: 6, ...(theme === 'dark' ? { color: '#fafaf9' } : {}) }}>{item}</RNText>
+      )}
       style={style}
     />
   );
 });
 
-export const sectionListRenderer = defineRenderer(SectionListComponent, ({ props, style }) => (
+export const sectionListRenderer = defineRenderer(SectionListComponent, ({ props, style, theme }) => (
   <RNSectionList
     sections={parseSections(props.sections)}
     keyExtractor={(item, index) => `${index}-${item}`}
-    renderSectionHeader={({ section }) => <RNText style={{ fontWeight: 'bold', paddingVertical: 4 }}>{section.title}</RNText>}
-    renderItem={({ item }) => <RNText style={{ paddingVertical: 4 }}>{item}</RNText>}
+    renderSectionHeader={({ section }) => (
+      <RNText style={{ fontWeight: 'bold', paddingVertical: 4, ...(theme === 'dark' ? { color: '#fafaf9' } : {}) }}>
+        {section.title}
+      </RNText>
+    )}
+    renderItem={({ item }) => (
+      <RNText style={{ paddingVertical: 4, ...(theme === 'dark' ? { color: '#fafaf9' } : {}) }}>{item}</RNText>
+    )}
     style={style}
   />
 ));
@@ -92,7 +107,7 @@ const alertColors = {
   error: { backgroundColor: '#fef2f2', borderColor: '#f87171' },
 };
 
-export const alertRenderer = defineRenderer(AlertComponent, ({ props, style, children }) => (
+export const alertRenderer = defineRenderer(AlertComponent, ({ props, style, children, theme }) => (
   <RNView
     accessibilityRole="alert"
     style={[
@@ -101,19 +116,19 @@ export const alertRenderer = defineRenderer(AlertComponent, ({ props, style, chi
       alertColors[props.severity],
     ]}
   >
-    <RNText style={{ fontWeight: 'bold' }}>{props.title}</RNText>
-    <RNText>{props.message}</RNText>
+    <RNText style={{ fontWeight: 'bold', ...(theme === 'dark' ? { color: '#fafaf9' } : {}) }}>{props.title}</RNText>
+    <RNText style={theme === 'dark' ? { color: '#fafaf9' } : undefined}>{props.message}</RNText>
     {children}
   </RNView>
 ));
 
-export const activityIndicatorRenderer = defineRenderer(ActivityIndicatorComponent, ({ props, style }) => (
+export const activityIndicatorRenderer = defineRenderer(ActivityIndicatorComponent, ({ props, style, theme }) => (
   <RNView style={[style, { alignItems: 'center', justifyContent: 'center' }]}>
-    <RNActivityIndicator animating={props.animating} size={props.size} color={props.color} />
+    <RNActivityIndicator animating={props.animating} size={props.size} color={props.color ?? (theme === 'dark' ? '#fafaf9' : undefined)} />
   </RNView>
 ));
 
-export const modalRenderer = defineRenderer(ModalComponent, ({ props, style, children }) => (
+export const modalRenderer = defineRenderer(ModalComponent, ({ props, style, children, theme }) => (
   <RNView
     accessibilityLabel={props.visible ? 'Modal preview' : 'Modal hidden'}
     style={[
@@ -127,7 +142,7 @@ export const modalRenderer = defineRenderer(ModalComponent, ({ props, style, chi
       },
     ]}
   >
-    <RNText style={{ fontWeight: 'bold' }}>{props.title}</RNText>
+    <RNText style={{ fontWeight: 'bold', ...(theme === 'dark' ? { color: '#fafaf9' } : {}) }}>{props.title}</RNText>
     {children}
   </RNView>
 ));

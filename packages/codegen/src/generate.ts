@@ -1,4 +1,4 @@
-import { parseProject, type Node, type Project, type Screen } from '@dhoop/schema';
+import { parseProject, styleForTheme, type AppTheme, type Node, type Project, type Screen } from '@dhoop/schema';
 import { printElement, type JsxElement } from './jsx';
 import { toCamelCase, toPascalCase, UniqueNames } from './names';
 import { getCodegen } from './registry';
@@ -11,7 +11,12 @@ interface ScreenOutput {
   imports: Set<string>;
 }
 
-function generateScreen(screen: Screen, componentName: string, supportsNavigation: boolean): ScreenOutput {
+function generateScreen(
+  screen: Screen,
+  componentName: string,
+  supportsNavigation: boolean,
+  theme: AppTheme,
+): ScreenOutput {
   const stylesVar = `${toCamelCase(componentName)}Styles`;
   const styleKeys = new UniqueNames();
   const styleLines: string[] = [];
@@ -22,13 +27,20 @@ function generateScreen(screen: Screen, componentName: string, supportsNavigatio
     if (!entry) throw new Error(`No codegen for component type "${node.type}"`);
     entry.imports.forEach((name) => imports.add(name));
 
+    const sourceStyle = { ...node.style };
+    if (theme === 'dark') {
+      if (node.id === screen.root.id) sourceStyle.backgroundColor ??= '#171717';
+      if (node.type === 'Text') sourceStyle.color ??= '#fafaf9';
+      if (node.type === 'Image' && !node.props.source) sourceStyle.backgroundColor ??= '#292524';
+    }
+    const themedStyle = styleForTheme(sourceStyle, theme);
     let styleAttrs: string[] = [];
-    if (Object.keys(node.style).length > 0) {
+    if (Object.keys(themedStyle).length > 0) {
       const key = styleKeys.next(toCamelCase(node.id), 'node');
-      styleLines.push(...printStyleEntry(key, node.style));
+      styleLines.push(...printStyleEntry(key, themedStyle));
       styleAttrs = [`style={${stylesVar}.${key}}`];
     }
-    return entry.generate(node.props, styleAttrs, node.children.map(toElement));
+    return entry.generate(node.props, styleAttrs, node.children.map(toElement), theme);
   };
 
   const root = toElement(screen.root);
@@ -64,8 +76,9 @@ export function generateExpoApp(input: Project): string {
     typeof node.props.navigateTo === 'string' || node.children.some(hasConfiguredNavigation);
   const supportsNavigation =
     project.screens.length > 1 || project.screens.some((screen) => hasConfiguredNavigation(screen.root));
+  const theme = project.theme ?? 'light';
   const screens = project.screens.map((screen) =>
-    generateScreen(screen, screenNames.next(`${toPascalCase(screen.name)}Screen`, 'Screen'), supportsNavigation),
+    generateScreen(screen, screenNames.next(`${toPascalCase(screen.name)}Screen`, 'Screen'), supportsNavigation, theme),
   );
 
   const rnImports = [...new Set(screens.flatMap((s) => [...s.imports]))].sort();
