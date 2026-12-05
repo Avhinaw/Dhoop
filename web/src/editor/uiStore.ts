@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 export type Mode = 'regular' | 'advanced';
 export type LeftTab = 'add' | 'layers';
-export type RightTab = 'properties' | 'code' | 'json';
+export type RightTab = 'screens' | 'properties' | 'code' | 'json';
 export type DeviceType = 'mobile' | 'tablet';
 
 export const VIEWPORT_PRESETS = [
@@ -51,7 +51,7 @@ export const useUiStore = create<UiState>()((set) => ({
   hoveredId: null,
   editingId: null,
 
-  // Regular has no tabs, so always land on the default ones when switching.
+  // Switching modes returns the inspector to the default Properties tab.
   setMode: (mode) => set({ mode, leftTab: 'add', rightTab: 'properties' }),
   setLeftTab: (leftTab) => set({ leftTab }),
   setRightTab: (rightTab) => set({ rightTab }),

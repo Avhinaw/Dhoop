@@ -35,6 +35,22 @@ describe('screens', () => {
     expect(state().selectedNodeId).toBeNull();
   });
 
+  it('renames screens and rejects empty or duplicate names', () => {
+    expect(state().addScreen()).toEqual({ ok: true });
+    const newScreenId = state().activeScreenId;
+
+    expect(state().renameScreen(newScreenId, '  Settings  ')).toEqual({ ok: true });
+    expect(state().project.screens.find((screen) => screen.id === newScreenId)?.name).toBe('Settings');
+
+    const before = state().project;
+    expect(state().renameScreen(newScreenId, '  ')).toEqual({ ok: false, error: 'Screen name cannot be empty' });
+    expect(state().renameScreen(newScreenId, 'home')).toEqual({
+      ok: false,
+      error: 'A screen named "home" already exists',
+    });
+    expect(state().project).toBe(before);
+  });
+
   it('deletes a screen, clears links to it, and prevents deleting the last screen', () => {
     state().addScreen();
     const removed = state().activeScreenId;

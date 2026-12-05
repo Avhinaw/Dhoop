@@ -36,6 +36,7 @@ interface EditorState {
   setTheme: (theme: AppTheme) => ActionResult;
   setActiveScreen: (id: string) => void;
   addScreen: () => ActionResult;
+  renameScreen: (id: string, name: string) => ActionResult;
   deleteScreen: (id: string) => ActionResult;
   addNode: (parentId: string, type: string, index?: number) => ActionResult;
   /** Adds into the selected container, after the selected leaf, or into the first screen's root. */
@@ -142,6 +143,8 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const result = ops.addScreen(project, id, newId('view'), `Screen ${number}`);
       return commit(result, { after: () => ({ activeScreenId: id, selectedNodeId: null }) });
     },
+
+    renameScreen: (id, name) => commit(ops.renameScreen(get().project, id, name)),
 
     deleteScreen: (id) => {
       const result = ops.deleteScreen(get().project, id);

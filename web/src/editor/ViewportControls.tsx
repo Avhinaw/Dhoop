@@ -4,8 +4,8 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Segmented } from '../ui/primitives';
 import { VIEWPORT_PRESETS, useUiStore, type DeviceType } from './uiStore';
 
-const dimensionInput =
-  'w-20 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100';
+const compactInput =
+  'h-8 rounded-md border border-stone-300 bg-white px-2 text-xs text-stone-900 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-100';
 
 export function ViewportControls() {
   const deviceType = useUiStore((s) => s.deviceType);
@@ -60,36 +60,37 @@ export function ViewportControls() {
   return (
     <div
       data-keep-selection
-      className="w-full rounded-xl border border-stone-200 bg-white/95 shadow-sm"
+      className="w-full rounded-lg border border-stone-200 bg-white/95 shadow-sm"
     >
-      {/* Header / Expand Toggle */}
+      {/* Compact Header */}
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-stone-50 transition-colors rounded-lg"
       >
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold text-stone-800">
-            Viewport Settings
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-stone-800">
+            Viewport
           </span>
 
-          <span className="rounded-md bg-stone-100 px-2 py-1 text-xs text-stone-600">
+          <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-500">
             {width} × {height}px
           </span>
         </div>
 
         {expanded ? (
-          <ChevronUp size={18} className="text-stone-500" />
+          <ChevronUp size={15} className="text-stone-500" />
         ) : (
-          <ChevronDown size={18} className="text-stone-500" />
+          <ChevronDown size={15} className="text-stone-500" />
         )}
       </button>
 
-      {/* Expandable Content */}
+      {/* Compact Expandable Controls */}
       {expanded && (
-        <div className="flex w-full flex-wrap items-end justify-center gap-3 border-t border-stone-200 p-3">
-          <div className="w-40">
+        <div className="flex w-full flex-wrap items-end justify-center gap-2 border-t border-stone-200 px-2 py-2">
+
+          <div className="w-32">
             <Segmented<DeviceType>
               label="Screen type"
               value={deviceType}
@@ -101,13 +102,13 @@ export function ViewportControls() {
             />
           </div>
 
-          <label className="text-xs font-medium text-stone-600">
-            <span className="mb-1 block">Device</span>
+          <label className="flex flex-col gap-1 text-[10px] font-medium text-stone-600">
+            Device
             <select
               aria-label="Device preset"
               value={presetId}
               onChange={(event) => changePreset(event.target.value)}
-              className="max-w-48 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+              className={`${compactInput} max-w-40`}
             >
               {VIEWPORT_PRESETS.filter(
                 (preset) => preset.type === deviceType
@@ -120,8 +121,8 @@ export function ViewportControls() {
             </select>
           </label>
 
-          <label className="text-xs font-medium text-stone-600">
-            <span className="mb-1 block">Width (px)</span>
+          <label className="flex flex-col gap-1 text-[10px] font-medium text-stone-600">
+            Width (px)
             <input
               aria-label="Screen width"
               type="number"
@@ -134,12 +135,12 @@ export function ViewportControls() {
               onKeyDown={(event) => {
                 if (event.key === 'Enter') event.currentTarget.blur();
               }}
-              className={dimensionInput}
+              className={`${compactInput} w-[68px]`}
             />
           </label>
 
-          <label className="text-xs font-medium text-stone-600">
-            <span className="mb-1 block">Height (px)</span>
+          <label className="flex flex-col gap-1 text-[10px] font-medium text-stone-600">
+            Height (px)
             <input
               aria-label="Screen height"
               type="number"
@@ -152,19 +153,19 @@ export function ViewportControls() {
               onKeyDown={(event) => {
                 if (event.key === 'Enter') event.currentTarget.blur();
               }}
-              className={dimensionInput}
+              className={`${compactInput} w-[68px]`}
             />
           </label>
 
           {error && (
-            <p role="alert" className="basis-full text-center text-xs text-red-600">
+            <p role="alert" className="basis-full text-center text-[10px] text-red-600">
               {error}
             </p>
           )}
 
           {!error && (width > 640 || height > 900) && (
-            <p className="basis-full text-center text-[11px] text-stone-400">
-              Scroll the canvas to view the full screen.
+            <p className="basis-full text-center text-[10px] text-stone-400">
+              Scroll canvas to view the full screen.
             </p>
           )}
         </div>

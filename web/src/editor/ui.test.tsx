@@ -90,6 +90,7 @@ describe('modes', () => {
 
   it('switches between device types, phone presets, and custom screen dimensions', () => {
     const viewport = screen.getByTestId('screen-viewport') as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: /Viewport Settings/ }));
     const preset = screen.getByLabelText('Device preset') as HTMLSelectElement;
     expect(viewport.style.width).toBe('375px');
     expect(viewport.style.height).toBe('812px');
@@ -180,23 +181,28 @@ describe('app theme', () => {
 });
 
 describe('screens and navigation', () => {
-  it('adds screens, edits their trees independently, and switches between them', () => {
+  it('manages screens from the inspector, edits their trees independently, and switches between them', () => {
     const homeId = state().activeScreenId;
+    fireEvent.click(screen.getByRole('tab', { name: 'Screens' }));
+    expect(screen.queryByRole('tab', { name: 'Home' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Add screen' }));
-    const screenTab = screen.getByRole('tab', { name: 'Screen 2' });
-    expect(screenTab.getAttribute('aria-selected')).toBe('true');
     const secondScreen = state().project.screens.find((item) => item.id === state().activeScreenId);
     expect(secondScreen?.root.children).toHaveLength(0);
+
+    const screenName = screen.getByRole('textbox', { name: 'Rename Screen 2' });
+    fireEvent.change(screenName, { target: { value: 'Settings' } });
+    fireEvent.blur(screenName);
+    expect(state().project.screens.find((item) => item.id === secondScreen?.id)?.name).toBe('Settings');
 
     press(screen.getByRole('button', { name: 'Add Text' }), 50, 50);
     release(50, 50);
     expect(state().project.screens.find((item) => item.id === secondScreen?.id)?.root.children).toHaveLength(1);
-    fireEvent.click(screen.getByRole('tab', { name: 'Home' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select screen Home' }));
     expect(state().activeScreenId).toBe(homeId);
     expect(rootIds()).toEqual(['title', 'subtitle', 'cta']);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Screen 2' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Screen 2 screen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select screen Settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Settings screen' }));
     expect(state().project.screens).toHaveLength(1);
     expect(state().activeScreenId).toBe(homeId);
   });

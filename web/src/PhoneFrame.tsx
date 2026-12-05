@@ -109,9 +109,9 @@ export function PhoneFrame({
 
             {/* Home indicator */}
             {!isTablet && (
-              <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-40 flex h-[30px] items-end justify-center pb-[8px]">
+              <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-40 flex h-7.5 items-end justify-center pb-2">
                 <div
-                  className={`h-[4px] w-[108px] rounded-full ${
+                  className={`h-1 w-27 rounded-full ${
                     isDark ? 'bg-white' : 'bg-black'
                   }`}
                 />

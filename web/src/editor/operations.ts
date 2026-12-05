@@ -134,6 +134,25 @@ export function addScreen(project: Project, screenId: string, rootId: string, na
   });
 }
 
+export function renameScreen(project: Project, screenId: string, name: string): EditResult {
+  return edit(project, (draft) => {
+    const screen = draft.screens.find((item) => item.id === screenId);
+    if (!screen) return `Screen "${screenId}" not found`;
+
+    const normalizedName = name.trim();
+    if (!normalizedName) return 'Screen name cannot be empty';
+    if (
+      draft.screens.some(
+        (item) => item.id !== screenId && item.name.toLowerCase() === normalizedName.toLowerCase(),
+      )
+    ) {
+      return `A screen named "${normalizedName}" already exists`;
+    }
+
+    screen.name = normalizedName;
+  });
+}
+
 export function deleteScreen(project: Project, screenId: string): EditResult {
   return edit(project, (draft) => {
     if (draft.screens.length <= 1) return 'The last screen cannot be deleted';

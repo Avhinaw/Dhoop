@@ -9,7 +9,6 @@ import { metaFor } from '../componentMeta';
 import { useEditorStore } from '../store';
 import { useUiStore } from '../uiStore';
 import { ViewportControls } from '../ViewportControls';
-import { ScreenTabs } from '../ScreenTabs';
 import { inlineTextKey } from './InlineEditor';
 import { Overlays } from './Overlays';
 
@@ -57,7 +56,6 @@ export function Canvas() {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="z-10 shrink-0 border-b border-stone-200/70 bg-white/80 p-3">
-        <ScreenTabs />
         <ViewportControls />
       </div>
       <div

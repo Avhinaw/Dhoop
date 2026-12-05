@@ -2,6 +2,7 @@ import { AddPanel } from './editor/panels/AddPanel';
 import { CodePanel, JsonPanel } from './editor/panels/CodePanel';
 import { DesignPanel } from './editor/panels/DesignPanel';
 import { LayersPanel } from './editor/panels/LayersPanel';
+import { ScreensPanel } from './editor/panels/ScreensPanel';
 import { PropertyPanel } from './editor/PropertyPanel';
 import { Canvas } from './editor/canvas/Canvas';
 import { DragGhost } from './editor/canvas/DragGhost';
@@ -16,10 +17,12 @@ const LEFT_TABS: readonly { value: LeftTab; label: string }[] = [
   { value: 'layers', label: 'Layers' },
 ];
 const RIGHT_TABS: readonly { value: RightTab; label: string }[] = [
+  { value: 'screens', label: 'Screens' },
   { value: 'properties', label: 'Properties' },
   { value: 'code', label: 'Code' },
   { value: 'json', label: 'JSON' },
 ];
+const REGULAR_RIGHT_TABS = RIGHT_TABS.slice(0, 2);
 
 export function App() {
   useShortcuts();
@@ -47,9 +50,16 @@ export function App() {
         </main>
 
         <aside className="flex w-80 shrink-0 flex-col border-l border-stone-200 bg-white" aria-label="Inspector">
-          {advanced && <TabBar label="Inspector" value={rightTab} tabs={RIGHT_TABS} onChange={setRightTab} />}
+          <TabBar
+            label="Inspector"
+            value={rightTab}
+            tabs={advanced ? RIGHT_TABS : REGULAR_RIGHT_TABS}
+            onChange={setRightTab}
+          />
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {!advanced || rightTab === 'properties' ? (
+            {rightTab === 'screens' ? (
+              <ScreensPanel />
+            ) : rightTab === 'properties' ? (
               <>
                 <DesignPanel />
                 {advanced && (
