@@ -15,6 +15,23 @@ describe('initial state', () => {
     expect(state().project).toEqual(sampleProject);
     expect(state().project).not.toBe(sampleProject);
   });
+
+  it('replaces a loaded project and resets selection and undo history', () => {
+    state().updateProps('title', { text: 'Unsaved edit' });
+    state().selectNode('title');
+    const remoteProject = { ...sampleProject, name: 'Cloud project' };
+
+    state().replaceProject(remoteProject);
+
+    expect(state().project.name).toBe('Cloud project');
+    expect(state().project.screens).toEqual(sampleProject.screens);
+    expect(state().activeScreenId).toBe(sampleProject.screens[0]?.id);
+    expect(state().selectedNodeId).toBeNull();
+    expect(state().past).toEqual([]);
+    expect(state().future).toEqual([]);
+    expect(() => state().replaceProject({ schemaVersion: 999 })).toThrow();
+    expect(state().project.name).toBe('Cloud project');
+  });
 });
 
 describe('screens', () => {

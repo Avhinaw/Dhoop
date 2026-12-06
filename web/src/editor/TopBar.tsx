@@ -1,13 +1,15 @@
 
-import { Redo2, Sun, Undo2 } from 'lucide-react';
+import { Cloud, Redo2, Sun, Undo2 } from 'lucide-react';
 import { generateExpoApp } from '@dhoop/codegen';
 import type { AppTheme } from '@dhoop/schema';
 import { CopyCodeButton } from '../CopyCodeButton';
 import { IconButton, Segmented, useCommitError } from '../ui/primitives';
 import { useEditorStore } from './store';
 import { useUiStore, type Mode } from './uiStore';
+import { saveActiveCloudProject } from './CloudPanel';
+import { useCloudStore } from './cloudStore';
 
-export function TopBar() {
+export function TopBar({ onOpenCloud }: { onOpenCloud?: () => void }) {
   const name = useEditorStore((s) => s.project.name);
   const canUndo = useEditorStore((s) => s.past.length > 0);
   const canRedo = useEditorStore((s) => s.future.length > 0);
@@ -21,9 +23,11 @@ export function TopBar() {
 
   const mode = useUiStore((s) => s.mode);
   const setMode = useUiStore((s) => s.setMode);
+  const activeCloudProject = useCloudStore((s) => s.activeProject);
+  const saveMessage = useCloudStore((s) => s.saveMessage);
 
   return (
-    <header data-editor-theme={theme} className="flex min-h-11 shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-white px-3 py-1.5">
+    <header data-editor-theme={theme} className="relative flex min-h-11 shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-white px-3 py-1.5">
 
       {/* Branding */}
       <div className="flex min-w-0 items-center gap-2">
@@ -79,6 +83,25 @@ export function TopBar() {
 
       {/* Actions */}
       <div className="flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={onOpenCloud}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
+          title="Manage cloud projects and account"
+        >
+          <Cloud className="h-3.5 w-3.5" aria-hidden />
+          Projects
+        </button>
+        {activeCloudProject && (
+          <button
+            type="button"
+            onClick={() => void saveActiveCloudProject()}
+            className="inline-flex h-8 items-center rounded-lg bg-orange-600 px-2.5 text-xs font-semibold text-white transition hover:bg-orange-700"
+            title={`Save ${activeCloudProject.name} to the cloud`}
+          >
+            Save cloud
+          </button>
+        )}
         <IconButton label="Undo" onClick={undo} disabled={!canUndo}>
           <Undo2 className="h-3.5 w-3.5" aria-hidden />
         </IconButton>
@@ -95,6 +118,13 @@ export function TopBar() {
           />
         </div>
       </div>
+      {saveMessage && (
+        <span role="status" className={`absolute right-20 top-11 z-40 max-w-sm rounded-lg border px-3 py-2 text-[11px] shadow ${
+          saveMessage.startsWith('Save failed') ? 'border-red-200 bg-red-50 text-red-700' : 'border-green-200 bg-green-50 text-green-700'
+        }`}>
+          {saveMessage}
+        </span>
+      )}
     </header>
   );
 }

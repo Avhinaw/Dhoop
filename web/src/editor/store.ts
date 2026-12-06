@@ -27,6 +27,7 @@ export interface DropPlacement {
 
 interface EditorState {
   project: Project;
+  replaceProject: (input: unknown) => void;
   activeScreenId: string;
   selectedNodeId: string | null;
   past: Project[];
@@ -127,6 +128,19 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
   return {
     ...initialState(),
+
+    replaceProject: (input) => {
+      const project = parseProject(input);
+      set({
+        project,
+        activeScreenId: project.screens[0]?.id ?? '',
+        selectedNodeId: null,
+        past: [],
+        future: [],
+        gestureBase: null,
+        lastEdit: null,
+      });
+    },
 
     selectNode: (id) => {
       if (id === null || locateNode(get().project, id)) set({ selectedNodeId: id });

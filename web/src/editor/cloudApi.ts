@@ -1,0 +1,198 @@
+import type { Project } from '@dhoop/schema';
+import { useCloudStore } from './cloudStore';
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api').replace(/\/+$/, '');
+const TOKEN_STORAGE_KEY = 'dhoop.auth.tokens';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  user: AuthUser;
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  description: string;
+  schemaVersion: number;
+  revision: number;
+  screenCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectData {
+  schemaVersion: number;
+  revision: number;
+  screens: Project['screens'];
+  theme?: Project['theme'];
+  apiRequests?: Project['apiRequests'];
+  updatedAt: string;
+}
+
+export interface ProjectVersion {
+  id: string;
+  label: string;
+  revision: number;
+  schemaVersion: number;
+  createdAt: string;
+}
+
+export interface FullProject extends ProjectSummary, ProjectData {}
+
+function readTokens(): Pick<AuthTokens, 'accessToken' | 'refreshToken'> | null {
+  const raw = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      parsed !== null &&
+      typeof parsed === 'object' &&
+      typeof (parsed as Record<string, unknown>).accessToken === 'string' &&
+      typeof (parsed as Record<string, unknown>).refreshToken === 'string'
+    ) {
+      return parsed as Pick<AuthTokens, 'accessToken' | 'refreshToken'>;
+    }
+  } catch {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  }
+  return null;
+}
+
+export function hasSavedSession(): boolean {
+  return readTokens() !== null;
+}
+
+export function getRefreshToken(): string | null {
+  return readTokens()?.refreshToken ?? null;
+}
+
+export function saveSession(tokens: AuthTokens): void {
+  localStorage.setItem(
+    TOKEN_STORAGE_KEY,
+    JSON.stringify({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }),
+  );
+}
+
+export function clearSession(): void {
+  localStorage.removeItem(TOKEN_STORAGE_KEY);
+}
+
+function expireSession(): void {
+  clearSession();
+  useCloudStore.getState().setUser(null);
+  useCloudStore.getState().setActiveProject(null);
+}
+
+function errorMessage(payload: unknown, fallback: string): string {
+  if (payload !== null && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+    if (typeof record.message === 'string') return record.message;
+    if (Array.isArray(record.message)) return record.message.map(String).join(', ');
+    if (Array.isArray(record.errors)) {
+      return record.errors
+        .map((item) => {
+          if (item !== null && typeof item === 'object') {
+            const issue = item as Record<string, unknown>;
+            return `${String(issue.path ?? '')}: ${String(issue.message ?? '')}`.trim();
+          }
+          return String(item);
+        })
+        .join('; ');
+    }
+  }
+  return fallback;
+}
+
+let refreshInFlight: Promise<void> | null = null;
+
+async function refreshSession(): Promise<void> {
+  const tokens = readTokens();
+  if (!tokens?.refreshToken) {
+    expireSession();
+    throw new Error('Your session expired. Please sign in again.');
+  }
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: tokens.refreshToken }),
+      });
+      if (!response.ok) {
+        expireSession();
+        throw new Error('Your session expired. Please sign in again.');
+      }
+      const result = (await response.json()) as AuthTokens;
+      saveSession(result);
+    })().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  await refreshInFlight;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: {
+    method?: string;
+    body?: unknown;
+    auth?: boolean;
+    retryAuth?: boolean;
+  } = {},
+): Promise<T> {
+  const { method = 'GET', body, auth = true, retryAuth = true } = options;
+  const headers = new Headers();
+  if (body !== undefined) headers.set('Content-Type', 'application/json');
+  if (auth) {
+    const tokens = readTokens();
+    if (!tokens) throw new Error('Sign in to use cloud projects.');
+    headers.set('Authorization', `Bearer ${tokens.accessToken}`);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'Network error';
+    throw new Error(`Could not reach ${API_BASE_URL}. Check that the API is running and CORS allows this web app. ${reason}`);
+  }
+
+  if (response.status === 401 && auth && retryAuth) {
+    await refreshSession();
+    return apiRequest<T>(path, { ...options, retryAuth: false });
+  }
+  if (!response.ok) {
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = undefined;
+    }
+    throw new Error(errorMessage(payload, `API request failed (${response.status} ${response.statusText})`));
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export function projectPath(projectId: string): string {
+  return `/projects/${encodeURIComponent(projectId)}`;
+}
+
+export function versionPath(projectId: string, versionId?: string): string {
+  const path = `${projectPath(projectId)}/versions`;
+  return versionId ? `${path}/${encodeURIComponent(versionId)}` : path;
+}
