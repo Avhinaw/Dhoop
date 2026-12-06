@@ -11,6 +11,7 @@ import { CodePanel, JsonPanel } from './editor/panels/CodePanel';
 import { DesignPanel } from './editor/panels/DesignPanel';
 import { LayersPanel } from './editor/panels/LayersPanel';
 import { ScreensPanel } from './editor/panels/ScreensPanel';
+import { DataPanel } from './editor/panels/DataPanel';
 import { PropertyPanel } from './editor/PropertyPanel';
 import { Canvas } from './editor/canvas/Canvas';
 import { DragGhost } from './editor/canvas/DragGhost';
@@ -27,6 +28,7 @@ const LEFT_TABS: readonly { value: LeftTab; label: string }[] = [
 
 const RIGHT_TABS: readonly { value: RightTab; label: string }[] = [
   { value: 'screens', label: 'Screens' },
+  { value: 'data', label: 'Data' },
   { value: 'properties', label: 'Properties' },
   { value: 'code', label: 'Code' },
   { value: 'json', label: 'JSON' },
@@ -147,6 +149,7 @@ export function App() {
               {advanced && (
                 <div className="shrink-0 p-2">
                   <TabBar
+                    label="Inspector"
                     tabs={RIGHT_TABS}
                     value={rightTab}
                     onChange={setRightTab}
@@ -159,6 +162,8 @@ export function App() {
                   <DesignPanel />
                 ) : rightTab === 'screens' ? (
                   <ScreensPanel />
+                ) : rightTab === 'data' ? (
+                  <DataPanel />
                 ) : rightTab === 'properties' ? (
                   <PropertyPanel />
                 ) : rightTab === 'code' ? (

@@ -43,6 +43,23 @@ describe('NodeRenderer', () => {
     expect(html(leaf('Button', { title: '' }))).toContain('Invalid props for Button');
   });
 
+  it('renders API-bound values and live text inputs from the runtime', () => {
+    const text: Node = {
+      ...leaf('Text', { text: 'Placeholder' }),
+      bindings: { text: { requestId: 'profile', path: '$.user.name' } },
+    };
+    const input = leaf('TextInput', { placeholder: 'Name' });
+    const runtime = {
+      apiData: { profile: { user: { name: 'Ada' } } },
+      inputValues: { n1: 'Grace' },
+      onInputChange: () => {},
+      onApiPress: () => {},
+    };
+
+    expect(renderToStaticMarkup(<NodeRenderer node={text} runtime={runtime} />)).toContain('Ada');
+    expect(renderToStaticMarkup(<NodeRenderer node={input} runtime={runtime} />)).toContain('value="Grace"');
+  });
+
   it('keeps rendering siblings of a bad node', () => {
     const parent: Node = {
       id: 'p',

@@ -1,5 +1,9 @@
 /** A tiny JSX tree plus a printer, so entries describe elements instead of formatting strings. */
-export type JsxChild = JsxElement | string;
+export interface JsxExpression {
+  expression: string;
+}
+
+export type JsxChild = JsxElement | JsxExpression | string;
 
 export interface JsxElement {
   tag: string;
@@ -54,7 +58,11 @@ export function printElement(el: JsxElement, depth: number): string {
       ? oneLineHead
       : printMultilineAttrs(el, pad, false);
   const body = el.children.map((child) =>
-    typeof child === 'string' ? `${pad}  ${printText(child)}` : printElement(child, depth + 1),
+    typeof child === 'string'
+      ? `${pad}  ${printText(child)}`
+      : 'expression' in child
+        ? `${pad}  {${child.expression}}`
+        : printElement(child, depth + 1),
   );
   return [head, ...body, `${pad}</${el.tag}>`].join('\n');
 }

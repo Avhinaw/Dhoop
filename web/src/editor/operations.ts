@@ -5,6 +5,8 @@ import {
   locateNode,
   projectSchema,
   type AppTheme,
+  type ApiDataBinding,
+  type ApiRequest,
   type Node,
   type Project,
 } from '@dhoop/schema';
@@ -83,7 +85,14 @@ export function deleteNode(project: Project, nodeId: string): EditResult {
     const found = locateNode(draft, nodeId);
     if (!found) return `Node "${nodeId}" not found`;
     if (!found.parent) return "A screen's root node can't be deleted";
+    const removedIds = collectNodeIds(found.node);
     found.parent.children.splice(found.index, 1);
+    draft.apiRequests?.forEach((request) => {
+      if (request.triggerNodeId && removedIds.has(request.triggerNodeId)) {
+        request.trigger = 'manual';
+        delete request.triggerNodeId;
+      }
+    });
   });
 }
 
@@ -97,10 +106,17 @@ export function moveNode(project: Project, nodeId: string, newParentId: string, 
 
     const newParent = locateNode(draft, newParentId)?.node;
     if (!newParent) return `Node "${newParentId}" not found`;
+    const targetScreenId = draft.screens.find((screen) => isSelfOrDescendant(screen.root, newParentId))?.id;
+    const movedIds = collectNodeIds(found.node);
 
     found.parent.children.splice(found.index, 1);
     const at = Math.min(Math.max(index ?? newParent.children.length, 0), newParent.children.length);
     newParent.children.splice(at, 0, found.node);
+    if (targetScreenId) {
+      draft.apiRequests?.forEach((request) => {
+        if (request.triggerNodeId && movedIds.has(request.triggerNodeId)) request.screenId = targetScreenId;
+      });
+    }
   });
 }
 
@@ -153,12 +169,84 @@ export function renameScreen(project: Project, screenId: string, name: string): 
   });
 }
 
+export function addApiRequest(project: Project, request: ApiRequest): EditResult {
+  return edit(project, (draft) => {
+    const requests = (draft.apiRequests ??= []);
+    if (requests.some((item) => item.id === request.id)) return `API request "${request.id}" already exists`;
+    requests.push(request);
+  });
+}
+
+export function updateApiRequest(project: Project, request: ApiRequest): EditResult {
+  return edit(project, (draft) => {
+    const index = draft.apiRequests?.findIndex((item) => item.id === request.id) ?? -1;
+    if (index < 0 || !draft.apiRequests) return `API request "${request.id}" not found`;
+    draft.apiRequests[index] = request;
+  });
+}
+
+function clearBindings(node: Node, requestId: string): void {
+  for (const [property, binding] of Object.entries(node.bindings ?? {})) {
+    if (binding.requestId === requestId) delete node.bindings?.[property];
+  }
+  node.children.forEach((child) => clearBindings(child, requestId));
+}
+
+function collectNodeIds(node: Node): Set<string> {
+  return new Set([node.id, ...node.children.flatMap((child) => [...collectNodeIds(child)])]);
+}
+
+export function deleteApiRequest(project: Project, requestId: string): EditResult {
+  return edit(project, (draft) => {
+    const requests = draft.apiRequests;
+    const index = requests?.findIndex((item) => item.id === requestId) ?? -1;
+    if (index < 0 || !requests) return `API request "${requestId}" not found`;
+    requests.splice(index, 1);
+    draft.screens.forEach((screen) => clearBindings(screen.root, requestId));
+  });
+}
+
+export function bindApiData(
+  project: Project,
+  nodeId: string,
+  property: string,
+  binding: ApiDataBinding | null,
+): EditResult {
+  return edit(project, (draft) => {
+    const node = locateNode(draft, nodeId)?.node;
+    if (!node) return `Node "${nodeId}" not found`;
+    if (!binding) {
+      delete node.bindings?.[property];
+      if (node.bindings && Object.keys(node.bindings).length === 0) delete node.bindings;
+      return;
+    }
+    node.bindings ??= {};
+    node.bindings[property] = binding;
+  });
+}
+
 export function deleteScreen(project: Project, screenId: string): EditResult {
   return edit(project, (draft) => {
     if (draft.screens.length <= 1) return 'The last screen cannot be deleted';
     const index = draft.screens.findIndex((screen) => screen.id === screenId);
     if (index < 0) return `Screen "${screenId}" not found`;
+    const screenToDelete = draft.screens[index];
+    if (!screenToDelete) return `Screen "${screenId}" not found`;
+    const removedNodeIds = collectNodeIds(screenToDelete.root);
     draft.screens.splice(index, 1);
+    const removedRequests = (draft.apiRequests ?? []).filter((request) => request.screenId === screenId);
+    if (draft.apiRequests) {
+      draft.apiRequests = draft.apiRequests.filter((request) => request.screenId !== screenId);
+    }
+    removedRequests.forEach((request) => {
+      draft.screens.forEach((screen) => clearBindings(screen.root, request.id));
+    });
+    draft.apiRequests?.forEach((request) => {
+      if (request.triggerNodeId && removedNodeIds.has(request.triggerNodeId)) {
+        request.trigger = 'manual';
+        delete request.triggerNodeId;
+      }
+    });
 
     const clearNavigation = (node: Node): void => {
       if (node.props.navigateTo === screenId) delete node.props.navigateTo;

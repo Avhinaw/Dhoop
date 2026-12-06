@@ -147,6 +147,73 @@ describe('generateExpoApp', () => {
     expect(out.match(/onPress=\{\(\) => navigate\("details"\)\}/g)).toHaveLength(2);
   });
 
+  it('generates API requests, input bindings, response bindings, and press triggers', () => {
+    const out = generateExpoApp({
+      ...project({
+        id: 'home',
+        name: 'Home',
+        root: node({
+          id: 'root',
+          type: 'View',
+          children: [
+            node({ id: 'name', type: 'TextInput', props: { placeholder: 'Name' } }),
+            node({ id: 'send', type: 'Button', props: { title: 'Send' } }),
+            node({
+              id: 'greeting',
+              type: 'Text',
+              props: { text: 'Waiting' },
+              bindings: { text: { requestId: 'create-user', path: '$.name' } },
+            }),
+          ],
+        }),
+      }),
+      apiRequests: [
+        {
+          id: 'create-user',
+          name: 'Create user',
+          method: 'POST',
+          url: 'https://api.example.test/users/{{input:name}}',
+          headers: {},
+          body: '{"name":"{{input:name}}"}',
+          screenId: 'home',
+          trigger: 'press',
+          triggerNodeId: 'send',
+        },
+      ],
+    });
+
+    expect(out).toContain('value={inputValues["name"] ?? ""}');
+    expect(out).toContain('onChangeText={(value) => setInputValue("name", value)}');
+    expect(out).toContain('void runApiRequest("create-user");');
+    expect(out).toContain('getApiValue(apiData["create-user"], "$.name")');
+    expect(out).toContain('replaceApiTokens(request.url, inputValues, true)');
+    expect(out).toContain('resolveApiBody(JSON.parse(request.body), inputValues)');
+  });
+
+  it('runs screen-load requests when navigation changes to their configured screen', () => {
+    const out = generateExpoApp({
+      ...project(
+        { id: 'home', name: 'Home', root: node({ id: 'home-root', type: 'View' }) },
+        { id: 'profile', name: 'Profile', root: node({ id: 'profile-root', type: 'View' }) },
+      ),
+      apiRequests: [
+        {
+          id: 'profile-data',
+          name: 'Profile data',
+          method: 'GET',
+          url: 'https://api.example.test/profile',
+          headers: {},
+          screenId: 'profile',
+          trigger: 'screenLoad',
+        },
+      ],
+    });
+
+    expect(out).toContain("import { useEffect, useState } from 'react';");
+    expect(out).toContain("request.trigger === 'screenLoad' && request.screenId === screenId");
+    expect(out).toContain('}, [screenId]);');
+  });
+
   it('generates dark colors for the app root, text, and controls', () => {
     const out = generateExpoApp({
       ...project({

@@ -14,6 +14,31 @@ export const Image = defineComponent({
   ],
 });
 
+export const TextInput = defineComponent({
+  type: 'TextInput',
+  label: 'Text input',
+  propsSchema: z.object({
+    placeholder: z.string().optional(),
+    defaultValue: z.string().optional(),
+    multiline: z.boolean().optional(),
+    secureTextEntry: z.boolean().optional(),
+  }).strict(),
+  defaultProps: { placeholder: 'Enter text' },
+  defaultStyle: {
+    height: 40,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#d6d3d1',
+    borderRadius: 8,
+  },
+  acceptsChildren: false,
+  fields: [
+    { kind: 'text', key: 'placeholder', label: 'Placeholder' },
+    { kind: 'boolean', key: 'multiline', label: 'Multiline' },
+    { kind: 'boolean', key: 'secureTextEntry', label: 'Secure text' },
+  ],
+});
+
 export const ScrollView = defineComponent({
   type: 'ScrollView',
   label: 'ScrollView',

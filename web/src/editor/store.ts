@@ -7,6 +7,8 @@ import {
   parseProject,
   sampleProject,
   type AppTheme,
+  type ApiDataBinding,
+  type ApiRequest,
   type Project,
 } from '@dhoop/schema';
 import * as ops from './operations';
@@ -38,6 +40,10 @@ interface EditorState {
   addScreen: () => ActionResult;
   renameScreen: (id: string, name: string) => ActionResult;
   deleteScreen: (id: string) => ActionResult;
+  addApiRequest: (request: ApiRequest) => ActionResult;
+  updateApiRequest: (request: ApiRequest) => ActionResult;
+  deleteApiRequest: (id: string) => ActionResult;
+  bindApiData: (nodeId: string, property: string, binding: ApiDataBinding | null) => ActionResult;
   addNode: (parentId: string, type: string, index?: number) => ActionResult;
   /** Adds into the selected container, after the selected leaf, or into the first screen's root. */
   addComponent: (type: string) => ActionResult;
@@ -159,6 +165,14 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         },
       });
     },
+
+    addApiRequest: (request) => commit(ops.addApiRequest(get().project, request)),
+
+    updateApiRequest: (request) => commit(ops.updateApiRequest(get().project, request)),
+
+    deleteApiRequest: (id) => commit(ops.deleteApiRequest(get().project, id)),
+
+    bindApiData: (nodeId, property, binding) => commit(ops.bindApiData(get().project, nodeId, property, binding)),
 
     addNode: (parentId, type, index) => {
       const id = newId(type);

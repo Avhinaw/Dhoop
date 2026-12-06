@@ -1,6 +1,6 @@
-import { useRef, type PointerEvent } from 'react';
+import { useEffect, useRef, type DragEvent, type PointerEvent } from 'react';
 import { NodeRenderer } from '@dhoop/renderer';
-import { locateNode } from '@dhoop/schema';
+import { locateNode, type ApiDataBinding, type ApiRequest } from '@dhoop/schema';
 import { PhoneFrame } from '../../PhoneFrame';
 import { beginFreeMove, beginTargetDrag } from '../drag/actions';
 import { nodeIdFromTarget } from '../drag/dom';
@@ -8,18 +8,80 @@ import { useDragStore } from '../drag/dragStore';
 import { metaFor } from '../componentMeta';
 import { useEditorStore } from '../store';
 import { useUiStore } from '../uiStore';
+import { executeApiRequest } from '../apiClient';
+import { useApiRuntimeStore } from '../apiRuntimeStore';
 import { ViewportControls } from '../ViewportControls';
 import { inlineTextKey } from './InlineEditor';
 import { Overlays } from './Overlays';
 
+const EMPTY_API_REQUESTS: ApiRequest[] = [];
+
+function isApiDataBinding(value: unknown): value is ApiDataBinding {
+  if (value === null || typeof value !== 'object') return false;
+  const record = value as Record<string, unknown>;
+  return typeof record.requestId === 'string' && typeof record.path === 'string';
+}
+
 /** The phone canvas: select, drag to rearrange, double-click to edit text. */
 export function Canvas() {
   const screen = useEditorStore((s) => s.project.screens.find((screen) => screen.id === s.activeScreenId));
+  const activeScreenId = useEditorStore((s) => s.activeScreenId);
+  const apiRequests = useEditorStore((s) => s.project.apiRequests ?? EMPTY_API_REQUESTS);
+  const apiData = useApiRuntimeStore((s) => s.responses);
+  const inputValues = useApiRuntimeStore((s) => s.inputValues);
   const theme = useEditorStore((s) => s.project.theme ?? 'light');
   const frameRef = useRef<HTMLDivElement>(null);
   const deviceType = useUiStore((s) => s.deviceType);
   const viewportWidth = useUiStore((s) => s.viewportWidth);
   const viewportHeight = useUiStore((s) => s.viewportHeight);
+
+  useEffect(() => {
+    apiRequests
+      .filter((request) => request.screenId === activeScreenId && request.trigger === 'screenLoad')
+      .forEach((request) => void runRequest(request));
+  }, [activeScreenId, apiRequests]);
+
+  const onApiPress = (nodeId: string) => {
+    const state = useEditorStore.getState();
+    state.project.apiRequests
+      ?.filter(
+        (request) =>
+          request.screenId === state.activeScreenId &&
+          request.trigger === 'press' &&
+          request.triggerNodeId === nodeId,
+      )
+      .forEach((request) => void runRequest(request));
+  };
+
+  const onBindingDrop = (event: DragEvent<HTMLDivElement>) => {
+    const mime = 'application/x-dhoop-api-binding';
+    if (!event.dataTransfer.types.includes(mime)) return;
+    event.preventDefault();
+    const targetId = nodeIdFromTarget(event.target);
+    if (!targetId) return;
+    let value: unknown;
+    try {
+      value = JSON.parse(event.dataTransfer.getData(mime));
+    } catch {
+      useApiRuntimeStore.getState().setBindingMessage('Could not read the dragged API value.');
+      return;
+    }
+    if (!isApiDataBinding(value)) {
+      useApiRuntimeStore.getState().setBindingMessage('Could not read the dragged API value.');
+      return;
+    }
+    const binding = value;
+    const node = locateNode(useEditorStore.getState().project, targetId)?.node;
+    const property = node?.type === 'Text' ? 'text' : node?.type === 'Image' ? 'source' : node?.type === 'FlatList' ? 'items' : null;
+    if (!property) {
+      useApiRuntimeStore.getState().setBindingMessage('Drop API values on Text, Image, or FlatList elements.');
+      return;
+    }
+    const result = useEditorStore.getState().bindApiData(targetId, property, binding);
+    useApiRuntimeStore
+      .getState()
+      .setBindingMessage(result.ok ? `Bound ${binding.path} to ${node?.type}.` : result.error);
+  };
 
   const onSurfaceDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -77,8 +139,27 @@ export function Canvas() {
                 onDoubleClick={onSurfaceDoubleClick}
                 onPointerMove={onSurfaceMove}
                 onPointerLeave={() => useUiStore.getState().setHovered(null)}
+                onDragOver={(event) => {
+                  if (event.dataTransfer.types.includes('application/x-dhoop-api-binding')) event.preventDefault();
+                }}
+                onDrop={onBindingDrop}
               >
-                {screen ? <NodeRenderer node={screen.root} editor={{ selectedId: null }} theme={theme} root /> : <p>No screens</p>}
+                {screen ? (
+                  <NodeRenderer
+                    node={screen.root}
+                    editor={{ selectedId: null }}
+                    theme={theme}
+                    root
+                    runtime={{
+                      apiData,
+                      inputValues,
+                      onInputChange: (nodeId, value) => useApiRuntimeStore.getState().setInputValue(nodeId, value),
+                      onApiPress,
+                    }}
+                  />
+                ) : (
+                  <p>No screens</p>
+                )}
               </div>
             </PhoneFrame>
             <Overlays frameRef={frameRef} />
@@ -87,4 +168,18 @@ export function Canvas() {
       </div>
     </div>
   );
+}
+
+async function runRequest(request: ApiRequest) {
+  const runtime = useApiRuntimeStore.getState();
+  runtime.setLoading(request.id, true);
+  try {
+    const response = await executeApiRequest(request, runtime.inputValues);
+    useApiRuntimeStore.getState().setResponse(request.id, response);
+  } catch (error) {
+    useApiRuntimeStore.getState().setError(
+      request.id,
+      error instanceof Error ? error.message : 'API request failed',
+    );
+  }
 }

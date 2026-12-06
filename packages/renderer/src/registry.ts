@@ -10,6 +10,7 @@ import {
   scrollViewRenderer,
   sectionListRenderer,
   switchRenderer,
+  textInputRenderer,
 } from './entries/native';
 import { textRenderer } from './entries/text';
 import { viewRenderer } from './entries/view';
@@ -19,6 +20,7 @@ const entries: RendererEntry[] = [
   viewRenderer,
   textRenderer,
   buttonRenderer,
+  textInputRenderer,
   imageRenderer,
   scrollViewRenderer,
   pressableRenderer,

@@ -9,13 +9,14 @@ export interface GenerateArgs<TProps> {
   /** Already-generated child elements. */
   children: JsxElement[];
   theme: AppTheme;
+  nodeId: string;
 }
 
 export interface CodegenEntry {
   type: string;
   /** Names this component's output needs from 'react-native'. */
   imports: readonly string[];
-  generate: (rawProps: unknown, styleAttrs: string[], children: JsxElement[], theme: AppTheme) => JsxElement;
+  generate: (rawProps: unknown, styleAttrs: string[], children: JsxElement[], theme: AppTheme, nodeId: string) => JsxElement;
 }
 
 /** Pairs a schema component definition with the JSX it generates. */
@@ -27,7 +28,7 @@ export function defineCodegen<TProps extends z.ZodType>(
   return {
     type: def.type,
     imports,
-    generate: (rawProps, styleAttrs, children, theme) =>
-      generate({ props: def.propsSchema.parse(rawProps), styleAttrs, children, theme }),
+    generate: (rawProps, styleAttrs, children, theme, nodeId) =>
+      generate({ props: def.propsSchema.parse(rawProps), styleAttrs, children, theme, nodeId }),
   };
 }

@@ -1,4 +1,4 @@
-import { Box, MousePointerClick, Square, Type, type LucideIcon } from 'lucide-react';
+import { Box, MousePointerClick, Square, Type, TextCursorInput, type LucideIcon } from 'lucide-react';
 
 interface ComponentMeta {
   label: string;
@@ -10,6 +10,7 @@ interface ComponentMeta {
 const meta: Record<string, ComponentMeta> = {
   View: { label: 'Container', hint: 'Holds and arranges other elements', icon: Square },
   Text: { label: 'Text', hint: 'Headings and paragraphs', icon: Type },
+  TextInput: { label: 'Text input', hint: 'Collect a value for an API request', icon: TextCursorInput },
   Button: { label: 'Button', hint: 'Something to tap', icon: MousePointerClick },
   ScrollView: { label: 'ScrollView', hint: 'Scrollable container for nested elements', icon: Square },
   Pressable: { label: 'Pressable', hint: 'A touchable container with nested content', icon: MousePointerClick },

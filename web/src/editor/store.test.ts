@@ -149,6 +149,43 @@ describe('deleteNode', () => {
   it("refuses to delete a screen's root", () => {
     expect(state().deleteNode('root').ok).toBe(false);
   });
+
+  it('clears API press triggers when their button is deleted', () => {
+    state().addApiRequest({
+      id: 'press-request',
+      name: 'Press request',
+      method: 'GET',
+      url: 'https://api.example.test',
+      headers: {},
+      screenId: 'screen-home',
+      trigger: 'press',
+      triggerNodeId: 'cta',
+    });
+
+    expect(state().deleteNode('cta')).toEqual({ ok: true });
+    expect(state().project.apiRequests?.[0]).toMatchObject({ trigger: 'manual' });
+    expect(state().project.apiRequests?.[0]).not.toHaveProperty('triggerNodeId');
+  });
+
+  it('keeps API press triggers attached to a button moved to another screen', () => {
+    state().addApiRequest({
+      id: 'press-request',
+      name: 'Press request',
+      method: 'GET',
+      url: 'https://api.example.test',
+      headers: {},
+      screenId: 'screen-home',
+      trigger: 'press',
+      triggerNodeId: 'cta',
+    });
+    state().addScreen();
+    const destination = state().activeScreenId;
+    const destinationRoot = state().project.screens.find((screen) => screen.id === destination)?.root.id;
+    if (!destinationRoot) throw new Error('Expected the new screen root');
+
+    expect(state().moveNode('cta', destinationRoot)).toEqual({ ok: true });
+    expect(state().project.apiRequests?.[0]?.screenId).toBe(destination);
+  });
 });
 
 describe('moveNode', () => {

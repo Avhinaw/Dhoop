@@ -1,10 +1,24 @@
 import { z } from 'zod';
-import { nodeSchema, type Node } from './node';
+import { nodeSchema, type ApiDataBinding, type Node } from './node';
 import { getComponent } from './registry';
 
 // Bump when the tree format changes and add a migration for older versions.
 export const CURRENT_SCHEMA_VERSION = 1 as const;
 export const appThemeSchema = z.enum(['light', 'dark']);
+export const apiMethodSchema = z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
+export const apiTriggerSchema = z.enum(['manual', 'screenLoad', 'press']);
+
+export const apiRequestSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  method: apiMethodSchema,
+  url: z.string().min(1),
+  headers: z.record(z.string(), z.string()).default({}),
+  body: z.string().optional(),
+  screenId: z.string().min(1),
+  trigger: apiTriggerSchema.default('manual'),
+  triggerNodeId: z.string().optional(),
+}).strict();
 
 export const screenSchema = z.object({
   id: z.string().min(1),
@@ -17,6 +31,7 @@ const baseProjectSchema = z.object({
   name: z.string().min(1).max(100),
   theme: appThemeSchema.optional(),
   screens: z.array(screenSchema),
+  apiRequests: z.array(apiRequestSchema).optional(),
 });
 
 type Path = (string | number)[];
@@ -25,6 +40,9 @@ type Path = (string | number)[];
 export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
   const seenIds = new Set<string>();
   const screenIds = new Set<string>();
+  const nodesById = new Map<string, Node>();
+  const screenByNodeId = new Map<string, string>();
+  const requestIds = new Set<string>();
 
   project.screens.forEach((screen, i) => {
     if (screenIds.has(screen.id)) {
@@ -33,11 +51,13 @@ export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
     screenIds.add(screen.id);
   });
 
-  const visit = (node: Node, path: Path): void => {
+  const visit = (node: Node, path: Path, screenId: string): void => {
     if (seenIds.has(node.id)) {
       ctx.addIssue({ code: 'custom', path: [...path, 'id'], message: `Duplicate id "${node.id}"` });
     }
     seenIds.add(node.id);
+    nodesById.set(node.id, node);
+    screenByNodeId.set(node.id, screenId);
 
     const def = getComponent(node.type);
     if (!def) {
@@ -62,14 +82,73 @@ export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
       }
     }
 
-    node.children.forEach((child, i) => visit(child, [...path, 'children', i]));
+    node.children.forEach((child, i) => visit(child, [...path, 'children', i], screenId));
   };
 
-  project.screens.forEach((screen, i) => visit(screen.root, ['screens', i, 'root']));
+  project.screens.forEach((screen, i) => visit(screen.root, ['screens', i, 'root'], screen.id));
+
+  project.apiRequests?.forEach((request, i) => {
+    if (requestIds.has(request.id)) {
+      ctx.addIssue({ code: 'custom', path: ['apiRequests', i, 'id'], message: `Duplicate API request id "${request.id}"` });
+    }
+    requestIds.add(request.id);
+
+    if (!screenIds.has(request.screenId)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['apiRequests', i, 'screenId'],
+        message: `Screen "${request.screenId}" not found`,
+      });
+    }
+
+    if (request.trigger === 'press') {
+      const triggerNode = request.triggerNodeId ? nodesById.get(request.triggerNodeId) : undefined;
+      if (!triggerNode || !['Button', 'Pressable'].includes(triggerNode.type)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['apiRequests', i, 'triggerNodeId'],
+          message: 'A press trigger must reference a Button or Pressable',
+        });
+      } else if (screenByNodeId.get(triggerNode.id) !== request.screenId) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['apiRequests', i, 'triggerNodeId'],
+          message: 'A press trigger must be on the request screen',
+        });
+      }
+    }
+  });
+
+  const validBindingProps: Record<string, readonly string[]> = {
+    Text: ['text'],
+    Image: ['source'],
+    FlatList: ['items'],
+  };
+  const validateBindings = (node: Node, path: Path): void => {
+    for (const [property, binding] of Object.entries(node.bindings ?? {})) {
+      if (!validBindingProps[node.type]?.includes(property)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [...path, 'bindings', property],
+          message: `Property "${property}" on ${node.type} cannot be API-bound`,
+        });
+      }
+      if (!requestIds.has(binding.requestId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [...path, 'bindings', property, 'requestId'],
+          message: `API request "${binding.requestId}" not found`,
+        });
+      }
+    }
+    node.children.forEach((child, i) => validateBindings(child, [...path, 'children', i]));
+  };
+  project.screens.forEach((screen, i) => validateBindings(screen.root, ['screens', i, 'root']));
 });
 
 export type Screen = z.infer<typeof screenSchema>;
 export type AppTheme = z.infer<typeof appThemeSchema>;
+export type ApiRequest = z.infer<typeof apiRequestSchema>;
 export type Project = z.infer<typeof baseProjectSchema>;
 
 /** Parse untrusted input into a Project. Throws a ZodError on failure. */

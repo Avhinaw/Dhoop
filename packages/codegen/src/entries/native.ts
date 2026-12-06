@@ -8,6 +8,7 @@ import {
   ScrollViewComponent,
   SectionListComponent,
   SwitchComponent,
+  TextInputComponent,
   parseSections,
 } from '@dhoop/schema';
 import { defineCodegen } from '../define';
@@ -38,6 +39,23 @@ export const imageCodegen = defineCodegen(ImageComponent, ['Image', 'Text', 'Vie
     children: [],
   };
 });
+
+export const textInputCodegen = defineCodegen(
+  TextInputComponent,
+  ['TextInput'],
+  ({ props, styleAttrs, nodeId }) => ({
+    tag: 'TextInput',
+    attrs: [
+      ...attr('placeholder', props.placeholder),
+      `value={inputValues[${JSON.stringify(nodeId)}] ?? ${JSON.stringify(props.defaultValue ?? '')}}`,
+      `onChangeText={(value) => setInputValue(${JSON.stringify(nodeId)}, value)}`,
+      ...attr('multiline', props.multiline),
+      ...attr('secureTextEntry', props.secureTextEntry),
+      ...styleAttrs,
+    ],
+    children: [],
+  }),
+);
 
 export const scrollViewCodegen = defineCodegen(
   ScrollViewComponent,

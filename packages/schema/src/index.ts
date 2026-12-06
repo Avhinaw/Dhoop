@@ -5,11 +5,16 @@ export {
   appThemeSchema,
   projectSchema,
   screenSchema,
+  apiMethodSchema,
+  apiTriggerSchema,
+  apiRequestSchema,
   parseProject,
   type Project,
   type AppTheme,
   type Screen,
+  type ApiRequest,
 } from './project';
+export { apiDataBindingSchema, type ApiDataBinding } from './node';
 export { styleForTheme } from './theme';
 export { defineComponent, type ComponentDefinition, type PropertyField } from './components/define';
 export { getComponent, listComponents } from './registry';
@@ -26,6 +31,7 @@ export {
   ScrollView as ScrollViewComponent,
   SectionList as SectionListComponent,
   Switch as SwitchComponent,
+  TextInput as TextInputComponent,
   parseSections,
   type ListSection,
 } from './components/native';

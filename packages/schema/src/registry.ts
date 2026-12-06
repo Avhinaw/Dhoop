@@ -12,6 +12,7 @@ import {
   ScrollView,
   SectionList,
   Switch,
+  TextInput,
 } from './components/native';
 
 // To add a component: create its module in ./components and add it here.
@@ -19,6 +20,7 @@ const components: ComponentDefinition[] = [
   View,
   Text,
   Button,
+  TextInput,
   Image,
   ScrollView,
   Pressable,

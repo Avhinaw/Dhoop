@@ -8,6 +8,7 @@ import {
   SectionList as RNSectionList,
   Switch as RNSwitch,
   Text as RNText,
+  TextInput as RNTextInput,
   View as RNView,
 } from 'react-native';
 import {
@@ -20,6 +21,7 @@ import {
   ScrollViewComponent,
   SectionListComponent,
   SwitchComponent,
+  TextInputComponent,
   parseSections,
 } from '@dhoop/schema';
 import { defineRenderer } from '../define';
@@ -46,6 +48,20 @@ export const imageRenderer = defineRenderer(ImageComponent, ({ props, style, the
   ),
 );
 
+export const textInputRenderer = defineRenderer(
+  TextInputComponent,
+  ({ props, style, nodeId, runtime }) => (
+    <RNTextInput
+      value={runtime.inputValues[nodeId] ?? props.defaultValue ?? ''}
+      onChangeText={(value) => runtime.onInputChange(nodeId, value)}
+      placeholder={props.placeholder}
+      multiline={props.multiline}
+      secureTextEntry={props.secureTextEntry}
+      style={style}
+    />
+  ),
+);
+
 export const scrollViewRenderer = defineRenderer(ScrollViewComponent, ({ props, style, children }) => (
   <RNScrollView
     horizontal={props.horizontal}
@@ -57,8 +73,8 @@ export const scrollViewRenderer = defineRenderer(ScrollViewComponent, ({ props, 
   </RNScrollView>
 ));
 
-export const pressableRenderer = defineRenderer(PressableComponent, ({ props, style, children, theme }) => (
-  <RNPressable disabled={props.disabled} onPress={noop} style={style}>
+export const pressableRenderer = defineRenderer(PressableComponent, ({ props, style, children, theme, nodeId, runtime }) => (
+  <RNPressable disabled={props.disabled} onPress={() => runtime.onApiPress(nodeId)} style={style}>
     {Children.count(children) > 0 ? children : <RNText style={theme === 'dark' ? { color: '#fafaf9' } : undefined}>{props.title}</RNText>}
   </RNPressable>
 ));

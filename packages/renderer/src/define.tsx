@@ -9,11 +9,27 @@ export interface RenderProps<TProps> {
   style: RenderStyle;
   children: ReactNode;
   theme: AppTheme;
+  nodeId: string;
+  runtime: RendererRuntime;
+}
+
+export interface RendererRuntime {
+  apiData: Record<string, unknown>;
+  inputValues: Record<string, string>;
+  onInputChange: (nodeId: string, value: string) => void;
+  onApiPress: (nodeId: string) => void;
 }
 
 export interface RendererEntry {
   type: string;
-  render: (rawProps: unknown, style: RenderStyle, children: ReactNode, theme: AppTheme) => ReactElement;
+  render: (
+    rawProps: unknown,
+    style: RenderStyle,
+    children: ReactNode,
+    theme: AppTheme,
+    nodeId: string,
+    runtime: RendererRuntime,
+  ) => ReactElement;
 }
 
 /**
@@ -26,14 +42,14 @@ export function defineRenderer<TProps extends z.ZodType>(
 ): RendererEntry {
   return {
     type: def.type,
-    render(rawProps, style, children, theme) {
+    render(rawProps, style, children, theme, nodeId, runtime) {
       const parsed = def.propsSchema.safeParse(rawProps);
       if (!parsed.success) {
         const reason = parsed.error.issues[0]?.message ?? 'invalid props';
         return <ErrorPlaceholder message={`Invalid props for ${def.type}: ${reason}`} />;
       }
       return (
-        <Component props={parsed.data} style={style} theme={theme}>
+        <Component props={parsed.data} style={style} theme={theme} nodeId={nodeId} runtime={runtime}>
           {children}
         </Component>
       );

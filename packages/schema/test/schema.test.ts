@@ -163,6 +163,7 @@ describe('registry', () => {
       'View',
       'Text',
       'Button',
+      'TextInput',
       'Image',
       'ScrollView',
       'Pressable',

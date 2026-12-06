@@ -57,5 +57,6 @@ export function cloneNode(node: Node, makeId: (type: string) => string): Node {
     props: propsRecord.parse(JSON.parse(JSON.stringify(node.props))),
     style: styleSchema.parse(node.style),
     children: node.children.map((child) => cloneNode(child, makeId)),
+    ...(node.bindings ? { bindings: JSON.parse(JSON.stringify(node.bindings)) } : {}),
   };
 }

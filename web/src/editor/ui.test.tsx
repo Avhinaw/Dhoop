@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { locateNode } from '@dhoop/schema';
 import { App } from '../App';
 import { installPointerEvent, SAMPLE_LAYOUT, stubLayout } from '../test/dom';
@@ -24,6 +24,7 @@ beforeEach(() => {
   render(<App />);
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   cleanup();
   restoreLayerTargets?.();
   restoreLayerTargets = undefined;
@@ -90,7 +91,7 @@ describe('modes', () => {
 
   it('switches between device types, phone presets, and custom screen dimensions', () => {
     const viewport = screen.getByTestId('screen-viewport') as HTMLElement;
-    fireEvent.click(screen.getByRole('button', { name: /Viewport Settings/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Viewport/ }));
     const preset = screen.getByLabelText('Device preset') as HTMLSelectElement;
     expect(viewport.style.width).toBe('375px');
     expect(viewport.style.height).toBe('812px');
@@ -180,9 +181,55 @@ describe('app theme', () => {
   });
 });
 
+describe('API data binding', () => {
+  it('tests a request and binds a response field to a canvas text node', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        text: async () => '{"title":"Hello from the API"}',
+      })),
+    );
+    advanced();
+    fireEvent.click(screen.getByRole('tab', { name: 'Data' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add API request' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save request' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+
+    await waitFor(() => expect(screen.getByText('$.title')).toBeTruthy());
+    const source = screen.getByText('$.title').closest('[draggable="true"]');
+    const target = document.getElementById('dhoop-node:title');
+    if (!source || !target) throw new Error('Expected API response and canvas target');
+
+    const transferData: Record<string, string> = {};
+    const transferTypes: string[] = [];
+    const dataTransfer = {
+      types: transferTypes,
+      setData(type: string, value: string) {
+        transferData[type] = value;
+        if (!transferTypes.includes(type)) transferTypes.push(type);
+      },
+      getData(type: string) {
+        return transferData[type] ?? '';
+      },
+    } as unknown as DataTransfer;
+    fireEvent.dragStart(source, { dataTransfer });
+    fireEvent.dragOver(target, { dataTransfer });
+    fireEvent.drop(target, { dataTransfer });
+
+    expect(state().project.screens[0]?.root.children[0]?.bindings).toEqual({
+      text: { requestId: expect.any(String), path: '$.title' },
+    });
+    expect(nodeEl('Hello from the API')).toBeTruthy();
+  });
+});
+
 describe('screens and navigation', () => {
   it('manages screens from the inspector, edits their trees independently, and switches between them', () => {
     const homeId = state().activeScreenId;
+    advanced();
     fireEvent.click(screen.getByRole('tab', { name: 'Screens' }));
     expect(screen.queryByRole('tab', { name: 'Home' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Add screen' }));

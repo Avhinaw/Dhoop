@@ -10,6 +10,7 @@ import {
   scrollViewCodegen,
   sectionListCodegen,
   switchCodegen,
+  textInputCodegen,
 } from './entries/native';
 import { textCodegen } from './entries/text';
 import { viewCodegen } from './entries/view';
@@ -19,6 +20,7 @@ const entries: CodegenEntry[] = [
   viewCodegen,
   textCodegen,
   buttonCodegen,
+  textInputCodegen,
   imageCodegen,
   scrollViewCodegen,
   pressableCodegen,

@@ -1,12 +1,20 @@
 import { z } from 'zod';
 import { styleSchema, type NodeStyle } from './style';
 
+export const apiDataBindingSchema = z.object({
+  requestId: z.string().min(1),
+  path: z.string(),
+}).strict();
+
+export type ApiDataBinding = z.infer<typeof apiDataBindingSchema>;
+
 export interface Node {
   id: string;
   type: string;
   props: Record<string, unknown>;
   style: NodeStyle;
   children: Node[];
+  bindings?: Record<string, ApiDataBinding>;
 }
 
 /**
@@ -21,5 +29,6 @@ export const nodeSchema: z.ZodType<Node> = z.lazy(() =>
     props: z.record(z.string(), z.unknown()),
     style: styleSchema,
     children: z.array(nodeSchema),
+    bindings: z.record(z.string(), apiDataBindingSchema).optional(),
   }),
 );
