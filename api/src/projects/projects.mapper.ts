@@ -21,11 +21,18 @@ export function toSummary(p: ProjectLean): ProjectSummaryDto {
 }
 
 export function toProjectDto(p: ProjectLean): ProjectDto {
-  return { ...toSummary(p), screens: p.screens };
+  return { ...toSummary(p), screens: p.screens, theme: p.theme, apiRequests: p.apiRequests };
 }
 
 export function toDataDto(p: ProjectLean): ProjectDataDto {
-  return { schemaVersion: p.schemaVersion, revision: p.revision, screens: p.screens, updatedAt: p.updatedAt };
+  return {
+    schemaVersion: p.schemaVersion,
+    revision: p.revision,
+    screens: p.screens,
+    theme: p.theme,
+    apiRequests: p.apiRequests,
+    updatedAt: p.updatedAt,
+  };
 }
 
 export function toVersionSummary(v: VersionLean): VersionSummaryDto {
@@ -39,5 +46,5 @@ export function toVersionSummary(v: VersionLean): VersionSummaryDto {
 }
 
 export function toVersionDto(v: VersionLean): VersionDto {
-  return { ...toVersionSummary(v), screens: v.screens };
+  return { ...toVersionSummary(v), screens: v.screens, theme: v.theme, apiRequests: v.apiRequests };
 }

@@ -53,8 +53,8 @@ Everything is under `/api`. Routes marked 🔒 need the bearer token.
 | PATCH | `/projects/:id` 🔒 | Rename / change description |
 | DELETE | `/projects/:id` 🔒 | Delete a project and its versions |
 | POST | `/projects/:id/duplicate` 🔒 | Copy a project |
-| GET | `/projects/:id/data` 🔒 | Just `{ schemaVersion, revision, screens }` |
-| PUT | `/projects/:id/data` 🔒 | **Save the editor**: replaces the screens |
+| GET | `/projects/:id/data` 🔒 | Editor data: `{ schemaVersion, revision, screens, theme, apiRequests }` |
+| PUT | `/projects/:id/data` 🔒 | **Save the editor**: replaces screens, theme, and API requests |
 | POST | `/projects/:id/versions` 🔒 | Take a snapshot |
 | GET | `/projects/:id/versions` 🔒 | List snapshots |
 | GET | `/projects/:id/versions/:versionId` 🔒 | One snapshot with its screens |
@@ -64,9 +64,14 @@ Everything is under `/api`. Routes marked 🔒 need the bearer token.
 
 ### Saving from the editor
 
-`PUT /projects/:id/data` takes `{ schemaVersion, screens, revision? }`. Send back the `revision` you loaded:
+`PUT /projects/:id/data` takes `{ schemaVersion, screens, theme?, apiRequests?, revision? }`. Send back the `revision` you loaded:
 if someone else saved in between you get **409**, so one tab can't silently overwrite another.
 Omit it for last-write-wins. Each successful save increases `revision` by 1.
+Theme and API request definitions are included in version snapshots and restores. Older projects without these
+fields use the light theme and an empty API-request list.
+
+The web builder uses `http://localhost:4000/api` by default. To point it elsewhere, set
+`VITE_API_BASE_URL` in `web/.env.local`. The API's `CORS_ORIGIN` must include the web builder's origin.
 
 ```bash
 # sign up, then create and save a project
@@ -91,8 +96,8 @@ curl -s -X PUT localhost:4000/api/projects/$ID/data -H "authorization: Bearer $T
   change-password. Set `TRUST_PROXY=true` behind a reverse proxy so the real client IP is used.
 - **Other defaults:** helmet headers, CORS limited to `CORS_ORIGIN`, unknown JSON fields rejected,
   5 MB request bodies.
-- **Limits:** 200 projects per user, 50 snapshots per project (oldest are dropped), 50 screens and
-  5,000 nodes per project. All adjustable in `.env`.
+- **Limits:** 200 projects per user and 50 snapshots per project (oldest are dropped; both adjustable
+  in `.env`), plus 50 screens, 5,000 nodes and 100 API requests per project.
 - **Project data validation** (`src/projects/project-data.validator.ts`) checks structure and safety:
   every node has `id`, `type`, `props`, `style`, `children`; ids are unique; depth and size are bounded;
   keys that MongoDB would read as operators (`$...`, `a.b`) are refused. It does **not** check which

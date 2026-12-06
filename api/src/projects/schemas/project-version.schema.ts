@@ -23,6 +23,12 @@ export class ProjectVersion {
   @Prop({ type: [Object], default: [] })
   screens!: Record<string, unknown>[];
 
+  @Prop({ type: String, enum: ['light', 'dark'], default: 'light' })
+  theme!: 'light' | 'dark';
+
+  @Prop({ type: [Object], default: [] })
+  apiRequests!: Record<string, unknown>[];
+
   createdAt!: Date;
 }
 

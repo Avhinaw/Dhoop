@@ -53,7 +53,7 @@ export class ProjectsService {
   async create(ownerId: string, dto: CreateProjectDto): Promise<ProjectDto> {
     const schemaVersion = dto.schemaVersion ?? CURRENT_SCHEMA_VERSION;
     const screens = (dto.screens as Record<string, unknown>[] | undefined) ?? defaultScreens();
-    this.assertValidData(schemaVersion, screens);
+    this.assertValidData(schemaVersion, screens, dto.apiRequests);
 
     if ((await this.projects.countDocuments({ ownerId: oid(ownerId) }).exec()) >= this.maxProjects) {
       throw new ForbiddenException(`You can have at most ${this.maxProjects} projects`);
@@ -66,6 +66,8 @@ export class ProjectsService {
       schemaVersion,
       screens,
       screenCount: screens.length,
+      theme: dto.theme ?? 'light',
+      apiRequests: (dto.apiRequests as Record<string, unknown>[] | undefined) ?? [],
     });
     return toProjectDto(created.toObject() as ProjectLean);
   }
@@ -137,6 +139,8 @@ export class ProjectsService {
       schemaVersion: source.schemaVersion,
       screens: structuredClone(source.screens),
       screenCount: source.screenCount,
+      theme: source.theme,
+      apiRequests: structuredClone(source.apiRequests ?? []),
     });
     return toProjectDto(copy.toObject() as ProjectLean);
   }
@@ -155,7 +159,7 @@ export class ProjectsService {
   /** Replaces the project's data. With `revision`, fails with 409 if someone saved in between. */
   async saveData(ownerId: string, id: string, dto: SaveProjectDataDto): Promise<ProjectDataDto> {
     const screens = dto.screens as Record<string, unknown>[];
-    this.assertValidData(dto.schemaVersion, screens);
+    this.assertValidData(dto.schemaVersion, screens, dto.apiRequests);
 
     const filter: FilterQuery<Project> = { _id: oid(id), ownerId: oid(ownerId) };
     if (dto.revision !== undefined) filter.revision = dto.revision;
@@ -163,7 +167,16 @@ export class ProjectsService {
     const updated = await this.projects
       .findOneAndUpdate(
         filter,
-        { $set: { schemaVersion: dto.schemaVersion, screens, screenCount: screens.length }, $inc: { revision: 1 } },
+        {
+          $set: {
+            schemaVersion: dto.schemaVersion,
+            screens,
+            screenCount: screens.length,
+            ...(dto.theme === undefined ? {} : { theme: dto.theme }),
+            ...(dto.apiRequests === undefined ? {} : { apiRequests: dto.apiRequests }),
+          },
+          $inc: { revision: 1 },
+        },
         { new: true },
       )
       .lean<ProjectLean>()
@@ -205,7 +218,13 @@ export class ProjectsService {
       .findOneAndUpdate(
         { _id: project._id, ownerId: oid(ownerId) },
         {
-          $set: { schemaVersion: version.schemaVersion, screens: version.screens, screenCount: version.screens.length },
+          $set: {
+            schemaVersion: version.schemaVersion,
+            screens: version.screens,
+            screenCount: version.screens.length,
+            theme: version.theme ?? 'light',
+            apiRequests: version.apiRequests ?? [],
+          },
           $inc: { revision: 1 },
         },
         { new: true },
@@ -247,6 +266,8 @@ export class ProjectsService {
       revision: project.revision,
       schemaVersion: project.schemaVersion,
       screens: structuredClone(project.screens),
+      theme: project.theme ?? 'light',
+      apiRequests: structuredClone(project.apiRequests ?? []),
     });
 
     const total = await this.versions.countDocuments({ projectId: project._id }).exec();
@@ -263,8 +284,8 @@ export class ProjectsService {
     return created.toObject() as VersionLean;
   }
 
-  private assertValidData(schemaVersion: number, screens: unknown): void {
-    const issues = validateProjectData(schemaVersion, screens);
+  private assertValidData(schemaVersion: number, screens: unknown, apiRequests?: unknown): void {
+    const issues = validateProjectData(schemaVersion, screens, apiRequests);
     if (issues.length > 0) {
       throw new BadRequestException({ statusCode: 400, error: 'Bad Request', message: 'Invalid project data', errors: issues });
     }

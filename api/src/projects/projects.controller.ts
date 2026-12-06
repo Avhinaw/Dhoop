@@ -96,7 +96,7 @@ export class ProjectsController {
   // ---- project data ----
 
   @Get(':id/data')
-  @ApiOperation({ summary: "Get only the project's data: schemaVersion, revision and screens" })
+  @ApiOperation({ summary: "Get the project's editor data: schemaVersion, revision, screens, theme and API requests" })
   @ApiOkResponse({ type: ProjectDataDto })
   @ApiNotFoundResponse({ description: 'Project not found' })
   getData(@CurrentUser() user: AuthUser, @Param('id', ParseObjectIdPipe) id: string): Promise<ProjectDataDto> {
@@ -104,7 +104,9 @@ export class ProjectsController {
   }
 
   @Put(':id/data')
-  @ApiOperation({ summary: 'Save the editor state: replaces the screens. Send `revision` to detect conflicting saves.' })
+  @ApiOperation({
+    summary: 'Save the editor state: replaces screens, theme and API requests. Send `revision` to detect conflicting saves.',
+  })
   @ApiOkResponse({ type: ProjectDataDto })
   @ApiBadRequestResponse({ description: 'The project data is malformed (see `errors`)' })
   @ApiNotFoundResponse({ description: 'Project not found' })

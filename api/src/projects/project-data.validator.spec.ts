@@ -11,6 +11,8 @@ const node = (id: string, extra: Record<string, unknown> = {}) => ({
 const screen = (root: unknown, id = 's1') => ({ id, name: 'Screen', root });
 const messages = (schemaVersion: unknown, screens: unknown): string[] =>
   validateProjectData(schemaVersion, screens).map((i) => `${i.path}: ${i.message}`);
+const apiMessages = (apiRequests: unknown, screens: unknown = defaultScreens()): string[] =>
+  validateProjectData(1, screens, apiRequests).map((i) => `${i.path}: ${i.message}`);
 
 describe('validateProjectData', () => {
   it('accepts the default blank project and a nested tree', () => {
@@ -67,5 +69,33 @@ describe('validateProjectData', () => {
   it('caps how many issues it reports', () => {
     const bad = Array.from({ length: 100 }, () => 'x');
     expect(validateProjectData(1, bad).length).toBeLessThanOrEqual(LIMITS.maxIssues);
+  });
+
+  it('validates API request definitions and their screen and press-trigger references', () => {
+    const screens = [{
+      id: 'home',
+      name: 'Home',
+      root: node('root', { children: [node('button', { type: 'Button' })] }),
+    }];
+    const request = {
+      id: 'load',
+      name: 'Load data',
+      method: 'GET',
+      url: 'https://example.test/data',
+      headers: {},
+      screenId: 'home',
+      trigger: 'press',
+      triggerNodeId: 'button',
+    };
+    expect(apiMessages([request], screens)).toEqual([]);
+    expect(apiMessages([{ ...request, screenId: 'missing' }], screens)).toContain(
+      'apiRequests[0].screenId: must reference an existing screen',
+    );
+    expect(apiMessages([{ ...request, triggerNodeId: 'root' }], screens)).toContain(
+      'apiRequests[0].triggerNodeId: a press trigger must reference a Button or Pressable',
+    );
+    expect(apiMessages([{ ...request, method: 'TRACE' }], screens)).toContain(
+      'apiRequests[0].method: must be a supported HTTP method',
+    );
   });
 });

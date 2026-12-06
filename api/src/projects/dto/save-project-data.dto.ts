@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsInt, IsOptional, Min } from 'class-validator';
+import { IsArray, IsIn, IsInt, IsOptional, Min } from 'class-validator';
 
 export class SaveProjectDataDto {
   @ApiProperty({ example: 1 })
@@ -23,4 +23,14 @@ export class SaveProjectDataDto {
   @IsInt()
   @Min(0)
   revision?: number;
+
+  @ApiPropertyOptional({ enum: ['light', 'dark'] })
+  @IsOptional()
+  @IsIn(['light', 'dark'])
+  theme?: 'light' | 'dark';
+
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
+  @IsOptional()
+  @IsArray()
+  apiRequests?: unknown[];
 }

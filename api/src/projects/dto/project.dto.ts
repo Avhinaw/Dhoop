@@ -22,12 +22,18 @@ export class ProjectSummaryDto {
 
 export class ProjectDto extends ProjectSummaryDto {
   @ApiProperty(treeSchema) screens: Record<string, unknown>[];
+  @ApiPropertyOptional({ enum: ['light', 'dark'] }) theme?: 'light' | 'dark';
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
+  apiRequests?: Record<string, unknown>[];
 }
 
 export class ProjectDataDto {
   @ApiProperty({ example: 1 }) schemaVersion: number;
   @ApiProperty({ example: 3 }) revision: number;
   @ApiProperty(treeSchema) screens: Record<string, unknown>[];
+  @ApiPropertyOptional({ enum: ['light', 'dark'] }) theme?: 'light' | 'dark';
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
+  apiRequests?: Record<string, unknown>[];
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt: Date;
 }
 
@@ -49,6 +55,9 @@ export class VersionSummaryDto {
 
 export class VersionDto extends VersionSummaryDto {
   @ApiProperty(treeSchema) screens: Record<string, unknown>[];
+  @ApiPropertyOptional({ enum: ['light', 'dark'] }) theme?: 'light' | 'dark';
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
+  apiRequests?: Record<string, unknown>[];
 }
 
 export class DeletedDto {
