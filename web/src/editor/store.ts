@@ -9,6 +9,7 @@ import {
   type AppTheme,
   type ApiDataBinding,
   type ApiRequest,
+  type ApiVisibilityCondition,
   type Project,
 } from '@dhoop/schema';
 import * as ops from './operations';
@@ -44,6 +45,7 @@ interface EditorState {
   updateApiRequest: (request: ApiRequest) => ActionResult;
   deleteApiRequest: (id: string) => ActionResult;
   bindApiData: (nodeId: string, property: string, binding: ApiDataBinding | null) => ActionResult;
+  setVisibilityCondition: (nodeId: string, condition: ApiVisibilityCondition | null) => ActionResult;
   addNode: (parentId: string, type: string, index?: number) => ActionResult;
   /** Adds into the selected container, after the selected leaf, or into the first screen's root. */
   addComponent: (type: string) => ActionResult;
@@ -173,6 +175,9 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     deleteApiRequest: (id) => commit(ops.deleteApiRequest(get().project, id)),
 
     bindApiData: (nodeId, property, binding) => commit(ops.bindApiData(get().project, nodeId, property, binding)),
+
+    setVisibilityCondition: (nodeId, condition) =>
+      commit(ops.setVisibilityCondition(get().project, nodeId, condition)),
 
     addNode: (parentId, type, index) => {
       const id = newId(type);

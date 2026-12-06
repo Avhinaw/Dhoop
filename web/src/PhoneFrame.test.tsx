@@ -43,4 +43,11 @@ describe('PhoneFrame', () => {
 
     expect(statusBar.textContent).toContain(formattedTime());
   });
+
+  it('keeps the app viewport light regardless of the editor theme', () => {
+    render(<PhoneFrame>App content</PhoneFrame>);
+    const viewport = screen.getByTestId('screen-viewport') as HTMLElement;
+    expect(viewport.className).toContain('bg-white');
+    expect(screen.getByTestId('phone-status-bar').className).toContain('text-black');
+  });
 });

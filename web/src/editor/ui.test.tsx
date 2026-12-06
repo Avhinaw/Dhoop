@@ -5,6 +5,7 @@ import { locateNode } from '@dhoop/schema';
 import { App } from '../App';
 import { installPointerEvent, SAMPLE_LAYOUT, stubLayout } from '../test/dom';
 import type { Rect } from './drag/geometry';
+import { useApiRuntimeStore } from './apiRuntimeStore';
 import { resetEditorStore, useEditorStore } from './store';
 import { resetUiStore, useUiStore } from './uiStore';
 
@@ -175,6 +176,9 @@ describe('app theme', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Dark theme' }));
     expect(state().project.theme).toBe('dark');
     expect(app.dataset.editorTheme).toBe('dark');
+    expect(document.querySelector('.canvas-bg')?.parentElement?.dataset.editorTheme).toBe('dark');
+    expect(screen.getByTestId('screen-viewport').className).toContain('bg-white');
+    expect(node('title')?.style.color).toBe('#111111');
     fireEvent.click(screen.getByRole('radio', { name: 'Light theme' }));
     expect(state().project.theme).toBe('light');
     expect(app.dataset.editorTheme).toBe('light');
@@ -182,6 +186,42 @@ describe('app theme', () => {
 });
 
 describe('API data binding', () => {
+  it('configures a component visibility condition against an API response path', () => {
+    useApiRuntimeStore.getState().reset();
+    act(() => {
+      expect(
+        state().addApiRequest({
+          id: 'profile-request',
+          name: 'Profile',
+          method: 'GET',
+          url: 'https://api.example.test/profile',
+          headers: {},
+          screenId: 'screen-home',
+          trigger: 'manual',
+        }),
+      ).toEqual({ ok: true });
+    });
+    advanced();
+    clickNode(nodeEl('Welcome to Dhoop'), 100, 310);
+    fireEvent.change(screen.getByLabelText('Visibility API request'), { target: { value: 'profile-request' } });
+    fireEvent.change(screen.getByLabelText('Visibility API path'), { target: { value: '$.user.active' } });
+    fireEvent.change(screen.getByLabelText('Visibility condition'), { target: { value: 'equals' } });
+    fireEvent.change(screen.getByLabelText('Visibility comparison value'), { target: { value: 'true' } });
+
+    expect(node('title')?.visibilityCondition).toEqual({
+      requestId: 'profile-request',
+      path: '$.user.active',
+      operator: 'equals',
+      value: 'true',
+    });
+    const canvas = document.querySelector('.canvas-surface') as HTMLElement;
+    expect(within(canvas).queryByText('Welcome to Dhoop')).toBeNull();
+    act(() => useApiRuntimeStore.getState().setResponse('profile-request', { user: { active: true } }));
+    expect(within(canvas).getByText('Welcome to Dhoop')).toBeTruthy();
+    act(() => useApiRuntimeStore.getState().setResponse('profile-request', { user: { active: false } }));
+    expect(within(canvas).queryByText('Welcome to Dhoop')).toBeNull();
+  });
+
   it('tests a request and binds a response field to a canvas text node', async () => {
     vi.stubGlobal(
       'fetch',

@@ -23,7 +23,7 @@ export function TopBar() {
   const setMode = useUiStore((s) => s.setMode);
 
   return (
-    <header className="flex min-h-11 shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-white px-3 py-1.5">
+    <header data-editor-theme={theme} className="flex min-h-11 shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-white px-3 py-1.5">
 
       {/* Branding */}
       <div className="flex min-w-0 items-center gap-2">
@@ -47,7 +47,7 @@ export function TopBar() {
         <div className="flex items-center gap-2">
           <div className="w-32">
             <Segmented<AppTheme>
-              label="Editor and app theme"
+              label="Editor theme"
               value={theme}
               onChange={(next) => reportTheme(setTheme(next))}
               options={[

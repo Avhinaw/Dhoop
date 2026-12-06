@@ -31,56 +31,62 @@ body {
   color: #fafaf9;
 }
 
-[data-editor-theme='dark'] .bg-white,
-[data-editor-theme='dark'] [class~='bg-white/80'],
-[data-editor-theme='dark'] [class~='bg-white/95'] {
+[data-mobile-preview] {
+  color-scheme: light;
+  background-color: #fff;
+  color: #1c1917;
+}
+
+[data-editor-theme='dark'] .bg-white:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] [class~='bg-white/80']:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] [class~='bg-white/95']:not([data-mobile-preview]):not([data-mobile-preview] *) {
   background-color: #1c1917;
 }
 
-[data-editor-theme='dark'] .bg-stone-50,
-[data-editor-theme='dark'] .bg-neutral-50 {
+[data-editor-theme='dark'] .bg-stone-50:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .bg-neutral-50:not([data-mobile-preview]):not([data-mobile-preview] *) {
   background-color: #1c1917;
 }
 
-[data-editor-theme='dark'] .bg-stone-100,
-[data-editor-theme='dark'] .bg-stone-200,
-[data-editor-theme='dark'] .bg-neutral-100 {
+[data-editor-theme='dark'] .bg-stone-100:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .bg-stone-200:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .bg-neutral-100:not([data-mobile-preview]):not([data-mobile-preview] *) {
   background-color: #292524;
 }
 
-[data-editor-theme='dark'] .text-stone-900,
-[data-editor-theme='dark'] .text-stone-800,
-[data-editor-theme='dark'] .text-stone-700,
-[data-editor-theme='dark'] .text-neutral-900,
-[data-editor-theme='dark'] .text-neutral-800,
-[data-editor-theme='dark'] .text-neutral-700 {
+[data-editor-theme='dark'] .text-stone-900:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .text-stone-800:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .text-stone-700:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .text-neutral-900:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .text-neutral-800:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .text-neutral-700:not([data-mobile-preview]):not([data-mobile-preview] *) {
   color: #f5f5f4;
 }
 
-[data-editor-theme='dark'] .text-stone-600,
-[data-editor-theme='dark'] .text-stone-500,
-[data-editor-theme='dark'] .text-neutral-600,
-[data-editor-theme='dark'] .text-neutral-500 {
+[data-editor-theme='dark'] .text-stone-600:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .text-stone-500:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .text-neutral-600:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .text-neutral-500:not([data-mobile-preview]):not([data-mobile-preview] *) {
   color: #d6d3d1;
 }
 
-[data-editor-theme='dark'] .text-stone-400,
-[data-editor-theme='dark'] .text-neutral-400 {
+[data-editor-theme='dark'] .text-stone-400:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .text-neutral-400:not([data-mobile-preview]):not([data-mobile-preview] *) {
   color: #a8a29e;
 }
 
-[data-editor-theme='dark'] .border-stone-200,
-[data-editor-theme='dark'] .border-stone-300,
-[data-editor-theme='dark'] .border-neutral-200,
-[data-editor-theme='dark'] .border-neutral-300 {
+[data-editor-theme='dark'] .border-stone-200:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .border-stone-300:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .border-neutral-200:not([data-mobile-preview]):not([data-mobile-preview] *),
+[data-editor-theme='dark'] .border-neutral-300:not([data-mobile-preview]):not([data-mobile-preview] *) {
   border-color: #44403c;
 }
 
-[data-editor-theme='dark'] .text-red-700 {
+[data-editor-theme='dark'] .text-red-700:not([data-mobile-preview]):not([data-mobile-preview] *) {
   color: #fca5a5;
 }
 
-[data-editor-theme='dark'] .border-red-300 {
+[data-editor-theme='dark'] .border-red-300:not([data-mobile-preview]):not([data-mobile-preview] *) {
   border-color: #7f1d1d;
 }
 

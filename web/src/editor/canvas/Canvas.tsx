@@ -27,9 +27,9 @@ export function Canvas() {
   const screen = useEditorStore((s) => s.project.screens.find((screen) => screen.id === s.activeScreenId));
   const activeScreenId = useEditorStore((s) => s.activeScreenId);
   const apiRequests = useEditorStore((s) => s.project.apiRequests ?? EMPTY_API_REQUESTS);
+  const editorTheme = useEditorStore((s) => s.project.theme ?? 'light');
   const apiData = useApiRuntimeStore((s) => s.responses);
   const inputValues = useApiRuntimeStore((s) => s.inputValues);
-  const theme = useEditorStore((s) => s.project.theme ?? 'light');
   const frameRef = useRef<HTMLDivElement>(null);
   const deviceType = useUiStore((s) => s.deviceType);
   const viewportWidth = useUiStore((s) => s.viewportWidth);
@@ -116,7 +116,7 @@ export function Canvas() {
   };
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div data-editor-theme={editorTheme} className="relative flex min-h-0 flex-1 flex-col">
       <div className="z-10 shrink-0 border-b border-stone-200/70 bg-white/80 p-3">
         <ViewportControls />
       </div>
@@ -148,7 +148,7 @@ export function Canvas() {
                   <NodeRenderer
                     node={screen.root}
                     editor={{ selectedId: null }}
-                    theme={theme}
+                    theme="light"
                     root
                     runtime={{
                       apiData,

@@ -7,7 +7,6 @@ interface PhoneFrameProps {
   width?: number;
   height?: number;
   deviceType?: DeviceType;
-  theme?: 'light' | 'dark';
 }
 
 export function PhoneFrame({
@@ -15,10 +14,8 @@ export function PhoneFrame({
   width = 375,
   height = 812,
   deviceType = 'mobile',
-  theme = 'light',
 }: PhoneFrameProps) {
   const isTablet = deviceType === 'tablet';
-  const isDark = theme === 'dark';
   const [currentTime, setCurrentTime] = useState(() => new Date());
 
   useEffect(() => {
@@ -59,18 +56,17 @@ export function PhoneFrame({
           {/* Screen */}
           <div
             data-testid="screen-viewport"
+            data-mobile-preview
             className={`relative flex flex-col overflow-hidden ${
               isTablet ? 'rounded-[18px]' : 'rounded-[43px]'
-            } ${isDark ? 'bg-[#0b0e14]' : 'bg-white'}`}
+            } bg-white`}
             style={{ width, height }}
           >
             {/* iOS status bar */}
             {!isTablet && (
               <div
                 data-testid="phone-status-bar"
-                className={`pointer-events-none relative z-40 flex h-[48px] shrink-0 items-start justify-between px-[46px] pt-[14px] ${
-                  isDark ? 'text-white' : 'text-black'
-                }`}
+                className="pointer-events-none relative z-40 flex h-[48px] shrink-0 items-start justify-between px-[46px] pt-[14px] text-black"
               >
                 <span className="text-[13px] font-semibold tracking-tight">
                   {statusTime}
@@ -111,9 +107,7 @@ export function PhoneFrame({
             {!isTablet && (
               <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-40 flex h-7.5 items-end justify-center pb-2">
                 <div
-                  className={`h-1 w-27 rounded-full ${
-                    isDark ? 'bg-white' : 'bg-black'
-                  }`}
+                  className="h-1 w-27 rounded-full bg-black"
                 />
               </div>
             )}
@@ -122,9 +116,7 @@ export function PhoneFrame({
             <div
               className={`pointer-events-none absolute inset-0 z-50 ${
                 isTablet ? 'rounded-[18px]' : 'rounded-[43px]'
-              } ring-1 ${
-                isDark ? 'ring-white/[0.06]' : 'ring-black/[0.06]'
-              }`}
+              } ring-1 ring-black/[0.06]`}
             />
           </div>
         </div>

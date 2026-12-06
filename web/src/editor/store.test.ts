@@ -167,6 +167,29 @@ describe('deleteNode', () => {
     expect(state().project.apiRequests?.[0]).not.toHaveProperty('triggerNodeId');
   });
 
+  it('clears visibility conditions when their API request is deleted', () => {
+    state().addApiRequest({
+      id: 'profile-request',
+      name: 'Profile',
+      method: 'GET',
+      url: 'https://api.example.test/profile',
+      headers: {},
+      screenId: 'screen-home',
+      trigger: 'manual',
+    });
+    expect(
+      state().setVisibilityCondition('title', {
+        requestId: 'profile-request',
+        path: '$.active',
+        operator: 'equals',
+        value: 'true',
+      }),
+    ).toEqual({ ok: true });
+
+    expect(state().deleteApiRequest('profile-request')).toEqual({ ok: true });
+    expect(locateNode(state().project, 'title')?.node.visibilityCondition).toBeUndefined();
+  });
+
   it('keeps API press triggers attached to a button moved to another screen', () => {
     state().addApiRequest({
       id: 'press-request',

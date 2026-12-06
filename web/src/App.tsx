@@ -53,7 +53,6 @@ export function App() {
 
   return (
     <div
-      data-editor-theme={theme}
       className="flex h-full flex-col bg-white text-stone-900"
     >
       <TopBar />
@@ -62,6 +61,7 @@ export function App() {
 
         {/* Left Sidebar */}
         <aside
+          data-editor-theme={theme}
           className={`relative flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-stone-200 bg-white transition-[width] duration-200 ease-in-out ${leftCollapsed ? 'w-11' : 'w-72'
             }`}
           aria-label="Library"
@@ -119,6 +119,7 @@ export function App() {
 
         {/* Right Inspector */}
         <aside
+          data-editor-theme={theme}
           className={`flex shrink-0 flex-col bg-background transition-[width] duration-200 ease-in-out ${rightCollapsed ? 'w-11' : 'w-80'
             }`}
         >

@@ -119,8 +119,9 @@ function ScreenRow({
           aria-hidden="true"
           className={`relative w-full overflow-hidden rounded-[22px] border ${
             active ? 'border-orange-500 ring-2 ring-orange-500/25' : 'border-stone-300'
-          } ${theme === 'dark' ? 'bg-[#0b0e14]' : 'bg-white'}`}
+          } bg-white`}
           style={{ aspectRatio: PREVIEW_WIDTH / PREVIEW_HEIGHT }}
+          data-mobile-preview
         >
           <div
             className="absolute left-0 top-0 origin-top-left"
@@ -130,7 +131,7 @@ function ScreenRow({
               transform: `scale(${previewScale})`,
             }}
           >
-            <NodeRenderer node={screen.root} root theme={theme} />
+            <NodeRenderer node={screen.root} root theme="light" />
           </div>
           {screen.root.children.length === 0 && (
             <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center">

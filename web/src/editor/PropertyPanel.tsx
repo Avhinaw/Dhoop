@@ -4,11 +4,14 @@ import {
   locateNode,
   styleFields,
   styleGroups,
+  type ApiVisibilityCondition,
   type Node,
   type PropertyField,
 } from '@dhoop/schema';
 import { FieldInput } from './FieldInput';
 import { useEditorStore } from './store';
+
+const EMPTY_API_REQUESTS: NonNullable<ReturnType<typeof useEditorStore.getState>['project']['apiRequests']> = [];
 
 export function PropertyPanel() {
   const project = useEditorStore((s) => s.project);
@@ -24,11 +27,20 @@ export function PropertyPanel() {
 }
 
 function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
+  const apiRequests = useEditorStore((s) => s.project.apiRequests ?? EMPTY_API_REQUESTS);
   const updateProps = useEditorStore((s) => s.updateProps);
   const updateStyle = useEditorStore((s) => s.updateStyle);
+  const setVisibilityCondition = useEditorStore((s) => s.setVisibilityCondition);
   const deleteNode = useEditorStore((s) => s.deleteNode);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [conditionError, setConditionError] = useState<string | null>(null);
   const def = getComponent(node.type);
+  const condition = node.visibilityCondition;
+  const updateCondition = (patch: Partial<ApiVisibilityCondition>) => {
+    if (!condition) return;
+    const result = setVisibilityCondition(node.id, { ...condition, ...patch });
+    setConditionError(result.ok ? null : result.error);
+  };
 
   const propField = (field: PropertyField) => (
     <FieldInput
@@ -73,6 +85,85 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
           {def.fields.map(propField)}
         </section>
       )}
+
+      <section className="mb-3 rounded border border-neutral-200 p-2">
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          Conditional visibility
+        </h3>
+        <label className="mb-2 block text-xs text-neutral-600">
+          Show when API data matches
+          <select
+            aria-label="Visibility API request"
+            className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm"
+            value={condition?.requestId ?? ''}
+            onChange={(event) => {
+              const requestId = event.target.value;
+              const result = setVisibilityCondition(
+                node.id,
+                requestId ? { requestId, path: '$', operator: 'exists' } : null,
+              );
+              setConditionError(result.ok ? null : result.error);
+            }}
+          >
+            <option value="">Always show</option>
+            {apiRequests.map((request) => (
+              <option key={request.id} value={request.id}>{request.name}</option>
+            ))}
+          </select>
+        </label>
+        {condition ? (
+          <>
+            <label className="mb-2 block text-xs text-neutral-600">
+              Response path
+              <input
+                aria-label="Visibility API path"
+                className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 font-mono text-sm"
+                value={condition.path}
+                onChange={(event) => updateCondition({ path: event.target.value })}
+                placeholder="$.user.active"
+              />
+            </label>
+            <label className="mb-2 block text-xs text-neutral-600">
+              Condition
+              <select
+                aria-label="Visibility condition"
+                className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm"
+                value={condition.operator}
+                onChange={(event) =>
+                  updateCondition({ operator: event.target.value as ApiVisibilityCondition['operator'] })
+                }
+              >
+                <option value="exists">Has a value</option>
+                <option value="notExists">Has no value</option>
+                <option value="isEmpty">Is empty</option>
+                <option value="isNotEmpty">Is not empty</option>
+                <option value="equals">Equals</option>
+                <option value="notEquals">Does not equal</option>
+                <option value="contains">Contains</option>
+                <option value="greaterThan">Is greater than</option>
+                <option value="lessThan">Is less than</option>
+              </select>
+            </label>
+            {['equals', 'notEquals', 'contains', 'greaterThan', 'lessThan'].includes(condition.operator) && (
+              <label className="mb-2 block text-xs text-neutral-600">
+                Compare to
+                <input
+                  aria-label="Visibility comparison value"
+                  className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm"
+                  value={condition.value ?? ''}
+                  onChange={(event) => updateCondition({ value: event.target.value })}
+                />
+              </label>
+            )}
+            <p className="text-[11px] leading-relaxed text-neutral-500">
+              The element stays hidden until this request returns data that matches.
+            </p>
+          </>
+        ) : apiRequests.length === 0 ? (
+          <p className="text-[11px] text-neutral-500">Add an API request in the Data tab to use conditional visibility.</p>
+        ) : null}
+        {conditionError && <p role="alert" className="mt-2 text-xs text-red-600">{conditionError}</p>}
+      </section>
 
       {styleGroups.map((group) => {
         const fields = styleFields.filter((f) => f.group === group);

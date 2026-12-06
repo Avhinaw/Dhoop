@@ -7,6 +7,7 @@ import {
   type AppTheme,
   type ApiDataBinding,
   type ApiRequest,
+  type ApiVisibilityCondition,
   type Node,
   type Project,
 } from '@dhoop/schema';
@@ -189,6 +190,7 @@ function clearBindings(node: Node, requestId: string): void {
   for (const [property, binding] of Object.entries(node.bindings ?? {})) {
     if (binding.requestId === requestId) delete node.bindings?.[property];
   }
+  if (node.visibilityCondition?.requestId === requestId) delete node.visibilityCondition;
   node.children.forEach((child) => clearBindings(child, requestId));
 }
 
@@ -222,6 +224,19 @@ export function bindApiData(
     }
     node.bindings ??= {};
     node.bindings[property] = binding;
+  });
+}
+
+export function setVisibilityCondition(
+  project: Project,
+  nodeId: string,
+  condition: ApiVisibilityCondition | null,
+): EditResult {
+  return edit(project, (draft) => {
+    const node = locateNode(draft, nodeId)?.node;
+    if (!node) return `Node "${nodeId}" not found`;
+    if (condition) node.visibilityCondition = condition;
+    else delete node.visibilityCondition;
   });
 }
 
