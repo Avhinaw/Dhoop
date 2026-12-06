@@ -60,6 +60,29 @@ describe('NodeRenderer', () => {
     expect(renderToStaticMarkup(<NodeRenderer node={input} runtime={runtime} />)).toContain('value="Grace"');
   });
 
+  it('conditionally renders a node using API response data', () => {
+    const text: Node = {
+      ...leaf('Text', { text: 'Premium content' }),
+      visibilityCondition: {
+        requestId: 'profile',
+        path: '$.premium',
+        operator: 'equals',
+        value: 'true',
+      },
+    };
+    const runtime = {
+      apiData: { profile: { premium: true } },
+      inputValues: {},
+      onInputChange: () => {},
+      onApiPress: () => {},
+    };
+
+    expect(renderToStaticMarkup(<NodeRenderer node={text} runtime={runtime} />)).toContain('Premium content');
+    expect(
+      renderToStaticMarkup(<NodeRenderer node={text} runtime={{ ...runtime, apiData: { profile: { premium: false } } }} />),
+    ).not.toContain('Premium content');
+  });
+
   it('keeps rendering siblings of a bad node', () => {
     const parent: Node = {
       id: 'p',

@@ -12,7 +12,7 @@ import {
   parseSections,
 } from '@dhoop/schema';
 import { defineCodegen } from '../define';
-import { attr, type JsxElement } from '../jsx';
+import { attr, type JsxChild, type JsxElement } from '../jsx';
 import { mergeStyleAttrs } from '../styles';
 
 export const imageCodegen = defineCodegen(ImageComponent, ['Image', 'Text', 'View'], ({ props, styleAttrs, theme }) => {
@@ -78,7 +78,7 @@ function pressableElement(
   navigateTo: string | undefined,
   theme: 'light' | 'dark',
   styleAttrs: string[],
-  children: JsxElement[],
+  children: JsxChild[],
 ): JsxElement {
   return {
     tag: 'Pressable',

@@ -214,7 +214,48 @@ describe('generateExpoApp', () => {
     expect(out).toContain('}, [screenId]);');
   });
 
-  it('generates dark colors for the app root, text, and controls', () => {
+  it('generates conditional rendering based on API response values', () => {
+    const out = generateExpoApp({
+      ...project({
+        id: 'home',
+        name: 'Home',
+        root: node({
+          id: 'root',
+          type: 'View',
+          children: [
+            node({
+              id: 'premium',
+              type: 'Text',
+              props: { text: 'Premium content' },
+              visibilityCondition: {
+                requestId: 'profile',
+                path: '$.premium',
+                operator: 'equals',
+                value: 'true',
+              },
+            }),
+          ],
+        }),
+      }),
+      apiRequests: [
+        {
+          id: 'profile',
+          name: 'Profile',
+          method: 'GET',
+          url: 'https://api.example.test/profile',
+          headers: {},
+          screenId: 'home',
+          trigger: 'screenLoad',
+        },
+      ],
+    });
+
+    expect(out).toContain('evaluateApiCondition(getApiValue(apiData["profile"], "$.premium"), "equals", "true")');
+    expect(out).toContain('? (');
+    expect(out).toContain(') : null');
+  });
+
+  it('keeps the generated app light when the editor uses dark mode', () => {
     const out = generateExpoApp({
       ...project({
         id: 's',
@@ -232,9 +273,10 @@ describe('generateExpoApp', () => {
       }),
       theme: 'dark',
     });
-    expect(out).toContain("backgroundColor: '#171717'");
-    expect(out).toContain("color: '#fafaf9'");
-    expect(out).toContain("color: '#ffffff'");
+    expect(out).toContain("backgroundColor: '#ffffff'");
+    expect(out).toContain("color: '#111111'");
+    expect(out).not.toContain('#171717');
+    expect(out).not.toContain('#fafaf9');
   });
 
   it('rejects navigation targets that do not exist', () => {

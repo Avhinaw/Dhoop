@@ -141,6 +141,13 @@ export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
         });
       }
     }
+    if (node.visibilityCondition && !requestIds.has(node.visibilityCondition.requestId)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...path, 'visibilityCondition', 'requestId'],
+        message: `API request "${node.visibilityCondition.requestId}" not found`,
+      });
+    }
     node.children.forEach((child, i) => validateBindings(child, [...path, 'children', i]));
   };
   project.screens.forEach((screen, i) => validateBindings(screen.root, ['screens', i, 'root']));

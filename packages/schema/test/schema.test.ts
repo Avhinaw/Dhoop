@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { styleSchema } from '../src/style';
 import { getComponent, listComponents } from '../src/registry';
-import { blocks, parseProject, projectSchema, sampleProject, styleForTheme, type Node, type Project } from '../src';
+import {
+  blocks,
+  evaluateApiCondition,
+  parseProject,
+  projectSchema,
+  sampleProject,
+  styleForTheme,
+  type Node,
+  type Project,
+} from '../src';
 
 const clone = (): Project => JSON.parse(JSON.stringify(sampleProject)) as Project;
 const firstRoot = (p: Project): Node => {
@@ -18,6 +27,24 @@ const firstChild = (p: Project): Node => {
 describe('sample project', () => {
   it('is valid', () => {
     expect(projectSchema.safeParse(sampleProject).success).toBe(true);
+  });
+
+  describe('API visibility conditions', () => {
+    it('evaluates existence, empty, text, and numeric comparisons', () => {
+      expect(evaluateApiCondition({ requestId: 'profile', path: '$.name', operator: 'exists' }, 'Ada')).toBe(true);
+      expect(evaluateApiCondition({ requestId: 'profile', path: '$.name', operator: 'isEmpty' }, '')).toBe(true);
+      expect(evaluateApiCondition({ requestId: 'profile', path: '$.role', operator: 'equals', value: 'admin' }, 'admin')).toBe(true);
+      expect(evaluateApiCondition({ requestId: 'profile', path: '$.role', operator: 'contains', value: 'adm' }, 'admin')).toBe(true);
+      expect(evaluateApiCondition({ requestId: 'profile', path: '$.count', operator: 'greaterThan', value: '2' }, 3)).toBe(true);
+      expect(evaluateApiCondition({ requestId: 'profile', path: '$.role', operator: 'notExists' }, undefined)).toBe(true);
+    });
+
+    it('requires visibility conditions to reference an existing API request', () => {
+      const project = clone();
+      const title = firstChild(project);
+      title.visibilityCondition = { requestId: 'missing', path: '$.active', operator: 'equals', value: 'true' };
+      expect(projectSchema.safeParse(project).success).toBe(false);
+    });
   });
 
   it('uses View, Text and Button', () => {

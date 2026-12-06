@@ -57,14 +57,15 @@ export function printElement(el: JsxElement, depth: number): string {
     oneLineHead.length <= MAX_LINE || el.attrs.length === 0
       ? oneLineHead
       : printMultilineAttrs(el, pad, false);
-  const body = el.children.map((child) =>
-    typeof child === 'string'
-      ? `${pad}  ${printText(child)}`
-      : 'expression' in child
-        ? `${pad}  {${child.expression}}`
-        : printElement(child, depth + 1),
-  );
+  const body = el.children.map((child) => printChild(child, depth + 1));
   return [head, ...body, `${pad}</${el.tag}>`].join('\n');
+}
+
+export function printChild(child: JsxChild, depth: number): string {
+  const pad = '  '.repeat(depth);
+  if (typeof child === 'string') return `${pad}${printText(child)}`;
+  if ('expression' in child) return `${pad}{${child.expression}}`;
+  return printElement(child, depth);
 }
 
 function printMultilineAttrs(el: JsxElement, pad: string, selfClosing: boolean): string {

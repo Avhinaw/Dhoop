@@ -8,6 +8,52 @@ export const apiDataBindingSchema = z.object({
 
 export type ApiDataBinding = z.infer<typeof apiDataBindingSchema>;
 
+export const apiConditionOperatorSchema = z.enum([
+  'equals',
+  'notEquals',
+  'contains',
+  'greaterThan',
+  'lessThan',
+  'isEmpty',
+  'isNotEmpty',
+  'exists',
+  'notExists',
+]);
+
+export const apiVisibilityConditionSchema = z.object({
+  requestId: z.string().min(1),
+  path: z.string(),
+  operator: apiConditionOperatorSchema,
+  value: z.string().optional(),
+}).strict();
+
+export type ApiVisibilityCondition = z.infer<typeof apiVisibilityConditionSchema>;
+
+export function evaluateApiCondition(condition: ApiVisibilityCondition, actual: unknown): boolean {
+  if (condition.operator === 'exists') return actual !== undefined && actual !== null;
+  if (condition.operator === 'notExists') return actual === undefined || actual === null;
+  if (condition.operator === 'isEmpty') {
+    return actual === undefined || actual === null || actual === '' || (Array.isArray(actual) && actual.length === 0);
+  }
+  if (condition.operator === 'isNotEmpty') return !evaluateApiCondition({ ...condition, operator: 'isEmpty' }, actual);
+
+  const expected = condition.value ?? '';
+  if (condition.operator === 'equals') return actual !== undefined && String(actual) === expected;
+  if (condition.operator === 'notEquals') return actual !== undefined && String(actual) !== expected;
+  if (condition.operator === 'contains') {
+    if (typeof actual === 'string') return actual.includes(expected);
+    if (Array.isArray(actual)) return actual.some((item) => String(item) === expected);
+    return false;
+  }
+  if (condition.operator === 'greaterThan' || condition.operator === 'lessThan') {
+    const actualNumber = typeof actual === 'number' ? actual : Number(actual);
+    const expectedNumber = Number(expected);
+    if (!Number.isFinite(actualNumber) || !Number.isFinite(expectedNumber)) return false;
+    return condition.operator === 'greaterThan' ? actualNumber > expectedNumber : actualNumber < expectedNumber;
+  }
+  return false;
+}
+
 export interface Node {
   id: string;
   type: string;
@@ -15,6 +61,7 @@ export interface Node {
   style: NodeStyle;
   children: Node[];
   bindings?: Record<string, ApiDataBinding>;
+  visibilityCondition?: ApiVisibilityCondition;
 }
 
 /**
@@ -30,5 +77,6 @@ export const nodeSchema: z.ZodType<Node> = z.lazy(() =>
     style: styleSchema,
     children: z.array(nodeSchema),
     bindings: z.record(z.string(), apiDataBindingSchema).optional(),
+    visibilityCondition: apiVisibilityConditionSchema.optional(),
   }),
 );

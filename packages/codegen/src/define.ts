@@ -1,13 +1,13 @@
 import type { z } from 'zod';
 import type { AppTheme, ComponentDefinition } from '@dhoop/schema';
-import type { JsxElement } from './jsx';
+import type { JsxChild, JsxElement } from './jsx';
 
 export interface GenerateArgs<TProps> {
   props: TProps;
   /** Zero or one ready-made `style={...}` attribute, to spread into attrs. */
   styleAttrs: string[];
   /** Already-generated child elements. */
-  children: JsxElement[];
+  children: JsxChild[];
   theme: AppTheme;
   nodeId: string;
 }
@@ -16,7 +16,7 @@ export interface CodegenEntry {
   type: string;
   /** Names this component's output needs from 'react-native'. */
   imports: readonly string[];
-  generate: (rawProps: unknown, styleAttrs: string[], children: JsxElement[], theme: AppTheme, nodeId: string) => JsxElement;
+  generate: (rawProps: unknown, styleAttrs: string[], children: JsxChild[], theme: AppTheme, nodeId: string) => JsxElement;
 }
 
 /** Pairs a schema component definition with the JSX it generates. */

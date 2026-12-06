@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { View, type ViewStyle } from 'react-native';
-import { getComponent, styleForTheme, type AppTheme, type Node } from '@dhoop/schema';
+import { evaluateApiCondition, getComponent, styleForTheme, type AppTheme, type Node } from '@dhoop/schema';
 import { ErrorPlaceholder } from './placeholder';
 import { getRenderer } from './registry';
 import { editorDomId, SELECTION_OUTLINE, type EditorOptions } from './selection';
@@ -32,7 +32,7 @@ export function NodeRenderer({
   theme = 'light',
   root = false,
   runtime = EMPTY_RUNTIME,
-}: NodeRendererProps): ReactElement {
+}: NodeRendererProps): ReactElement | null {
   const element = renderNode(node, editor, theme, root, runtime);
   if (!editor) return element;
   return (
@@ -82,7 +82,11 @@ function renderNode(
   theme: AppTheme,
   root: boolean,
   runtime: RendererRuntime,
-): ReactElement {
+): ReactElement | null {
+  if (node.visibilityCondition) {
+    const { requestId, path } = node.visibilityCondition;
+    if (!evaluateApiCondition(node.visibilityCondition, apiValue(runtime.apiData[requestId], path))) return null;
+  }
   if (!getComponent(node.type)) {
     return <ErrorPlaceholder message={`Unknown component type "${node.type}"`} />;
   }
@@ -102,7 +106,7 @@ function renderNode(
         ? boundValue.map(displayValue).join('\n')
         : displayValue(boundValue);
   }
-  const themedStyle = styleForTheme(node.style, theme);
+  const themedStyle = { ...styleForTheme(node.style, theme) };
   if (root && theme === 'dark') themedStyle.backgroundColor ??= '#171717';
   if (node.type === 'Text' && theme === 'dark') themedStyle.color ??= '#fafaf9';
   if (node.type === 'Image' && !node.props.source && theme === 'dark') themedStyle.backgroundColor ??= '#292524';

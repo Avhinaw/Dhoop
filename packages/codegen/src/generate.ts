@@ -1,5 +1,13 @@
-import { parseProject, styleForTheme, type AppTheme, type ApiRequest, type Node, type Project, type Screen } from '@dhoop/schema';
-import { printElement, type JsxElement } from './jsx';
+import {
+  parseProject,
+  styleForTheme,
+  type AppTheme,
+  type ApiRequest,
+  type Node,
+  type Project,
+  type Screen,
+} from '@dhoop/schema';
+import { printChild, printElement, type JsxChild, type JsxElement } from './jsx';
 import { toCamelCase, toPascalCase, UniqueNames } from './names';
 import { getCodegen } from './registry';
 import { printStyleEntry } from './styles';
@@ -34,7 +42,7 @@ function generateScreen(
   const styleLines: string[] = [];
   const imports = new Set<string>();
 
-  const toElement = (node: Node): JsxElement => {
+  const toElement = (node: Node): JsxChild => {
     const entry = getCodegen(node.type);
     if (!entry) throw new Error(`No codegen for component type "${node.type}"`);
     entry.imports.forEach((name) => imports.add(name));
@@ -86,6 +94,11 @@ function generateScreen(
         setAttribute(element, 'onPress', `onPress={() => { ${actions.join(' ')} }}`);
       }
     }
+    if (node.visibilityCondition) {
+      const { requestId, path, operator, value } = node.visibilityCondition;
+      const condition = `evaluateApiCondition(getApiValue(apiData[${JSON.stringify(requestId)}], ${JSON.stringify(path)}), ${JSON.stringify(operator)}, ${JSON.stringify(value ?? '')})`;
+      return { expression: `${condition} ? (${printElement(element, 0)}) : null` };
+    }
     return element;
   };
 
@@ -111,7 +124,7 @@ function generateScreen(
   const signature = screenProps.length
     ? `function ${componentName}({ ${screenProps.join(', ')} }: { ${screenTypes.join('; ')} }) {`
     : `function ${componentName}() {`;
-  const source = [signature, '  return (', printElement(root, 2), '  );', '}'].join('\n');
+  const source = [signature, '  return (', printChild(root, 2), '  );', '}'].join('\n');
 
   let stylesSource: string | null = null;
   if (styleLines.length > 0) {
@@ -164,6 +177,23 @@ const API_VALUE_HELPER = `function getApiValue(data: unknown, path: string): unk
   }, data);
 }`;
 
+const API_CONDITION_HELPER = `function evaluateApiCondition(actual: unknown, operator: string, expected: string): boolean {
+  if (operator === 'exists') return actual !== undefined && actual !== null;
+  if (operator === 'notExists') return actual === undefined || actual === null;
+  if (operator === 'isEmpty') return actual === undefined || actual === null || actual === '' || (Array.isArray(actual) && actual.length === 0);
+  if (operator === 'isNotEmpty') return !(actual === undefined || actual === null || actual === '' || (Array.isArray(actual) && actual.length === 0));
+  if (operator === 'equals') return actual !== undefined && String(actual) === expected;
+  if (operator === 'notEquals') return actual !== undefined && String(actual) !== expected;
+  if (operator === 'contains') return typeof actual === 'string' ? actual.includes(expected) : Array.isArray(actual) && actual.some((item) => String(item) === expected);
+  if (operator === 'greaterThan' || operator === 'lessThan') {
+    const actualNumber = typeof actual === 'number' ? actual : Number(actual);
+    const expectedNumber = Number(expected);
+    if (!Number.isFinite(actualNumber) || !Number.isFinite(expectedNumber)) return false;
+    return operator === 'greaterThan' ? actualNumber > expectedNumber : actualNumber < expectedNumber;
+  }
+  return false;
+}`;
+
 function requestRunnerSource(): string {
   return `const runApiRequest = async (requestId: string): Promise<void> => {
     const request = apiRequests.find((item) => item.id === requestId);
@@ -201,10 +231,13 @@ export function generateExpoApp(input: Project): string {
   const hasRuntime =
     requests.length > 0 ||
     project.screens.some((screen) =>
-      hasNode(screen.root, (node) => node.type === 'TextInput' || Object.keys(node.bindings ?? {}).length > 0),
+      hasNode(
+        screen.root,
+        (node) => node.type === 'TextInput' || Object.keys(node.bindings ?? {}).length > 0 || node.visibilityCondition !== undefined,
+      ),
     );
   const hasScreenLoadRequest = requests.some((request) => request.trigger === 'screenLoad');
-  const theme = project.theme ?? 'light';
+  const theme = 'light' as const;
   const screens = project.screens.map((screen) =>
     generateScreen(
       screen,
@@ -273,11 +306,17 @@ export function generateExpoApp(input: Project): string {
       : []),
     ...(rnImports.length > 0 ? [`import { ${rnImports.join(', ')} } from 'react-native';`] : []),
   ].join('\n');
-  const hasBindings = project.screens.some((screen) => hasNode(screen.root, (node) => Object.keys(node.bindings ?? {}).length > 0));
+  const hasBindings = project.screens.some((screen) =>
+    hasNode(screen.root, (node) => Object.keys(node.bindings ?? {}).length > 0),
+  );
+  const hasConditions = project.screens.some((screen) =>
+    hasNode(screen.root, (node) => node.visibilityCondition !== undefined),
+  );
   const blocks = [
     top,
     ...apiRuntimeSource(requests),
-    ...(hasBindings ? [API_VALUE_HELPER] : []),
+    ...(hasBindings || hasConditions ? [API_VALUE_HELPER] : []),
+    ...(hasConditions ? [API_CONDITION_HELPER] : []),
     ...screens.map((screen) => screen.source),
     appLines.join('\n'),
     ...screens.flatMap((screen) => (screen.stylesSource ? [screen.stylesSource] : [])),

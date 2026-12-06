@@ -58,5 +58,6 @@ export function cloneNode(node: Node, makeId: (type: string) => string): Node {
     style: styleSchema.parse(node.style),
     children: node.children.map((child) => cloneNode(child, makeId)),
     ...(node.bindings ? { bindings: JSON.parse(JSON.stringify(node.bindings)) } : {}),
+    ...(node.visibilityCondition ? { visibilityCondition: JSON.parse(JSON.stringify(node.visibilityCondition)) } : {}),
   };
 }
