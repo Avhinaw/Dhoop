@@ -138,6 +138,20 @@ keystore secrets. The repository includes runner and backend tests, but these do
 The web builder uses `http://localhost:4000/api` by default. To point it elsewhere, set
 `VITE_API_BASE_URL` in `web/.env.local`. The API's `CORS_ORIGIN` must include the web builder's origin.
 
+### Build APK from the web editor
+
+After signing in, open a cloud project and click **Build APK** in the editor top bar. The panel submits an
+editor build request, polls `GET /builds/:id` every five seconds, shows sanitized workflow logs, and downloads
+the authenticated one-time APK from `GET /builds/:id/download`. The access token is sent only in the request
+header; it is never placed in a download URL. The build action is shown only when a cloud project is active,
+because the backend validates project ownership and builds from the saved project data.
+
+The UI binding is not a substitute for deployment configuration. Before using it against a real runner, configure
+`GITHUB_ACTIONS_TOKEN`, `GITHUB_BUILD_REPOSITORY`, `BUILD_GITHUB_WORKFLOW_REF`, and the dedicated repository's
+`DHOOP_API_BASE_URL` variable as described above. The API must be reachable over public HTTPS by the GitHub
+runner. A local `localhost` API cannot complete the source-transfer step, and this checkout has not claimed a
+live Gradle/APK acceptance run.
+
 ```bash
 # sign up, then create and save a project
 TOKEN=$(curl -s localhost:4000/api/auth/signup -H 'content-type: application/json' \

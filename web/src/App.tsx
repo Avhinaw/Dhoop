@@ -18,6 +18,7 @@ import { DragGhost } from './editor/canvas/DragGhost';
 import { useShortcuts } from './editor/shortcuts';
 import { TopBar } from './editor/TopBar';
 import { CloudPanel } from './editor/CloudPanel';
+import { BuildPanel } from './editor/BuildPanel';
 import { useEditorStore } from './editor/store';
 import { useUiStore, type LeftTab, type RightTab } from './editor/uiStore';
 import { TabBar } from './ui/primitives';
@@ -43,6 +44,7 @@ export function App() {
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
   const [cloudOpen, setCloudOpen] = useState(false);
+  const [buildOpen, setBuildOpen] = useState(false);
   const mode = useUiStore((s) => s.mode);
   const theme = useEditorStore((s) => s.project.theme ?? 'light');
   const leftTab = useUiStore((s) => s.leftTab);
@@ -57,7 +59,7 @@ export function App() {
     <div
       className="flex h-full flex-col bg-white text-stone-900"
     >
-      <TopBar onOpenCloud={() => setCloudOpen(true)} />
+      <TopBar onOpenCloud={() => setCloudOpen(true)} onOpenBuild={() => setBuildOpen(true)} />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
 
@@ -182,6 +184,7 @@ export function App() {
 
       <DragGhost />
       {cloudOpen && <CloudPanel onClose={() => setCloudOpen(false)} />}
+      {buildOpen && <BuildPanel onClose={() => setBuildOpen(false)} />}
     </div>
   );
 }

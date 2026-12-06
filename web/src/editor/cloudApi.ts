@@ -49,6 +49,22 @@ export interface ProjectVersion {
 
 export interface FullProject extends ProjectSummary, ProjectData {}
 
+export type BuildStatus = 'queued' | 'dispatching' | 'in_progress' | 'succeeded' | 'failed' | 'cancelled' | 'timed_out';
+
+export interface BuildRecord {
+  id: string;
+  projectId: string;
+  sourceMode: 'upload' | 'editor';
+  status: BuildStatus;
+  stage: string;
+  errorInfo?: string;
+  artifactFilename?: string;
+  versionCode: number;
+  versionName: string;
+  createdAt: string;
+  completedAt?: string;
+}
+
 function readTokens(): Pick<AuthTokens, 'accessToken' | 'refreshToken'> | null {
   const raw = localStorage.getItem(TOKEN_STORAGE_KEY);
   if (!raw) return null;
@@ -186,6 +202,30 @@ export async function apiRequest<T>(
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/** Download an authenticated binary without exposing the access token in a URL. */
+export async function downloadBuild(buildId: string): Promise<Blob> {
+  const path = `/builds/${encodeURIComponent(buildId)}/download`;
+  const tokens = readTokens();
+  if (!tokens) throw new Error('Sign in to download builds.');
+  let response = await fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${tokens.accessToken}` } });
+  if (response.status === 401) {
+    await refreshSession();
+    const refreshed = readTokens();
+    if (!refreshed) throw new Error('Your session expired. Please sign in again.');
+    response = await fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${refreshed.accessToken}` } });
+  }
+  if (!response.ok) {
+    let payload: unknown;
+    try { payload = await response.json(); } catch { payload = undefined; }
+    throw new Error(errorMessage(payload, `APK download failed (${response.status})`));
+  }
+  return response.blob();
+}
+
+export function buildPath(buildId?: string): string {
+  return buildId ? `/builds/${encodeURIComponent(buildId)}` : '/builds';
 }
 
 export function projectPath(projectId: string): string {

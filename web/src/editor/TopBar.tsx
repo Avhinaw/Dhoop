@@ -1,5 +1,5 @@
 
-import { Cloud, Redo2, Sun, Undo2 } from 'lucide-react';
+import { Cloud, Download, Redo2, Sun, Undo2 } from 'lucide-react';
 import { generateExpoApp } from '@dhoop/codegen';
 import type { AppTheme } from '@dhoop/schema';
 import { CopyCodeButton } from '../CopyCodeButton';
@@ -9,7 +9,7 @@ import { useUiStore, type Mode } from './uiStore';
 import { saveActiveCloudProject } from './CloudPanel';
 import { useCloudStore } from './cloudStore';
 
-export function TopBar({ onOpenCloud }: { onOpenCloud?: () => void }) {
+export function TopBar({ onOpenCloud, onOpenBuild }: { onOpenCloud?: () => void; onOpenBuild?: () => void }) {
   const name = useEditorStore((s) => s.project.name);
   const canUndo = useEditorStore((s) => s.past.length > 0);
   const canRedo = useEditorStore((s) => s.future.length > 0);
@@ -100,6 +100,16 @@ export function TopBar({ onOpenCloud }: { onOpenCloud?: () => void }) {
             title={`Save ${activeCloudProject.name} to the cloud`}
           >
             Save cloud
+          </button>
+        )}
+        {activeCloudProject && (
+          <button
+            type="button"
+            onClick={onOpenBuild}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-100"
+            title="Build an Android APK"
+          >
+            <Download className="h-3.5 w-3.5" /> Build APK
           </button>
         )}
         <IconButton label="Undo" onClick={undo} disabled={!canUndo}>
