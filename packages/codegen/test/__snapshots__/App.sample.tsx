@@ -8,7 +8,7 @@ function HomeScreen() {
       <Text style={homeScreenStyles.subtitle}>Built from a JSON tree.</Text>
       <Pressable
         onPress={() => {}}
-        style={[{}, { padding: 10, borderRadius: 6, backgroundColor: "#ea580c" }]}
+        style={[{ padding: 10, borderRadius: 6, backgroundColor: "#ea580c" }, {}]}
       >
         <Text style={{ textAlign: "center", color: "#6d28d9" }}>Get started</Text>
       </Pressable>

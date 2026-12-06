@@ -19,7 +19,10 @@ export const imageCodegen = defineCodegen(ImageComponent, ['Image', 'Text', 'Vie
   if (!props.source) {
     return {
       tag: 'View',
-      attrs: styleAttrs,
+      attrs: mergeStyleAttrs(
+        styleAttrs,
+        `{ alignItems: "center", justifyContent: "center", backgroundColor: ${JSON.stringify(theme === 'dark' ? '#292524' : '#e7e5e4')} }`,
+      ),
       children: [
         {
           tag: 'Text',
@@ -109,7 +112,7 @@ export const pressableCodegen = defineCodegen(
 
 export const switchCodegen = defineCodegen(SwitchComponent, ['Switch', 'Text', 'View'], ({ props, styleAttrs, theme }) => ({
   tag: 'View',
-  attrs: styleAttrs,
+  attrs: mergeStyleAttrs(styleAttrs, '{ flexDirection: "row", alignItems: "center", gap: 12 }'),
   children: [
     { tag: 'Text', attrs: theme === 'dark' ? ['style={{ color: "#fafaf9" }}'] : [], children: [props.label] },
     {
@@ -158,10 +161,10 @@ export const sectionListCodegen = defineCodegen(
 );
 
 const alertColors = {
-  info: '#dbeafe',
-  success: '#dcfce7',
-  warning: '#fef3c7',
-  error: '#fee2e2',
+  info: { backgroundColor: '#eff6ff', borderColor: '#60a5fa' },
+  success: { backgroundColor: '#f0fdf4', borderColor: '#4ade80' },
+  warning: { backgroundColor: '#fffbeb', borderColor: '#fbbf24' },
+  error: { backgroundColor: '#fef2f2', borderColor: '#f87171' },
 };
 
 export const alertCodegen = defineCodegen(
@@ -173,7 +176,7 @@ export const alertCodegen = defineCodegen(
       'accessibilityRole="alert"',
       ...mergeStyleAttrs(
         styleAttrs,
-        `{ backgroundColor: ${JSON.stringify(alertColors[props.severity])}, borderWidth: 1, borderColor: ${JSON.stringify(alertColors[props.severity])}, padding: 12, borderRadius: 8 }`,
+        `{ ...${JSON.stringify(alertColors[props.severity])}, borderWidth: 1, padding: 12, borderRadius: 8, gap: 4 }`,
       ),
     ],
     children: [
@@ -190,16 +193,19 @@ export const alertCodegen = defineCodegen(
 
 export const activityIndicatorCodegen = defineCodegen(
   ActivityIndicatorComponent,
-  ['ActivityIndicator'],
+  ['ActivityIndicator', 'View'],
   ({ props, styleAttrs, theme }) => ({
-    tag: 'ActivityIndicator',
-    attrs: [
-      ...attr('animating', props.animating),
-      ...attr('size', props.size),
-      ...attr('color', props.color ?? (theme === 'dark' ? '#fafaf9' : undefined)),
-      ...styleAttrs,
-    ],
-    children: [],
+    tag: 'View',
+    attrs: mergeStyleAttrs(styleAttrs, '{ alignItems: "center", justifyContent: "center" }'),
+    children: [{
+      tag: 'ActivityIndicator',
+      attrs: [
+        ...attr('animating', props.animating),
+        ...attr('size', props.size),
+        ...attr('color', props.color ?? (theme === 'dark' ? '#fafaf9' : undefined)),
+      ],
+      children: [],
+    }],
   }),
 );
 
@@ -218,7 +224,10 @@ export const modalCodegen = defineCodegen(ModalComponent, ['Modal', 'Text', 'Vie
       children: [
         {
           tag: 'View',
-          attrs: styleAttrs,
+          attrs: mergeStyleAttrs(
+            styleAttrs,
+            '{ borderWidth: 1, borderColor: "#d6d3d1", minHeight: 72, justifyContent: "center" }',
+          ),
           children: [
             {
               tag: 'Text',

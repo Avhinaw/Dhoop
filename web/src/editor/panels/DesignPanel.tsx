@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AlignCenter, AlignLeft, AlignRight, Columns3, Rows3 } from 'lucide-react';
-import { getComponent, locateNode, type Node, type Screen } from '@dhoop/schema';
+import { getComponent, locateNode, styleFields, type Node, type Screen, type StyleField } from '@dhoop/schema';
 import {
   ColorField,
   Field,
@@ -21,6 +21,22 @@ type Control =
   | { kind: 'slider'; target: Target; key: string; label: string; min: number; max: number; step: number; fallback: number }
   | { kind: 'color'; target: Target; key: string; label: string }
   | { kind: 'text'; target: Target; key: string; label: string; multiline?: boolean };
+
+const COMMON_STYLE_KEYS: readonly StyleField['key'][] = [
+  'width',
+  'height',
+  'flex',
+  'flexGrow',
+  'alignSelf',
+  'padding',
+  'margin',
+  'backgroundColor',
+  'borderRadius',
+  'borderWidth',
+  'borderColor',
+  'opacity',
+];
+const COMMON_STYLE_FIELDS = styleFields.filter((field) => COMMON_STYLE_KEYS.includes(field.key));
 
 const icon = (Icon: typeof AlignLeft): ReactNode => <Icon className="h-3.5 w-3.5" aria-hidden />;
 
@@ -68,9 +84,6 @@ const controls: Record<string, readonly Control[]> = {
       ],
     },
     { kind: 'slider', target: 'style', key: 'gap', label: 'Gap', min: 0, max: 48, step: 2, fallback: 0 },
-    { kind: 'slider', target: 'style', key: 'padding', label: 'Padding', min: 0, max: 64, step: 2, fallback: 0 },
-    { kind: 'color', target: 'style', key: 'backgroundColor', label: 'Background' },
-    { kind: 'slider', target: 'style', key: 'borderRadius', label: 'Corner radius', min: 0, max: 48, step: 2, fallback: 0 },
   ],
   Text: [
     { kind: 'text', target: 'prop', key: 'text', label: 'Content', multiline: true },
@@ -169,6 +182,22 @@ function NodeDesign({
       {(node.type === 'Button' || node.type === 'Pressable') && (
         <NavigationField node={node} screens={screens} activeScreenId={activeScreenId} />
       )}
+      <section className="mt-4 border-t border-stone-200 pt-3">
+        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Size & appearance</h3>
+        <p className="mb-3 text-[11px] leading-relaxed text-stone-500">
+          Width and height accept pixels or a percentage of the parent, so layouts can adapt across phone and tablet sizes.
+        </p>
+        {COMMON_STYLE_FIELDS.map((field) => (
+          <FieldInput
+            key={field.key}
+            label={field.label}
+            kind={field.kind}
+            options={field.kind === 'select' ? field.options : undefined}
+            value={node.style[field.key]}
+            onCommit={(value) => updateStyle(node.id, { [field.key]: value })}
+          />
+        ))}
+      </section>
     </div>
   );
 }

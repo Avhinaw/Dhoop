@@ -108,7 +108,16 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
       />
     );
   } else {
-    control = <input id={id} className={inputClass} value={draft} onChange={(e) => onText(e.target.value)} />;
+    control = (
+      <input
+        id={id}
+        type={kind === 'number' ? 'number' : 'text'}
+        step={kind === 'number' ? 'any' : undefined}
+        className={inputClass}
+        value={draft}
+        onChange={(e) => onText(e.target.value)}
+      />
+    );
   }
 
   return (

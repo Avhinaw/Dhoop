@@ -40,6 +40,7 @@ export const styleSchema = z
     alignSelf: z.enum(['auto', 'flex-start', 'center', 'flex-end', 'stretch', 'baseline']),
     gap: space,
     width: size,
+    maxWidth: size,
     height: size,
 
     // Free-form positioning (absolute children are placed relative to their parent)
@@ -83,3 +84,25 @@ export const styleSchema = z
   .strict();
 
 export type NodeStyle = z.infer<typeof styleSchema>;
+
+/** Keeps fluid widths inside their parent; fixed pixel widths remain free to overflow. */
+export function constrainPercentageWidth(
+  style: NodeStyle,
+  parentFlexDirection?: NodeStyle['flexDirection'],
+): NodeStyle {
+  const widthPercent = typeof style.width === 'string' ? Number.parseFloat(style.width) : null;
+  const maxWidthPercent = typeof style.maxWidth === 'string' ? Number.parseFloat(style.maxWidth) : null;
+  const isFluidWidth =
+    widthPercent !== null &&
+    widthPercent <= 100 &&
+    (style.maxWidth === undefined || (maxWidthPercent !== null && maxWidthPercent > 100));
+  const isHorizontalParent = parentFlexDirection === 'row' || parentFlexDirection === 'row-reverse';
+  if (!isFluidWidth && (!isHorizontalParent || widthPercent === null || widthPercent > 100)) return style;
+
+  const constrainedStyle = { ...style };
+  if (isFluidWidth) constrainedStyle.maxWidth = '100%';
+  if (isHorizontalParent && widthPercent !== null && widthPercent <= 100) {
+    constrainedStyle.flexShrink ??= 1;
+  }
+  return constrainedStyle;
+}

@@ -1,4 +1,6 @@
 import {
+  constrainPercentageWidth,
+  getComponent,
   parseProject,
   styleForTheme,
   type AppTheme,
@@ -42,10 +44,11 @@ function generateScreen(
   const styleLines: string[] = [];
   const imports = new Set<string>();
 
-  const toElement = (node: Node): JsxChild => {
+  const toElement = (node: Node, parentFlexDirection?: Node['style']['flexDirection']): JsxChild => {
     const entry = getCodegen(node.type);
     if (!entry) throw new Error(`No codegen for component type "${node.type}"`);
     entry.imports.forEach((name) => imports.add(name));
+    const component = getComponent(node.type);
 
     const sourceStyle = { ...node.style };
     if (theme === 'dark') {
@@ -53,7 +56,7 @@ function generateScreen(
       if (node.type === 'Text') sourceStyle.color ??= '#fafaf9';
       if (node.type === 'Image' && !node.props.source) sourceStyle.backgroundColor ??= '#292524';
     }
-    const themedStyle = styleForTheme(sourceStyle, theme);
+    const themedStyle = constrainPercentageWidth(styleForTheme(sourceStyle, theme), parentFlexDirection);
     let styleAttrs: string[] = [];
     if (Object.keys(themedStyle).length > 0) {
       const key = styleKeys.next(toCamelCase(node.id), 'node');
@@ -65,7 +68,14 @@ function generateScreen(
     const props = sourceBinding && node.type === 'Image'
       ? { ...node.props, source: '__DHOOP_API_BOUND_IMAGE__' }
       : node.props;
-    const element = entry.generate(props, styleAttrs, node.children.map(toElement), theme, node.id);
+    const childFlexDirection = node.style.flexDirection ?? component?.defaultStyle.flexDirection ?? 'column';
+    const element = entry.generate(
+      props,
+      styleAttrs,
+      node.children.map((child) => toElement(child, childFlexDirection)),
+      theme,
+      node.id,
+    );
     for (const [property, binding] of Object.entries(node.bindings ?? {})) {
       const value = `getApiValue(apiData[${JSON.stringify(binding.requestId)}], ${JSON.stringify(binding.path)})`;
       if (node.type === 'Text' && property === 'text') {

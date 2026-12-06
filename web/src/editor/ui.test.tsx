@@ -152,6 +152,24 @@ describe('modes', () => {
     expect(locateNode(state().project, selected ?? '')?.node.props.items).toBe('Alpha\nBeta');
   });
 
+  it('edits responsive dimensions and button appearance in Regular mode', () => {
+    act(() => {
+      expect(state().addComponent('Button')).toEqual({ ok: true });
+    });
+    const selectedId = state().selectedNodeId;
+    expect(selectedId).not.toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Width'), { target: { value: '100%' } });
+    fireEvent.change(screen.getByLabelText('Height'), { target: { value: '48' } });
+    fireEvent.change(screen.getByLabelText('Background'), { target: { value: '#2563eb' } });
+
+    expect(node(selectedId ?? '')?.style).toMatchObject({
+      width: '100%',
+      height: 48,
+      backgroundColor: '#2563eb',
+    });
+  });
+
   it('reveals layers, code, JSON and all properties in Advanced', () => {
     advanced();
     expect(screen.getByRole('tab', { name: 'Layers' })).toBeTruthy();

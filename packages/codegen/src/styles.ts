@@ -17,6 +17,6 @@ export function mergeStyleAttrs(styleAttrs: string[], inlineStyle: string): stri
   const expression = styleAttr?.match(/^style=\{(.+)\}$/)?.[1];
   return [
     ...styleAttrs.filter((value) => value !== styleAttr),
-    `style={[${expression ?? '{}'}, ${inlineStyle}]}`,
+    `style={[${inlineStyle}, ${expression ?? '{}'}]}`,
   ];
 }

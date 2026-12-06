@@ -34,6 +34,7 @@ export const styleFields: readonly StyleField[] = [
   select('alignSelf', 'Align self', 'Layout', s.alignSelf.unwrap().options),
   number('gap', 'Gap', 'Layout'),
   size('width', 'Width', 'Layout'),
+  size('maxWidth', 'Max width', 'Layout'),
   size('height', 'Height', 'Layout'),
 
   select('position', 'Position', 'Position', s.position.unwrap().options),

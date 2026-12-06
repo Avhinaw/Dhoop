@@ -47,6 +47,53 @@ describe('generateExpoApp', () => {
     expect(out).toContain(">it's \"ok\"</Text>");
   });
 
+  it('places generated button defaults before user styles', () => {
+    const out = generateExpoApp(
+      project({
+        id: 'home',
+        name: 'Home',
+        root: node({
+          id: 'root',
+          type: 'View',
+          children: [
+            node({
+              id: 'button',
+              type: 'Button',
+              props: { title: 'Save' },
+              style: { width: 220, backgroundColor: '#2563eb' },
+            }),
+          ],
+        }),
+      }),
+    );
+
+    expect(out).toContain(
+      'style={[{ padding: 10, borderRadius: 6, backgroundColor: "#ea580c" }, homeScreenStyles.button]}',
+    );
+  });
+
+  it('caps percentage widths in generated styles without capping pixel widths', () => {
+    const out = generateExpoApp(
+      project({
+        id: 'home',
+        name: 'Home',
+        root: node({
+          id: 'root',
+          type: 'View',
+          style: { flexDirection: 'row' },
+          children: [
+            node({ id: 'fluid', type: 'View', style: { width: '100%' } }),
+            node({ id: 'fixed', type: 'View', style: { width: 500 } }),
+          ],
+        }),
+      }),
+    );
+
+    expect(out).toContain("maxWidth: '100%'");
+    expect(out).toContain('flexShrink: 1');
+    expect(out).toContain('width: 500');
+  });
+
   it('generates native components and permits nested content in pressables and buttons', () => {
     const component = (id: string, type: string, children: Node[] = []): Node => {
       const def = getComponent(type);

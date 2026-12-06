@@ -1,6 +1,14 @@
 import type { ReactElement } from 'react';
 import { View, type ViewStyle } from 'react-native';
-import { evaluateApiCondition, getComponent, styleForTheme, type AppTheme, type Node } from '@dhoop/schema';
+import {
+  constrainPercentageWidth,
+  evaluateApiCondition,
+  getComponent,
+  styleForTheme,
+  type AppTheme,
+  type Node,
+  type NodeStyle,
+} from '@dhoop/schema';
 import { ErrorPlaceholder } from './placeholder';
 import { getRenderer } from './registry';
 import { editorDomId, SELECTION_OUTLINE, type EditorOptions } from './selection';
@@ -13,6 +21,7 @@ interface NodeRendererProps {
   node: Node;
   theme?: AppTheme;
   root?: boolean;
+  parentFlexDirection?: NodeStyle['flexDirection'];
   /** Pass in the editor to make nodes addressable and outline the selected one. */
   editor?: EditorOptions;
   runtime?: RendererRuntime;
@@ -31,9 +40,10 @@ export function NodeRenderer({
   editor,
   theme = 'light',
   root = false,
+  parentFlexDirection,
   runtime = EMPTY_RUNTIME,
 }: NodeRendererProps): ReactElement | null {
-  const element = renderNode(node, editor, theme, root, runtime);
+  const element = renderNode(node, editor, theme, root, runtime, parentFlexDirection);
   if (!editor) return element;
   return (
     <View id={editorDomId(node.id)} style={WRAPPER}>
@@ -82,20 +92,30 @@ function renderNode(
   theme: AppTheme,
   root: boolean,
   runtime: RendererRuntime,
+  parentFlexDirection?: NodeStyle['flexDirection'],
 ): ReactElement | null {
   if (node.visibilityCondition) {
     const { requestId, path } = node.visibilityCondition;
     if (!evaluateApiCondition(node.visibilityCondition, apiValue(runtime.apiData[requestId], path))) return null;
   }
-  if (!getComponent(node.type)) {
+  const component = getComponent(node.type);
+  if (!component) {
     return <ErrorPlaceholder message={`Unknown component type "${node.type}"`} />;
   }
   const entry = getRenderer(node.type);
   if (!entry) {
     return <ErrorPlaceholder message={`No renderer for "${node.type}"`} />;
   }
+  const childFlexDirection = node.style.flexDirection ?? component.defaultStyle.flexDirection ?? 'column';
   const children = node.children.map((child) => (
-    <NodeRenderer key={child.id} node={child} editor={editor} theme={theme} runtime={runtime} />
+    <NodeRenderer
+      key={child.id}
+      node={child}
+      editor={editor}
+      theme={theme}
+      runtime={runtime}
+      parentFlexDirection={childFlexDirection}
+    />
   ));
   const props = { ...node.props };
   for (const [property, binding] of Object.entries(node.bindings ?? {})) {
@@ -106,7 +126,9 @@ function renderNode(
         ? boundValue.map(displayValue).join('\n')
         : displayValue(boundValue);
   }
-  const themedStyle = { ...styleForTheme(node.style, theme) };
+  const themedStyle = {
+    ...constrainPercentageWidth(styleForTheme(node.style, theme), parentFlexDirection),
+  };
   if (root && theme === 'dark') themedStyle.backgroundColor ??= '#171717';
   if (node.type === 'Text' && theme === 'dark') themedStyle.color ??= '#fafaf9';
   if (node.type === 'Image' && !node.props.source && theme === 'dark') themedStyle.backgroundColor ??= '#292524';

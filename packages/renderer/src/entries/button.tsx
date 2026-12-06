@@ -7,7 +7,7 @@ export const buttonRenderer = defineRenderer(ButtonComponent, ({ props, style, c
   <RNPressable
     disabled={props.disabled}
     onPress={() => runtime.onApiPress(nodeId)}
-    style={[style, { padding: 10, borderRadius: 6, backgroundColor: '#ea580c' }]}
+    style={[{ padding: 10, borderRadius: 6, backgroundColor: '#ea580c' }, style]}
   >
     {Children.count(children) > 0 ? (
       children

@@ -3,6 +3,7 @@ import { styleSchema } from '../src/style';
 import { getComponent, listComponents } from '../src/registry';
 import {
   blocks,
+  constrainPercentageWidth,
   evaluateApiCondition,
   parseProject,
   projectSchema,
@@ -67,6 +68,31 @@ describe('themes and templates', () => {
     });
     expect(styleForTheme({ color: '#ffffff' }, 'dark')).toEqual({ color: '#ffffff' });
     expect(styleForTheme({ backgroundColor: '#ffffff' }, 'light')).toEqual({ backgroundColor: '#ffffff' });
+  });
+
+  it('caps percentage widths at the parent while leaving fixed pixel sizes unrestricted', () => {
+    expect(constrainPercentageWidth({ width: '100%' })).toEqual({ width: '100%', maxWidth: '100%' });
+    expect(constrainPercentageWidth({ width: '100%' }, 'row')).toEqual({
+      width: '100%',
+      maxWidth: '100%',
+      flexShrink: 1,
+    });
+    expect(constrainPercentageWidth({ width: '50%' })).toEqual({ width: '50%', maxWidth: '100%' });
+    expect(constrainPercentageWidth({ width: '100%', maxWidth: '80%' })).toEqual({
+      width: '100%',
+      maxWidth: '80%',
+    });
+    expect(constrainPercentageWidth({ width: '100%', maxWidth: '150%' })).toEqual({
+      width: '100%',
+      maxWidth: '100%',
+    });
+    expect(constrainPercentageWidth({ width: '120%' })).toEqual({ width: '120%' });
+    expect(constrainPercentageWidth({ width: 500 })).toEqual({ width: 500 });
+    expect(constrainPercentageWidth({ width: '100%', flexShrink: 0 }, 'row')).toEqual({
+      width: '100%',
+      maxWidth: '100%',
+      flexShrink: 0,
+    });
   });
 
   it.each(blocks.map((block) => [block.name, block] as const))(
@@ -168,7 +194,14 @@ describe('project validation rejects bad input', () => {
 describe('style schema', () => {
   it('accepts valid styles', () => {
     expect(
-      styleSchema.safeParse({ flex: 1, padding: 8, width: '50%', color: 'rgba(0,0,0,0.5)', fontWeight: '600' })
+      styleSchema.safeParse({
+        flex: 1,
+        padding: 8,
+        width: '50%',
+        maxWidth: '100%',
+        color: 'rgba(0,0,0,0.5)',
+        fontWeight: '600',
+      })
         .success,
     ).toBe(true);
   });

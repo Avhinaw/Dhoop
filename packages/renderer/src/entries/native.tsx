@@ -35,12 +35,12 @@ export const imageRenderer = defineRenderer(ImageComponent, ({ props, style, the
     <RNView
       accessibilityLabel={props.accessibilityLabel || 'Image placeholder'}
       style={[
-        style,
         {
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: theme === 'dark' ? '#292524' : '#e7e5e4',
         },
+        style,
       ]}
     >
       <RNText style={{ color: theme === 'dark' ? '#fafaf9' : '#78716c' }}>Image</RNText>
@@ -67,7 +67,8 @@ export const scrollViewRenderer = defineRenderer(ScrollViewComponent, ({ props, 
     horizontal={props.horizontal}
     showsVerticalScrollIndicator={props.showsIndicators}
     showsHorizontalScrollIndicator={props.showsIndicators}
-    contentContainerStyle={style}
+    style={style}
+    contentContainerStyle={{ flexGrow: 1 }}
   >
     {children}
   </RNScrollView>
@@ -80,7 +81,7 @@ export const pressableRenderer = defineRenderer(PressableComponent, ({ props, st
 ));
 
 export const switchRenderer = defineRenderer(SwitchComponent, ({ props, style, theme }) => (
-  <RNView style={[style, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+  <RNView style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>
     <RNText style={theme === 'dark' ? { color: '#fafaf9' } : undefined}>{props.label}</RNText>
     <RNSwitch value={props.value} disabled={props.disabled} onValueChange={noop} />
   </RNView>
@@ -127,9 +128,9 @@ export const alertRenderer = defineRenderer(AlertComponent, ({ props, style, chi
   <RNView
     accessibilityRole="alert"
     style={[
-      style,
       { borderWidth: 1, borderRadius: 8, padding: 12, gap: 4 },
       alertColors[props.severity],
+      style,
     ]}
   >
     <RNText style={{ fontWeight: 'bold', ...(theme === 'dark' ? { color: '#fafaf9' } : {}) }}>{props.title}</RNText>
@@ -139,7 +140,7 @@ export const alertRenderer = defineRenderer(AlertComponent, ({ props, style, chi
 ));
 
 export const activityIndicatorRenderer = defineRenderer(ActivityIndicatorComponent, ({ props, style, theme }) => (
-  <RNView style={[style, { alignItems: 'center', justifyContent: 'center' }]}>
+  <RNView style={[{ alignItems: 'center', justifyContent: 'center' }, style]}>
     <RNActivityIndicator animating={props.animating} size={props.size} color={props.color ?? (theme === 'dark' ? '#fafaf9' : undefined)} />
   </RNView>
 ));
@@ -148,14 +149,14 @@ export const modalRenderer = defineRenderer(ModalComponent, ({ props, style, chi
   <RNView
     accessibilityLabel={props.visible ? 'Modal preview' : 'Modal hidden'}
     style={[
-      style,
       {
         borderWidth: 1,
         borderColor: '#d6d3d1',
         minHeight: 72,
         justifyContent: 'center',
-        opacity: props.visible ? 1 : 0.45,
       },
+      style,
+      props.visible ? undefined : { opacity: 0.45 },
     ]}
   >
     <RNText style={{ fontWeight: 'bold', ...(theme === 'dark' ? { color: '#fafaf9' } : {}) }}>{props.title}</RNText>

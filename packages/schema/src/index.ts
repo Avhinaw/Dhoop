@@ -1,4 +1,4 @@
-export { styleSchema, type NodeStyle } from './style';
+export { styleSchema, constrainPercentageWidth, type NodeStyle } from './style';
 export {
   nodeSchema,
   apiConditionOperatorSchema,
