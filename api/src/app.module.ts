@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
+import { BuildsModule } from './builds/builds.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { validateEnv } from './config/env.validation';
 import { HealthController } from './health/health.controller';
@@ -32,6 +33,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     AuthModule,
     ProjectsModule,
+    BuildsModule,
   ],
   controllers: [HealthController],
   providers: [

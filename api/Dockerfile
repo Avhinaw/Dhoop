@@ -1,17 +1,26 @@
 FROM node:20-alpine AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY tsconfig*.json nest-cli.json ./
-COPY src ./src
-RUN npm run build
+WORKDIR /workspace
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY api/package.json ./api/package.json
+COPY packages/codegen/package.json ./packages/codegen/package.json
+COPY packages/schema/package.json ./packages/schema/package.json
+RUN pnpm install --frozen-lockfile --filter dhoop-api...
+COPY api ./api
+COPY packages ./packages
+RUN pnpm --filter dhoop-api build
 
 FROM node:20-alpine
 ENV NODE_ENV=production
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
-COPY --from=build /app/dist ./dist
+WORKDIR /workspace
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY api/package.json ./api/package.json
+COPY packages/codegen/package.json ./packages/codegen/package.json
+COPY packages/schema/package.json ./packages/schema/package.json
+RUN pnpm install --prod --frozen-lockfile --filter dhoop-api
+COPY --from=build /workspace/api/dist ./api/dist
+WORKDIR /workspace/api
 USER node
 EXPOSE 4000
-CMD ["node", "dist/main"]
+CMD ["node", "dist/main.js"]

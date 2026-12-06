@@ -6,15 +6,17 @@ NestJS + MongoDB (Mongoose). MongoDB is the only database.
 ## Run it
 
 ```bash
-cp .env.example .env        # then set JWT_ACCESS_SECRET (32+ random characters)
-docker compose up mongo -d  # or point MONGODB_URI at any MongoDB
-npm install
-npm run start:dev
+pnpm install
+copy api\.env.example api\.env   # then set JWT_ACCESS_SECRET (32+ random characters)
+pnpm --filter dhoop-api start:dev
 ```
 
 - API: `http://localhost:4000/api`
 - Interactive docs (Swagger UI): `http://localhost:4000/api/docs`, raw spec at `/api/docs-json`
-- Everything in Docker: `JWT_ACCESS_SECRET=<random> docker compose up --build`
+- MongoDB in Docker: `docker compose -f api/docker-compose.yml up mongo -d`
+- Everything in Docker: `docker compose -f api/docker-compose.yml up --build`
+
+The API is part of the pnpm workspace; run package commands from the repository root.
 
 The server refuses to start if the configuration is invalid (for example a short `JWT_ACCESS_SECRET`).
 All settings are in `.env.example`.
@@ -60,6 +62,11 @@ Everything is under `/api`. Routes marked 🔒 need the bearer token.
 | GET | `/projects/:id/versions/:versionId` 🔒 | One snapshot with its screens |
 | POST | `/projects/:id/versions/:versionId/restore` 🔒 | Restore a snapshot (current data is snapshotted first) |
 | DELETE | `/projects/:id/versions/:versionId` 🔒 | Delete a snapshot |
+| POST | `/builds` 🔒 | Queue an Android APK build from editor data or an uploaded CLI project |
+| GET | `/builds` 🔒 | List recent builds |
+| GET | `/builds/:id` 🔒 | Poll build status and progress |
+| GET | `/builds/:id/logs` 🔒 | Retrieve workflow logs |
+| GET | `/builds/:id/download` 🔒 | Download the APK once |
 | GET | `/health` | Liveness and database check |
 
 ### Saving from the editor
@@ -69,6 +76,64 @@ if someone else saved in between you get **409**, so one tab can't silently over
 Omit it for last-write-wins. Each successful save increases `revision` by 1.
 Theme and API request definitions are included in version snapshots and restores. Older projects without these
 fields use the light theme and an empty API-request list.
+
+## GitHub Actions APK builds
+
+The backend sends workflow-dispatch requests to a separate, public GitHub repository. The repository contains
+only the generic workflow and build scripts under [`../build-runner`](../build-runner); copy the *contents* of
+that directory to the root of the dedicated build repository. Do not copy user projects there or commit them.
+Build source is delivered to the isolated Ubuntu runner through a one-time API endpoint protected by a short-lived
+GitHub OIDC token. The API stores temporary ZIPs and APKs in MongoDB GridFS, not on the API server's disk.
+
+Configure the dedicated build repository:
+
+1. Copy `build-runner/.github` and `build-runner/scripts` to its root, then ensure the workflow file is
+   `.github/workflows/android-apk.yml` on the configured default/ref branch.
+2. Create a fine-grained GitHub token restricted to that repository with **Actions: read and write**. Store it
+   only as the API's `GITHUB_ACTIONS_TOKEN`; never put it in the frontend or workflow inputs.
+3. Add a repository **variable** named `DHOOP_API_BASE_URL` containing the public HTTPS API base URL, including
+   `/api` (for example `https://api.example.com/api`). GitHub-hosted runners cannot reach a developer's localhost.
+4. Configure the API's `GITHUB_BUILD_REPOSITORY` as `owner/repo`, `GITHUB_BUILD_REF`, `GITHUB_BUILD_WORKFLOW`,
+   and `BUILD_GITHUB_WORKFLOW_REF`. The latter must exactly match
+   `owner/repo/.github/workflows/android-apk.yml@refs/heads/main` (adjust owner, repository, branch and filename).
+5. To make release updates install over previous releases, configure all four build-repository secrets:
+   `APK_SIGNING_KEYSTORE_BASE64`, `APK_SIGNING_KEYSTORE_PASSWORD`, `APK_SIGNING_KEY_ALIAS`, and
+   `APK_SIGNING_KEY_PASSWORD`. If none are set, the runner creates a temporary signing key; the APK is signed,
+   but subsequent builds will not have the same signing identity. Partial configuration fails the signing job.
+6. Set the same API environment in deployment, then restart the API. With Docker Compose, copy
+   `api/.env.example` to `api/.env`, fill the values, and run
+   `docker compose -f api/docker-compose.yml up --build`.
+
+The `BUILD_*` settings in `api/.env.example` limit daily builds, queue size, concurrency, timeout, archive sizes,
+source and artifact retention, and history. Defaults allow three builds per UTC day per user, one active build
+per user, two global runner slots, and a queue of twenty. These are configurable safeguards, not unlimited usage.
+The standard hosted runner quota and repository concurrency still apply; GitHub's billing and usage rules can
+change, so check the [Actions usage limits](https://docs.github.com/en/actions/administering-github-actions/usage-limits-billing-and-administration)
+and [Actions billing documentation](https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions).
+
+For `sourceMode: "editor"`, the runner scaffolds a React Native CLI project using `BUILD_REACT_NATIVE_VERSION`
+and replaces its `App.tsx` with the generated editor screen. For `sourceMode: "upload"`, submit a ZIP containing
+one React Native CLI Android project (`package.json`, `android/gradlew`, Gradle settings and app build file).
+The API and runner reject unsafe paths, symlinks, credentials, keystores, dependency folders and oversized archives.
+Dependency install and Gradle scripts are untrusted; they run only on a fresh GitHub-hosted runner and receive no
+APK signing secrets. Signing runs in a separate job.
+
+Example editor build request:
+
+```bash
+curl -X POST http://localhost:4000/api/builds \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"projectId":"665f1c2e8a1b2c3d4e5f6a7b","platform":"android","buildType":"release","appName":"My App","packageName":"com.example.myapp","versionName":"1.0.0","versionCode":1,"sourceMode":"editor"}'
+```
+
+For an upload, send the same fields as `multipart/form-data` and add `sourceArchive=@project.zip`. Poll the returned
+build `id` at `/api/builds/:id`; download the completed APK from `/api/builds/:id/download` with the user's bearer
+token. The download is authenticated, owner-scoped, and one-time. Workflow logs are available at
+`/api/builds/:id/logs`.
+
+**Live acceptance status:** a real dispatch, Gradle build, and APK download have not been run from this checkout:
+they require a deployed HTTPS API, a configured public build repository, a GitHub token, and (for stable signing)
+keystore secrets. The repository includes runner and backend tests, but these do not substitute for that live run.
 
 The web builder uses `http://localhost:4000/api` by default. To point it elsewhere, set
 `VITE_API_BASE_URL` in `web/.env.local`. The API's `CORS_ORIGIN` must include the web builder's origin.
@@ -110,11 +175,12 @@ curl -s -X PUT localhost:4000/api/projects/$ID/data -H "authorization: Bearer $T
 
 | | |
 |---|---|
-| `npm run start:dev` | Run with reload |
-| `npm run build` / `npm run start:prod` | Build and run `dist/main` |
-| `npm run typecheck` | Type-check everything, including tests |
-| `npm test` | Unit tests |
-| `npm run test:e2e` | End-to-end tests, run against a real MongoDB |
+| `pnpm --filter dhoop-api start:dev` | Run with reload |
+| `pnpm --filter dhoop-api build` / `pnpm --filter dhoop-api start:prod` | Build and run the API |
+| `pnpm --filter dhoop-api typecheck` | Type-check API source and tests |
+| `pnpm --filter dhoop-api test` | API unit tests |
+| `pnpm --filter dhoop-api test:e2e` | End-to-end tests, run against a real MongoDB |
+| `python -m unittest discover -s build-runner\\tests -v` | Test runner archive validation and metadata updates |
 
 The e2e tests need a MongoDB on `127.0.0.1:27017` (or set `TEST_MONGODB_URI`). Each test file creates
 its own temporary database and drops it afterwards.
@@ -130,6 +196,7 @@ src/
   tokens/        access-token signing, refresh-token storage and rotation
   users/         profile and account deletion
   projects/      projects, project data, versions, data validator
+  builds/        GitHub Actions orchestration, OIDC transfer, GridFS files
   health/
 test/            e2e tests (supertest)
 ```

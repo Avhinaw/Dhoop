@@ -1,5 +1,16 @@
 import { plainToInstance, Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsString, Max, Min, MinLength, validateSync } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  MinLength,
+  validateSync,
+} from 'class-validator';
 
 // Read the raw value: implicit conversion would already have turned the string "false" into true.
 const toBool = ({ obj, key }: { obj: Record<string, unknown>; key: string }): boolean => {
@@ -50,6 +61,57 @@ export class EnvVars {
 
   @Transform(toBool) @IsBoolean()
   SWAGGER_ENABLED: boolean = true;
+
+  @IsOptional() @IsString()
+  GITHUB_ACTIONS_TOKEN?: string;
+
+  @IsOptional() @IsString()
+  GITHUB_BUILD_REPOSITORY?: string;
+
+  @IsOptional() @IsString()
+  GITHUB_BUILD_WORKFLOW: string = 'android-apk.yml';
+
+  @IsOptional() @IsString()
+  GITHUB_BUILD_REF: string = 'main';
+
+  @IsOptional() @IsString()
+  BUILD_GITHUB_WORKFLOW_REF?: string;
+
+  @IsInt() @Min(1) @Max(100)
+  BUILD_DAILY_LIMIT: number = 3;
+
+  @IsInt() @Min(1) @Max(20)
+  BUILD_MAX_GLOBAL_CONCURRENCY: number = 2;
+
+  @IsInt() @Min(1) @Max(100)
+  BUILD_MAX_QUEUE: number = 20;
+
+  @IsInt() @Min(5) @Max(360)
+  BUILD_TIMEOUT_MINUTES: number = 60;
+
+  @IsInt() @Min(1_048_576) @Max(52_428_800)
+  BUILD_SOURCE_MAX_BYTES: number = 52_428_800;
+
+  @IsInt() @Min(1_048_576) @Max(2_147_483_648)
+  BUILD_SOURCE_MAX_UNCOMPRESSED_BYTES: number = 536_870_912;
+
+  @IsInt() @Min(1_048_576) @Max(1_073_741_824)
+  BUILD_APK_MAX_BYTES: number = 262_144_000;
+
+  @IsInt() @Min(1) @Max(72)
+  BUILD_SOURCE_TTL_HOURS: number = 6;
+
+  @IsInt() @Min(1) @Max(168)
+  BUILD_ARTIFACT_TTL_HOURS: number = 24;
+
+  @IsInt() @Min(1) @Max(500)
+  BUILD_HISTORY_LIMIT: number = 50;
+
+  @IsInt() @Min(1) @Max(365)
+  BUILD_HISTORY_RETENTION_DAYS: number = 30;
+
+  @IsString() @MinLength(3)
+  BUILD_REACT_NATIVE_VERSION: string = '0.76.9';
 }
 
 /** Used by ConfigModule: fails fast at startup with a readable list of problems. */

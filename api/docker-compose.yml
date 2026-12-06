@@ -15,7 +15,9 @@ services:
       retries: 5
 
   api:
-    build: .
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
     restart: unless-stopped
     depends_on:
       mongo:
@@ -29,6 +31,11 @@ services:
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET to a random string of 32+ characters}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      GITHUB_ACTIONS_TOKEN: ${GITHUB_ACTIONS_TOKEN:-}
+      GITHUB_BUILD_REPOSITORY: ${GITHUB_BUILD_REPOSITORY:-}
+      GITHUB_BUILD_WORKFLOW: ${GITHUB_BUILD_WORKFLOW:-android-apk.yml}
+      GITHUB_BUILD_REF: ${GITHUB_BUILD_REF:-main}
+      BUILD_GITHUB_WORKFLOW_REF: ${BUILD_GITHUB_WORKFLOW_REF:-}
 
 volumes:
   mongo-data:
