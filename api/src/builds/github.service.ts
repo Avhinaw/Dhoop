@@ -92,7 +92,7 @@ export class GitHubService {
           timeout_minutes: String(input.timeoutMinutes),
         },
       },
-      acceptedStatus: 204,
+      acceptedStatus: [200, 204],
     });
   }
 
@@ -179,7 +179,7 @@ export class GitHubService {
 
   private async request<T = unknown>(
     pathname: string,
-    options: { method?: string; body?: unknown; acceptedStatus?: number } = {},
+    options: { method?: string; body?: unknown; acceptedStatus?: number | readonly number[] } = {},
   ): Promise<T> {
     this.assertConfigured();
     const token = this.config.getOrThrow<string>('GITHUB_ACTIONS_TOKEN');
@@ -202,7 +202,12 @@ export class GitHubService {
       this.logger.error('GitHub API request failed', error instanceof Error ? error.message : String(error));
       throw new ServiceUnavailableException('GitHub Actions could not be reached');
     }
-    if (response.status !== (options.acceptedStatus ?? 200)) {
+    const acceptedStatuses = options.acceptedStatus === undefined
+      ? [200]
+      : Array.isArray(options.acceptedStatus)
+        ? options.acceptedStatus
+        : [options.acceptedStatus];
+    if (!acceptedStatuses.includes(response.status)) {
       const message = (await response.text()).slice(0, 500);
       this.logger.error(`GitHub API returned ${response.status}: ${message}`);
       throw new ServiceUnavailableException(`GitHub Actions request failed (${response.status})`);
