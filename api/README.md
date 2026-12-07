@@ -136,7 +136,7 @@ they require a deployed HTTPS API, a configured public build repository, a GitHu
 keystore secrets. The repository includes runner and backend tests, but these do not substitute for that live run.
 
 The web builder uses `http://localhost:4000/api` by default. To point it elsewhere, set
-`VITE_API_BASE_URL` in `web/.env.local`. The API's `CORS_ORIGIN` must include the web builder's origin.
+`VITE_API_BASE_URL` in `web/.env.local`. CORS is currently open to all origins while the web builder is being deployed.
 
 ### Build APK from the web editor
 
@@ -173,7 +173,7 @@ curl -s -X PUT localhost:4000/api/projects/$ID/data -H "authorization: Bearer $T
   give the same response.
 - **Rate limits:** 120 requests/minute per IP overall, and 10/minute on signup, login, refresh and
   change-password. Set `TRUST_PROXY=true` behind a reverse proxy so the real client IP is used.
-- **Other defaults:** helmet headers, CORS limited to `CORS_ORIGIN`, unknown JSON fields rejected,
+- **Other defaults:** helmet headers, open CORS (temporary), unknown JSON fields rejected,
   5 MB request bodies.
 - **Limits:** 200 projects per user and 50 snapshots per project (oldest are dropped; both adjustable
   in `.env`), plus 50 screens, 5,000 nodes and 100 API requests per project.

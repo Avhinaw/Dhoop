@@ -13,13 +13,8 @@ export function configureApp(app: NestExpressApplication): void {
 
   // The API only serves JSON, so a CSP only matters for the Swagger UI page, which needs inline scripts.
   app.use(helmet({ contentSecurityPolicy: swaggerEnabled ? false : undefined }));
-  app.enableCors({
-    origin: config
-      .getOrThrow<string>('CORS_ORIGIN')
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean),
-  });
+  // Temporary: accept requests from every origin while the web client is being deployed.
+  app.enableCors();
   // Whole project trees are sent as JSON, so allow more than Express's 100 kB default.
   app.useBodyParser('json', { limit: '5mb' });
   app.setGlobalPrefix('api');
