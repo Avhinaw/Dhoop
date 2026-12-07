@@ -78,7 +78,7 @@ export class EnvVars {
   BUILD_GITHUB_WORKFLOW_REF?: string;
 
   @IsInt() @Min(1) @Max(100)
-  BUILD_DAILY_LIMIT: number = 3;
+  BUILD_DAILY_LIMIT: number = 30;
 
   @IsInt() @Min(1) @Max(20)
   BUILD_MAX_GLOBAL_CONCURRENCY: number = 2;
