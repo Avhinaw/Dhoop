@@ -169,7 +169,7 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     let mounted = true;
-    void apiRequest<{ status: string; database: string }>('/health', { auth: false })
+    void apiRequest<{ status: string; database: string }>('api/health', { auth: false })
       .then((result) => {
         if (mounted) setHealth(`API ${result.status}; database ${result.database}`);
       })
