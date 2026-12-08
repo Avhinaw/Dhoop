@@ -29,6 +29,17 @@ export const apiVisibilityConditionSchema = z.object({
 
 export type ApiVisibilityCondition = z.infer<typeof apiVisibilityConditionSchema>;
 
+export const animationSchema = z.object({
+  preset: z.enum(['none', 'fade', 'slide', 'scale', 'rotate', 'spring']).default('none'),
+  trigger: z.enum(['onLoad', 'onPress', 'onFocus', 'onVisible']).default('onLoad'),
+  duration: z.number().int().min(0).max(10_000).default(300),
+  delay: z.number().int().min(0).max(10_000).default(0),
+  repeat: z.number().int().min(0).max(100).default(0),
+  easing: z.enum(['linear', 'easeIn', 'easeOut', 'easeInOut']).default('easeOut'),
+}).strict();
+
+export type NodeAnimation = z.infer<typeof animationSchema>;
+
 export function evaluateApiCondition(condition: ApiVisibilityCondition, actual: unknown): boolean {
   if (condition.operator === 'exists') return actual !== undefined && actual !== null;
   if (condition.operator === 'notExists') return actual === undefined || actual === null;
@@ -62,6 +73,7 @@ export interface Node {
   children: Node[];
   bindings?: Record<string, ApiDataBinding>;
   visibilityCondition?: ApiVisibilityCondition;
+  animation?: NodeAnimation;
 }
 
 /**
@@ -78,5 +90,6 @@ export const nodeSchema: z.ZodType<Node> = z.lazy(() =>
     children: z.array(nodeSchema),
     bindings: z.record(z.string(), apiDataBindingSchema).optional(),
     visibilityCondition: apiVisibilityConditionSchema.optional(),
+    animation: animationSchema.optional(),
   }),
 );

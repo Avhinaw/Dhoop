@@ -9,6 +9,7 @@ import {
   type ApiRequest,
   type ApiVisibilityCondition,
   type Node,
+  type NodeAnimation,
   type Project,
 } from '@dhoop/schema';
 
@@ -78,6 +79,15 @@ export function updateStyle(project: Project, nodeId: string, patch: Record<stri
       if (value === undefined) delete style[key];
       else style[key] = value;
     }
+  });
+}
+
+export function updateAnimation(project: Project, nodeId: string, animation: NodeAnimation | null): EditResult {
+  return edit(project, (draft) => {
+    const node = locateNode(draft, nodeId)?.node;
+    if (!node) return `Node "${nodeId}" not found`;
+    if (animation === null) delete node.animation;
+    else node.animation = animation;
   });
 }
 

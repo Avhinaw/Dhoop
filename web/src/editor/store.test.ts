@@ -145,6 +145,27 @@ describe('updateStyle', () => {
   });
 });
 
+describe('updateAnimation', () => {
+  it('sets, undoes, and redoes a node animation declaration', () => {
+    const animation = {
+      preset: 'fade' as const,
+      trigger: 'onLoad' as const,
+      duration: 500,
+      delay: 0,
+      repeat: 1,
+      easing: 'easeInOut' as const,
+    };
+    expect(state().updateAnimation('title', animation)).toEqual({ ok: true });
+    expect(locateNode(state().project, 'title')?.node.animation).toEqual(animation);
+    state().undo();
+    expect(locateNode(state().project, 'title')?.node.animation).toBeUndefined();
+    state().redo();
+    expect(locateNode(state().project, 'title')?.node.animation).toEqual(animation);
+    expect(state().updateAnimation('title', null)).toEqual({ ok: true });
+    expect(locateNode(state().project, 'title')?.node.animation).toBeUndefined();
+  });
+});
+
 describe('deleteNode', () => {
   it('deletes a node', () => {
     expect(state().deleteNode('subtitle')).toEqual({ ok: true });

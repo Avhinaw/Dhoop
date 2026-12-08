@@ -5,6 +5,7 @@ import {
   blocks,
   constrainPercentageWidth,
   evaluateApiCondition,
+  animationSchema,
   parseProject,
   projectSchema,
   sampleProject,
@@ -86,6 +87,19 @@ describe('sample project', () => {
     };
     expect(projectSchema.safeParse(project).success).toBe(true);
     expect(projectSchema.safeParse({ ...project, variables: [{ ...project.variables[0], id: 'not valid' }] }).success).toBe(false);
+  });
+
+  it('validates animation declarations and applies safe defaults', () => {
+    expect(animationSchema.parse({ preset: 'fade' })).toEqual({
+      preset: 'fade',
+      trigger: 'onLoad',
+      duration: 300,
+      delay: 0,
+      repeat: 0,
+      easing: 'easeOut',
+    });
+    expect(animationSchema.safeParse({ preset: 'wobble' }).success).toBe(false);
+    expect(animationSchema.safeParse({ preset: 'fade', duration: -1 }).success).toBe(false);
   });
 });
 

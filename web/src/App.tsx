@@ -13,7 +13,7 @@ import { LayersPanel } from './editor/panels/LayersPanel';
 import { ScreensPanel } from './editor/panels/ScreensPanel';
 import { DataPanel } from './editor/panels/DataPanel';
 import { FoundationPanel } from './editor/panels/FoundationPanel';
-import { PropertyPanel } from './editor/PropertyPanel';
+import { ContextualInspector } from './editor/ContextualInspector';
 import { Canvas } from './editor/canvas/Canvas';
 import { DragGhost } from './editor/canvas/DragGhost';
 import { useShortcuts } from './editor/shortcuts';
@@ -172,7 +172,7 @@ export function App() {
                 ) : rightTab === 'data' ? (
                   <DataPanel />
                 ) : rightTab === 'properties' ? (
-                  <PropertyPanel />
+                  <ContextualInspector />
                 ) : rightTab === 'foundation' ? (
                   <FoundationPanel />
                 ) : rightTab === 'code' ? (

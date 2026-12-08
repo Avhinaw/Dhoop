@@ -10,6 +10,7 @@ import {
   type ApiDataBinding,
   type ApiRequest,
   type ApiVisibilityCondition,
+  type NodeAnimation,
   type Project,
 } from '@dhoop/schema';
 import * as ops from './operations';
@@ -56,6 +57,7 @@ interface EditorState {
   moveNodeBy: (nodeId: string, delta: -1 | 1) => ActionResult;
   updateProps: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
   updateStyle: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
+  updateAnimation: (nodeId: string, animation: NodeAnimation | null) => ActionResult;
   updateProjectFoundation: (patch: Partial<Pick<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode'>>) => ActionResult;
   deleteNode: (nodeId: string) => ActionResult;
   moveNode: (nodeId: string, newParentId: string, index?: number) => ActionResult;
@@ -243,6 +245,8 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     updateProjectFoundation: (patch) =>
       commit({ ok: true, project: { ...get().project, ...patch } }),
+
+    updateAnimation: (nodeId, animation) => commit(ops.updateAnimation(get().project, nodeId, animation)),
 
     deleteNode: (nodeId) =>
       commit(ops.deleteNode(get().project, nodeId), {

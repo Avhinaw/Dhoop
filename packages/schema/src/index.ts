@@ -5,6 +5,8 @@ export {
   apiVisibilityConditionSchema,
   evaluateApiCondition,
   type Node,
+  animationSchema,
+  type NodeAnimation,
   type ApiVisibilityCondition,
 } from './node';
 export {
