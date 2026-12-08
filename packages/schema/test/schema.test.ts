@@ -57,6 +57,36 @@ describe('sample project', () => {
     walk(firstRoot(sampleProject));
     expect([...types].sort()).toEqual(['Button', 'Text', 'View']);
   });
+
+  it('normalizes a legacy project into the foundation IR shape', () => {
+    const legacy = JSON.parse(JSON.stringify(sampleProject)) as Record<string, unknown>;
+    delete legacy.metadata;
+    delete legacy.designTokens;
+    delete legacy.variables;
+    delete legacy.navigation;
+    delete legacy.assets;
+    delete legacy.customCode;
+    const parsed = parseProject(legacy);
+    expect(parsed.metadata.packageName).toBe('com.dhoop.app');
+    expect(parsed.designTokens.colors).toEqual({});
+    expect(parsed.variables).toEqual([]);
+    expect(parsed.navigation.mode).toBe('stack');
+    expect(parsed.assets).toEqual([]);
+    expect(parsed.customCode.dependencies).toEqual({});
+  });
+
+  it('validates project variables and navigation routes', () => {
+    const project = clone();
+    project.variables = [{ id: 'session', name: 'Session', scope: 'user', valueType: 'object', initialValue: {} }];
+    project.navigation = {
+      mode: 'stack',
+      initialScreenId: 'screen-home',
+      routes: [{ screenId: 'screen-home', protected: true }],
+      deepLinks: {},
+    };
+    expect(projectSchema.safeParse(project).success).toBe(true);
+    expect(projectSchema.safeParse({ ...project, variables: [{ ...project.variables[0], id: 'not valid' }] }).success).toBe(false);
+  });
 });
 
 describe('themes and templates', () => {

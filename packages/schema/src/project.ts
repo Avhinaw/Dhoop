@@ -1,6 +1,15 @@
 import { z } from 'zod';
 import { nodeSchema, type ApiDataBinding, type Node } from './node';
 import { getComponent } from './registry';
+import {
+  assetSchema,
+  customCodeSchema,
+  designTokensSchema,
+  navigationSchema,
+  projectMetadataSchema,
+  projectVariableSchema,
+} from './ir';
+import { defaultProjectIr } from './ir';
 
 // Bump when the tree format changes and add a migration for older versions.
 export const CURRENT_SCHEMA_VERSION = 1 as const;
@@ -30,6 +39,12 @@ const baseProjectSchema = z.object({
   schemaVersion: z.literal(CURRENT_SCHEMA_VERSION),
   name: z.string().min(1).max(100),
   theme: appThemeSchema.optional(),
+  metadata: projectMetadataSchema.optional(),
+  designTokens: designTokensSchema.optional(),
+  variables: z.array(projectVariableSchema).optional(),
+  navigation: navigationSchema.optional(),
+  assets: z.array(assetSchema).optional(),
+  customCode: customCodeSchema.optional(),
   screens: z.array(screenSchema),
   apiRequests: z.array(apiRequestSchema).optional(),
 });
@@ -86,6 +101,31 @@ export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
   };
 
   project.screens.forEach((screen, i) => visit(screen.root, ['screens', i, 'root'], screen.id));
+
+  const variableIds = new Set<string>();
+  (project.variables ?? []).forEach((variable, i) => {
+    if (variableIds.has(variable.id)) {
+      ctx.addIssue({ code: 'custom', path: ['variables', i, 'id'], message: `Duplicate variable id "${variable.id}"` });
+    }
+    variableIds.add(variable.id);
+  });
+
+  if (project.navigation?.initialScreenId && !screenIds.has(project.navigation.initialScreenId)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['navigation', 'initialScreenId'],
+      message: `Navigation initial screen "${project.navigation.initialScreenId}" does not exist`,
+    });
+  }
+  (project.navigation?.routes ?? []).forEach((route, i) => {
+    if (!screenIds.has(route.screenId)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['navigation', 'routes', i, 'screenId'],
+        message: `Navigation route screen "${route.screenId}" does not exist`,
+      });
+    }
+  });
 
   project.apiRequests?.forEach((request, i) => {
     if (requestIds.has(request.id)) {
@@ -157,8 +197,26 @@ export type Screen = z.infer<typeof screenSchema>;
 export type AppTheme = z.infer<typeof appThemeSchema>;
 export type ApiRequest = z.infer<typeof apiRequestSchema>;
 export type Project = z.infer<typeof baseProjectSchema>;
+export type NormalizedProject = Omit<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode'> & {
+  metadata: NonNullable<Project['metadata']>;
+  designTokens: NonNullable<Project['designTokens']>;
+  variables: NonNullable<Project['variables']>;
+  navigation: NonNullable<Project['navigation']>;
+  assets: NonNullable<Project['assets']>;
+  customCode: NonNullable<Project['customCode']>;
+};
 
 /** Parse untrusted input into a Project. Throws a ZodError on failure. */
-export function parseProject(input: unknown): Project {
-  return projectSchema.parse(input);
+export function parseProject(input: unknown): NormalizedProject {
+  const project = projectSchema.parse(input);
+  return {
+    ...defaultProjectIr,
+    ...project,
+    metadata: { ...defaultProjectIr.metadata, ...project.metadata },
+    designTokens: { ...defaultProjectIr.designTokens, ...project.designTokens },
+    navigation: { ...defaultProjectIr.navigation, ...project.navigation },
+    customCode: { ...defaultProjectIr.customCode, ...project.customCode },
+    variables: project.variables ?? [],
+    assets: project.assets ?? [],
+  };
 }

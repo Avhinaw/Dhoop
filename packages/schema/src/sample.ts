@@ -1,9 +1,11 @@
 import type { Project } from './project';
+import { defaultProjectIr } from './ir';
 
 /** Hardcoded sample using View, Text and Button. */
 export const sampleProject: Project = {
   schemaVersion: 1,
   name: 'Sample App',
+  ...defaultProjectIr,
   screens: [
     {
       id: 'screen-home',

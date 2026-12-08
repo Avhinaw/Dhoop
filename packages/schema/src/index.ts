@@ -17,12 +17,30 @@ export {
   apiRequestSchema,
   parseProject,
   type Project,
+  type NormalizedProject,
   type AppTheme,
   type Screen,
   type ApiRequest,
 } from './project';
 export { apiDataBindingSchema, type ApiDataBinding } from './node';
 export { styleForTheme } from './theme';
+export {
+  assetSchema,
+  customCodeSchema,
+  defaultProjectIr,
+  designTokensSchema,
+  navigationRouteSchema,
+  navigationSchema,
+  projectMetadataSchema,
+  projectVariableSchema,
+  type CustomCode,
+  type DesignTokens,
+  type NavigationConfig,
+  type NavigationRoute,
+  type ProjectAsset,
+  type ProjectMetadata,
+  type ProjectVariable,
+} from './ir';
 export { defineComponent, type ComponentDefinition, type PropertyField } from './components/define';
 export { getComponent, listComponents } from './registry';
 export { View as ViewComponent } from './components/view';
