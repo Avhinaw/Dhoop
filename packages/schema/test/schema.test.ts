@@ -267,6 +267,10 @@ describe('registry', () => {
     expect(getComponent('Nope')).toBeUndefined();
   });
 
+  it('provides searchable category and platform metadata for every palette component', () => {
+    expect(listComponents().every((component) => component.category && component.description && component.platformSupport?.includes('android'))).toBe(true);
+  });
+
   it.each(listComponents().map((c) => [c.type, c] as const))(
     '%s defaults are valid against its own schemas',
     (_type, def) => {

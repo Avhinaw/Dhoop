@@ -1,4 +1,4 @@
-import type { ComponentDefinition } from './components/define';
+import type { ComponentCategory, ComponentDefinition } from './components/define';
 import { Button } from './components/button';
 import { Text } from './components/text';
 import { View } from './components/view';
@@ -32,6 +32,30 @@ const components: ComponentDefinition[] = [
   Modal,
 ];
 
+const categoryByType: Record<string, ComponentCategory> = {
+  View: 'Basic', Text: 'Basic', Button: 'Basic',
+  TextInput: 'Form', Switch: 'Form',
+  ScrollView: 'Layout', FlatList: 'Layout', SectionList: 'Layout',
+  Image: 'Media',
+  Pressable: 'Advanced', Alert: 'Advanced', ActivityIndicator: 'Advanced', Modal: 'Advanced',
+};
+
+const descriptionByType: Record<string, string> = {
+  View: 'A flexible container for arranging other components.',
+  Text: 'Headings, labels, and paragraphs.',
+  Button: 'A native pressable action control.',
+  TextInput: 'A text field for user input.',
+  Image: 'An image loaded from a URI.',
+  ScrollView: 'A scrollable container for nested content.',
+  Pressable: 'A touchable container for custom interactions.',
+  Switch: 'A boolean toggle control.',
+  FlatList: 'A performant list of data items.',
+  SectionList: 'A list grouped into sections.',
+  Alert: 'An inline alert or message card.',
+  ActivityIndicator: 'A loading progress indicator.',
+  Modal: 'A modal surface containing nested content.',
+};
+
 const byType = new Map<string, ComponentDefinition>();
 for (const def of components) {
   if (byType.has(def.type)) throw new Error(`Duplicate component type: ${def.type}`);
@@ -43,5 +67,10 @@ export function getComponent(type: string): ComponentDefinition | undefined {
 }
 
 export function listComponents(): readonly ComponentDefinition[] {
-  return components;
+  return components.map((component) => ({
+    ...component,
+    category: component.category ?? categoryByType[component.type] ?? 'Basic',
+    description: component.description ?? descriptionByType[component.type] ?? component.label,
+    platformSupport: component.platformSupport ?? ['android', 'ios', 'web'],
+  }));
 }

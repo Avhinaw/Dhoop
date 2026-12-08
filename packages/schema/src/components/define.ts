@@ -10,9 +10,14 @@ export type PropertyField =
   | { kind: 'color'; key: string; label: string }
   | { kind: 'select'; key: string; label: string; options: readonly string[] };
 
+export type ComponentCategory = 'Basic' | 'Layout' | 'Form' | 'Navigation' | 'Media' | 'Advanced';
+
 export interface ComponentDefinition<TProps extends z.ZodType = z.ZodType> {
   type: string;
   label: string;
+  category?: ComponentCategory;
+  description?: string;
+  platformSupport?: readonly ('android' | 'ios' | 'web')[];
   propsSchema: TProps;
   defaultProps: z.infer<TProps>;
   defaultStyle: NodeStyle;

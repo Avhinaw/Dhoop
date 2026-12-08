@@ -41,7 +41,7 @@ export {
   type ProjectMetadata,
   type ProjectVariable,
 } from './ir';
-export { defineComponent, type ComponentDefinition, type PropertyField } from './components/define';
+export { defineComponent, type ComponentCategory, type ComponentDefinition, type PropertyField } from './components/define';
 export { getComponent, listComponents } from './registry';
 export { View as ViewComponent } from './components/view';
 export { Text as TextComponent } from './components/text';
