@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { styleSchema, type NodeStyle } from './style';
+import { conditionalBehaviorSchema, logicActionSchema, type ConditionalBehavior, type LogicAction } from './logic';
 
 export const apiDataBindingSchema = z.object({
   requestId: z.string().min(1),
@@ -74,6 +75,8 @@ export interface Node {
   bindings?: Record<string, ApiDataBinding>;
   visibilityCondition?: ApiVisibilityCondition;
   animation?: NodeAnimation;
+  actions?: LogicAction[];
+  conditionalBehaviors?: ConditionalBehavior[];
 }
 
 /**
@@ -91,5 +94,7 @@ export const nodeSchema: z.ZodType<Node> = z.lazy(() =>
     bindings: z.record(z.string(), apiDataBindingSchema).optional(),
     visibilityCondition: apiVisibilityConditionSchema.optional(),
     animation: animationSchema.optional(),
+    actions: z.array(logicActionSchema).optional(),
+    conditionalBehaviors: z.array(conditionalBehaviorSchema).optional(),
   }),
 );

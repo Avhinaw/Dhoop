@@ -75,7 +75,10 @@ export const scrollViewRenderer = defineRenderer(ScrollViewComponent, ({ props, 
 ));
 
 export const pressableRenderer = defineRenderer(PressableComponent, ({ props, style, children, theme, nodeId, runtime }) => (
-  <RNPressable disabled={props.disabled} onPress={() => runtime.onApiPress(nodeId)} style={style}>
+  <RNPressable disabled={props.disabled} onPress={() => {
+    if (runtime.onNodePress) runtime.onNodePress(nodeId);
+    else runtime.onApiPress(nodeId);
+  }} style={style}>
     {Children.count(children) > 0 ? children : <RNText style={theme === 'dark' ? { color: '#fafaf9' } : undefined}>{props.title}</RNText>}
   </RNPressable>
 ));

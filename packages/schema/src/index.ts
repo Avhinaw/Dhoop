@@ -25,6 +25,17 @@ export {
   type ApiRequest,
 } from './project';
 export { apiDataBindingSchema, type ApiDataBinding } from './node';
+export {
+  actionConditionMatches,
+  conditionalBehaviorSchema,
+  logicActionSchema,
+  logicActionTypeSchema,
+  logicTriggerSchema,
+  type ConditionalBehavior,
+  type LogicAction,
+  type LogicActionType,
+  type LogicTrigger,
+} from './logic';
 export { styleForTheme } from './theme';
 export {
   assetSchema,

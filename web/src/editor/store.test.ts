@@ -166,6 +166,23 @@ describe('updateAnimation', () => {
   });
 });
 
+describe('updateLogic', () => {
+  it('persists direct actions and conditional behaviors and undoes them', () => {
+    const action = { id: 'message', type: 'showMessage' as const, trigger: 'onPress' as const, message: 'Done' };
+    const behavior = {
+      id: 'premium',
+      condition: { requestId: 'profile', path: '$.premium', operator: 'exists' as const },
+      actions: [action],
+    };
+    state().addApiRequest({ id: 'profile', name: 'Profile', method: 'GET', url: 'https://api.example.test/profile', headers: {}, screenId: 'screen-home', trigger: 'manual' });
+    expect(state().updateLogic('cta', [action], [behavior])).toEqual({ ok: true });
+    expect(locateNode(state().project, 'cta')?.node.actions).toEqual([action]);
+    expect(locateNode(state().project, 'cta')?.node.conditionalBehaviors).toEqual([behavior]);
+    state().undo();
+    expect(locateNode(state().project, 'cta')?.node.actions).toBeUndefined();
+  });
+});
+
 describe('deleteNode', () => {
   it('deletes a node', () => {
     expect(state().deleteNode('subtitle')).toEqual({ ok: true });

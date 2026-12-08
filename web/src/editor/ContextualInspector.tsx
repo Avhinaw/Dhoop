@@ -4,12 +4,14 @@ import { TabBar, Field, TextField, useCommitError } from '../ui/primitives';
 import { FieldInput } from './FieldInput';
 import { DesignPanel } from './panels/DesignPanel';
 import { PropertyPanel } from './PropertyPanel';
+import { LogicPanel } from './panels/LogicPanel';
 import { useEditorStore } from './store';
 
-type InspectorTab = 'design' | 'layout' | 'actions' | 'conditions' | 'data' | 'animation' | 'advanced';
+type InspectorTab = 'design' | 'layout' | 'logic' | 'actions' | 'conditions' | 'data' | 'animation' | 'advanced';
 const TABS: readonly { value: InspectorTab; label: string }[] = [
   { value: 'design', label: 'Design' },
   { value: 'layout', label: 'Layout' },
+  { value: 'logic', label: 'Logic' },
   { value: 'actions', label: 'Actions' },
   { value: 'conditions', label: 'Conditions' },
   { value: 'data', label: 'Data' },
@@ -47,6 +49,7 @@ function NodeInspector({ node, tab }: { node: Node; tab: InspectorTab }) {
   switch (tab) {
     case 'design': return <DesignPanel />;
     case 'layout': return <LayoutTab node={node} />;
+    case 'logic': return <LogicPanel node={node} />;
     case 'actions': return <ActionsTab node={node} />;
     case 'conditions': return <ConditionsTab node={node} />;
     case 'data': return <DataTab node={node} />;

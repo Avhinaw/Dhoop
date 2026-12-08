@@ -194,6 +194,34 @@ describe('generateExpoApp', () => {
     expect(out.match(/onPress=\{\(\) => navigate\("details"\)\}/g)).toHaveLength(2);
   });
 
+  it('generates Logic Studio actions and conditional branches', () => {
+    const out = generateExpoApp({
+      ...project({
+        id: 'home',
+        name: 'Home',
+        root: node({
+          id: 'root',
+          type: 'View',
+          children: [node({
+            id: 'cta',
+            type: 'Button',
+            props: { title: 'Open' },
+            actions: [{ id: 'open', type: 'navigate', trigger: 'onPress', screenId: 'details' }],
+            conditionalBehaviors: [{
+              id: 'premium',
+              condition: { requestId: 'profile', path: '$.premium', operator: 'exists' },
+              actions: [{ id: 'message', type: 'showMessage', trigger: 'onPress', message: 'Premium' }],
+            }],
+          })],
+        }),
+      }, { id: 'details', name: 'Details', root: node({ id: 'details-root', type: 'View' }) }),
+      apiRequests: [{ id: 'profile', name: 'Profile', method: 'GET', url: 'https://api.example.test/profile', headers: {}, screenId: 'home', trigger: 'manual' }],
+    });
+    expect(out).toContain('navigate("details");');
+    expect(out).toContain('evaluateApiCondition(getApiValue(apiData["profile"], "$.premium")');
+    expect(out).toContain('console.log("Premium")');
+  });
+
   it('generates API requests, input bindings, response bindings, and press triggers', () => {
     const out = generateExpoApp({
       ...project({

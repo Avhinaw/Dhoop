@@ -6,6 +6,7 @@ import {
   constrainPercentageWidth,
   evaluateApiCondition,
   animationSchema,
+  actionConditionMatches,
   parseProject,
   projectSchema,
   sampleProject,
@@ -100,6 +101,13 @@ describe('sample project', () => {
     });
     expect(animationSchema.safeParse({ preset: 'wobble' }).success).toBe(false);
     expect(animationSchema.safeParse({ preset: 'fade', duration: -1 }).success).toBe(false);
+  });
+
+  it('evaluates Logic Studio conditions and rejects missing action targets', () => {
+    expect(actionConditionMatches({ requestId: 'profile', path: '$.active', operator: 'equals', value: 'true' }, true)).toBe(true);
+    const project = clone();
+    project.screens[0]!.root.children[2]!.actions = [{ id: 'open', type: 'navigate', trigger: 'onPress', screenId: 'missing' }];
+    expect(projectSchema.safeParse(project).success).toBe(false);
   });
 });
 

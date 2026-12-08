@@ -5,6 +5,7 @@ import {
   styleForTheme,
   type AppTheme,
   type ApiRequest,
+  type LogicAction,
   type Node,
   type Project,
   type Screen,
@@ -29,6 +30,14 @@ function setAttribute(element: JsxElement, name: string, value: string): void {
   const index = element.attrs.findIndex((attribute) => attribute.startsWith(`${name}=`));
   if (index < 0) element.attrs.push(value);
   else element.attrs[index] = value;
+}
+
+function logicActionStatement(action: LogicAction): string | null {
+  if (action.type === 'navigate' && action.screenId) return `navigate(${JSON.stringify(action.screenId)});`;
+  if (action.type === 'apiRequest' && action.requestId) return `void runApiRequest(${JSON.stringify(action.requestId)});`;
+  if (action.type === 'setVariable' && action.variableId) return `setInputValue(${JSON.stringify(action.variableId)}, ${JSON.stringify(String(action.value ?? ''))});`;
+  if (action.type === 'showMessage') return `console.log(${JSON.stringify(action.message ?? 'Logic action completed')});`;
+  return null;
 }
 
 function generateScreen(
@@ -100,6 +109,22 @@ function generateScreen(
       requests
         .filter((request) => request.trigger === 'press' && request.triggerNodeId === node.id)
         .forEach((request) => actions.push(`void runApiRequest(${JSON.stringify(request.id)});`));
+      (node.actions ?? [])
+        .filter((action) => action.trigger === 'onPress')
+        .map(logicActionStatement)
+        .filter((statement): statement is string => statement !== null)
+        .forEach((statement) => actions.push(statement));
+      (node.conditionalBehaviors ?? []).forEach((behavior) => {
+        const statements = behavior.actions
+          .filter((action) => action.trigger === 'onPress')
+          .map(logicActionStatement)
+          .filter((statement): statement is string => statement !== null);
+        if (statements.length > 0) {
+          const { requestId, path, operator, value } = behavior.condition;
+          const condition = `evaluateApiCondition(getApiValue(apiData[${JSON.stringify(requestId)}], ${JSON.stringify(path)}), ${JSON.stringify(operator)}, ${JSON.stringify(value ?? '')})`;
+          actions.push(`if (${condition}) { ${statements.join(' ')} }`);
+        }
+      });
       if (actions.length > (node.props.navigateTo ? 1 : 0)) {
         setAttribute(element, 'onPress', `onPress={() => { ${actions.join(' ')} }}`);
       }
@@ -235,7 +260,10 @@ export function generateExpoApp(input: Project): string {
   const requests = project.apiRequests ?? [];
   const screenNames = new UniqueNames();
   const hasConfiguredNavigation = (node: Node): boolean =>
-    typeof node.props.navigateTo === 'string' || node.children.some(hasConfiguredNavigation);
+    typeof node.props.navigateTo === 'string' ||
+    (node.actions ?? []).some((action) => action.type === 'navigate' && action.screenId !== undefined) ||
+    (node.conditionalBehaviors ?? []).some((behavior) => behavior.actions.some((action) => action.type === 'navigate' && action.screenId !== undefined)) ||
+    node.children.some(hasConfiguredNavigation);
   const supportsNavigation =
     project.screens.length > 1 || project.screens.some((screen) => hasConfiguredNavigation(screen.root));
   const hasRuntime =
@@ -243,7 +271,7 @@ export function generateExpoApp(input: Project): string {
     project.screens.some((screen) =>
       hasNode(
         screen.root,
-        (node) => node.type === 'TextInput' || Object.keys(node.bindings ?? {}).length > 0 || node.visibilityCondition !== undefined,
+        (node) => node.type === 'TextInput' || Object.keys(node.bindings ?? {}).length > 0 || node.visibilityCondition !== undefined || (node.actions?.length ?? 0) > 0 || (node.conditionalBehaviors?.length ?? 0) > 0,
       ),
     );
   const hasScreenLoadRequest = requests.some((request) => request.trigger === 'screenLoad');
@@ -320,7 +348,7 @@ export function generateExpoApp(input: Project): string {
     hasNode(screen.root, (node) => Object.keys(node.bindings ?? {}).length > 0),
   );
   const hasConditions = project.screens.some((screen) =>
-    hasNode(screen.root, (node) => node.visibilityCondition !== undefined),
+    hasNode(screen.root, (node) => node.visibilityCondition !== undefined || (node.conditionalBehaviors?.length ?? 0) > 0),
   );
   const blocks = [
     top,

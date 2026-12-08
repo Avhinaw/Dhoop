@@ -1,6 +1,6 @@
 import type { ComponentType, ReactElement, ReactNode } from 'react';
 import type { z } from 'zod';
-import type { AppTheme, ComponentDefinition } from '@dhoop/schema';
+import type { AppTheme, ComponentDefinition, LogicAction } from '@dhoop/schema';
 import { ErrorPlaceholder } from './placeholder';
 import type { RenderStyle } from './selection';
 
@@ -18,6 +18,7 @@ export interface RendererRuntime {
   inputValues: Record<string, string>;
   onInputChange: (nodeId: string, value: string) => void;
   onApiPress: (nodeId: string) => void;
+  onNodePress?: (nodeId: string, action?: LogicAction) => void;
 }
 
 export interface RendererEntry {

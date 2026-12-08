@@ -10,6 +10,8 @@ import {
   type ApiVisibilityCondition,
   type Node,
   type NodeAnimation,
+  type ConditionalBehavior,
+  type LogicAction,
   type Project,
 } from '@dhoop/schema';
 
@@ -88,6 +90,22 @@ export function updateAnimation(project: Project, nodeId: string, animation: Nod
     if (!node) return `Node "${nodeId}" not found`;
     if (animation === null) delete node.animation;
     else node.animation = animation;
+  });
+}
+
+export function updateLogic(
+  project: Project,
+  nodeId: string,
+  actions: LogicAction[],
+  conditionalBehaviors: ConditionalBehavior[],
+): EditResult {
+  return edit(project, (draft) => {
+    const node = locateNode(draft, nodeId)?.node;
+    if (!node) return `Node "${nodeId}" not found`;
+    if (actions.length > 0) node.actions = actions;
+    else delete node.actions;
+    if (conditionalBehaviors.length > 0) node.conditionalBehaviors = conditionalBehaviors;
+    else delete node.conditionalBehaviors;
   });
 }
 

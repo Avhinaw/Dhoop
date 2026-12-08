@@ -1,6 +1,6 @@
 import { useEffect, useRef, type DragEvent, type PointerEvent } from 'react';
 import { NodeRenderer } from '@dhoop/renderer';
-import { locateNode, type ApiDataBinding, type ApiRequest } from '@dhoop/schema';
+import { actionConditionMatches, locateNode, type ApiDataBinding, type ApiRequest, type LogicAction } from '@dhoop/schema';
 import { PhoneFrame } from '../../PhoneFrame';
 import { beginFreeMove, beginTargetDrag } from '../drag/actions';
 import { nodeIdFromTarget } from '../drag/dom';
@@ -15,6 +15,16 @@ import { inlineTextKey } from './InlineEditor';
 import { Overlays } from './Overlays';
 
 const EMPTY_API_REQUESTS: ApiRequest[] = [];
+
+function apiValue(data: unknown, path: string): unknown {
+  if (path === '' || path === '$') return data;
+  const parts = path.replace(/^\$\.?/, '').match(/(?:[^.[\]]+)|\[(?:\d+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\]/g) ?? [];
+  return parts.reduce<unknown>((current, part) => {
+    const key = part.startsWith('[') ? part.slice(1, -1).replace(/^['"]|['"]$/g, '') : part;
+    if (current === null || typeof current !== 'object') return undefined;
+    return (current as Record<string, unknown>)[key];
+  }, data);
+}
 
 function isApiDataBinding(value: unknown): value is ApiDataBinding {
   if (value === null || typeof value !== 'object') return false;
@@ -51,6 +61,38 @@ export function Canvas() {
           request.triggerNodeId === nodeId,
       )
       .forEach((request) => void runRequest(request));
+  };
+
+  const onNodePress = (nodeId: string) => {
+    const state = useEditorStore.getState();
+    const node = locateNode(state.project, nodeId)?.node;
+    if (!node) return;
+    const runtime = useApiRuntimeStore.getState();
+    const actions = [
+      ...(node.actions ?? []).filter((action) => action.trigger === 'onPress'),
+      ...(node.conditionalBehaviors ?? [])
+        .filter((behavior) => actionConditionMatches(behavior.condition, apiValue(runtime.responses[behavior.condition.requestId], behavior.condition.path)))
+        .flatMap((behavior) => behavior.actions.filter((action) => action.trigger === 'onPress')),
+    ];
+    if (actions.length === 0) {
+      onApiPress(nodeId);
+      return;
+    }
+    actions.forEach((action) => runLogicAction(action));
+  };
+
+  const runLogicAction = (action: LogicAction) => {
+    const state = useEditorStore.getState();
+    const runtime = useApiRuntimeStore.getState();
+    if (action.type === 'navigate' && action.screenId) state.setActiveScreen(action.screenId);
+    else if (action.type === 'apiRequest' && action.requestId) {
+      const request = state.project.apiRequests?.find((item) => item.id === action.requestId);
+      if (request) void runRequest(request);
+    } else if (action.type === 'setVariable' && action.variableId) {
+      runtime.setInputValue(action.variableId, action.value === undefined ? '' : String(action.value));
+    } else if (action.type === 'showMessage') {
+      runtime.setBindingMessage(action.message ?? 'Logic action completed');
+    }
   };
 
   const onBindingDrop = (event: DragEvent<HTMLDivElement>) => {
@@ -155,6 +197,7 @@ export function Canvas() {
                       inputValues,
                       onInputChange: (nodeId, value) => useApiRuntimeStore.getState().setInputValue(nodeId, value),
                       onApiPress,
+                      onNodePress,
                     }}
                   />
                 ) : (

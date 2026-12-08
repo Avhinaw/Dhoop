@@ -127,6 +127,18 @@ export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
     }
   });
 
+  const validateAction = (action: NonNullable<Node['actions']>[number], path: Path): void => {
+    if (action.type === 'navigate' && (!action.screenId || !screenIds.has(action.screenId))) {
+      ctx.addIssue({ code: 'custom', path: [...path, 'screenId'], message: `Logic navigation screen "${action.screenId ?? ''}" does not exist` });
+    }
+    if (action.type === 'apiRequest' && (!action.requestId || !requestIds.has(action.requestId))) {
+      ctx.addIssue({ code: 'custom', path: [...path, 'requestId'], message: `Logic API request "${action.requestId ?? ''}" does not exist` });
+    }
+    if (action.type === 'setVariable' && (!action.variableId || !variableIds.has(action.variableId))) {
+      ctx.addIssue({ code: 'custom', path: [...path, 'variableId'], message: `Logic variable "${action.variableId ?? ''}" does not exist` });
+    }
+  };
+
   project.apiRequests?.forEach((request, i) => {
     if (requestIds.has(request.id)) {
       ctx.addIssue({ code: 'custom', path: ['apiRequests', i, 'id'], message: `Duplicate API request id "${request.id}"` });
@@ -165,6 +177,18 @@ export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
     FlatList: ['items'],
   };
   const validateBindings = (node: Node, path: Path): void => {
+    const actionIds = new Set<string>();
+    (node.actions ?? []).forEach((action, index) => {
+      if (actionIds.has(action.id)) ctx.addIssue({ code: 'custom', path: [...path, 'actions', index, 'id'], message: `Duplicate logic action id "${action.id}"` });
+      actionIds.add(action.id);
+      validateAction(action, [...path, 'actions', index]);
+    });
+    (node.conditionalBehaviors ?? []).forEach((behavior, behaviorIndex) => {
+      if (actionIds.has(behavior.id)) ctx.addIssue({ code: 'custom', path: [...path, 'conditionalBehaviors', behaviorIndex, 'id'], message: `Duplicate logic behavior id "${behavior.id}"` });
+      actionIds.add(behavior.id);
+      if (!requestIds.has(behavior.condition.requestId)) ctx.addIssue({ code: 'custom', path: [...path, 'conditionalBehaviors', behaviorIndex, 'condition', 'requestId'], message: `Logic condition request "${behavior.condition.requestId}" does not exist` });
+      behavior.actions.forEach((action, actionIndex) => validateAction(action, [...path, 'conditionalBehaviors', behaviorIndex, 'actions', actionIndex]));
+    });
     for (const [property, binding] of Object.entries(node.bindings ?? {})) {
       if (!validBindingProps[node.type]?.includes(property)) {
         ctx.addIssue({

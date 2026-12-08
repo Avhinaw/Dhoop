@@ -11,6 +11,8 @@ import {
   type ApiRequest,
   type ApiVisibilityCondition,
   type NodeAnimation,
+  type ConditionalBehavior,
+  type LogicAction,
   type Project,
 } from '@dhoop/schema';
 import * as ops from './operations';
@@ -58,6 +60,7 @@ interface EditorState {
   updateProps: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
   updateStyle: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
   updateAnimation: (nodeId: string, animation: NodeAnimation | null) => ActionResult;
+  updateLogic: (nodeId: string, actions: LogicAction[], conditionalBehaviors: ConditionalBehavior[]) => ActionResult;
   updateProjectFoundation: (patch: Partial<Pick<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode'>>) => ActionResult;
   deleteNode: (nodeId: string) => ActionResult;
   moveNode: (nodeId: string, newParentId: string, index?: number) => ActionResult;
@@ -247,6 +250,9 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       commit({ ok: true, project: { ...get().project, ...patch } }),
 
     updateAnimation: (nodeId, animation) => commit(ops.updateAnimation(get().project, nodeId, animation)),
+
+    updateLogic: (nodeId, actions, conditionalBehaviors) =>
+      commit(ops.updateLogic(get().project, nodeId, actions, conditionalBehaviors)),
 
     deleteNode: (nodeId) =>
       commit(ops.deleteNode(get().project, nodeId), {
