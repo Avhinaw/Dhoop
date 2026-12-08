@@ -37,6 +37,24 @@ export class Project {
   @Prop({ type: [Object], default: [] })
   apiRequests!: Record<string, unknown>[];
 
+  @Prop({ type: Object, default: {} })
+  metadata!: Record<string, unknown>;
+
+  @Prop({ type: Object, default: {} })
+  designTokens!: Record<string, unknown>;
+
+  @Prop({ type: [Object], default: [] })
+  variables!: Record<string, unknown>[];
+
+  @Prop({ type: Object, default: {} })
+  navigation!: Record<string, unknown>;
+
+  @Prop({ type: [Object], default: [] })
+  assets!: Record<string, unknown>[];
+
+  @Prop({ type: Object, default: {} })
+  customCode!: Record<string, unknown>;
+
   createdAt!: Date;
   updatedAt!: Date;
 }

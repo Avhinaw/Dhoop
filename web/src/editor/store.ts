@@ -56,6 +56,7 @@ interface EditorState {
   moveNodeBy: (nodeId: string, delta: -1 | 1) => ActionResult;
   updateProps: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
   updateStyle: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
+  updateProjectFoundation: (patch: Partial<Pick<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode'>>) => ActionResult;
   deleteNode: (nodeId: string) => ActionResult;
   moveNode: (nodeId: string, newParentId: string, index?: number) => ActionResult;
 
@@ -239,6 +240,9 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     updateStyle: (nodeId, patch) =>
       commit(ops.updateStyle(get().project, nodeId, patch), { coalesceKey: keyFor('style', nodeId, patch) }),
+
+    updateProjectFoundation: (patch) =>
+      commit({ ok: true, project: { ...get().project, ...patch } }),
 
     deleteNode: (nodeId) =>
       commit(ops.deleteNode(get().project, nodeId), {

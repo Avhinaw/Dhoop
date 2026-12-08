@@ -32,11 +32,17 @@ export interface ProjectSummary {
 
 export interface ProjectData {
   schemaVersion: number;
-  revision: number;
+  revision?: number;
   screens: Project['screens'];
   theme?: Project['theme'];
   apiRequests?: Project['apiRequests'];
-  updatedAt: string;
+  metadata?: Project['metadata'];
+  designTokens?: Project['designTokens'];
+  variables?: Project['variables'];
+  navigation?: Project['navigation'];
+  assets?: Project['assets'];
+  customCode?: Project['customCode'];
+  updatedAt?: string;
 }
 
 export interface ProjectVersion {
@@ -47,7 +53,7 @@ export interface ProjectVersion {
   createdAt: string;
 }
 
-export interface FullProject extends ProjectSummary, ProjectData {}
+export type FullProject = ProjectSummary & Omit<ProjectData, 'updatedAt' | 'revision'> & { revision: number; updatedAt: string };
 
 export type BuildStatus = 'queued' | 'dispatching' | 'in_progress' | 'succeeded' | 'failed' | 'cancelled' | 'timed_out';
 

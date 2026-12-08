@@ -68,6 +68,12 @@ export class ProjectsService {
       screenCount: screens.length,
       theme: dto.theme ?? 'light',
       apiRequests: (dto.apiRequests as Record<string, unknown>[] | undefined) ?? [],
+      metadata: dto.metadata ?? {},
+      designTokens: dto.designTokens ?? {},
+      variables: (dto.variables as Record<string, unknown>[] | undefined) ?? [],
+      navigation: dto.navigation ?? {},
+      assets: (dto.assets as Record<string, unknown>[] | undefined) ?? [],
+      customCode: dto.customCode ?? {},
     });
     return toProjectDto(created.toObject() as ProjectLean);
   }
@@ -141,6 +147,12 @@ export class ProjectsService {
       screenCount: source.screenCount,
       theme: source.theme,
       apiRequests: structuredClone(source.apiRequests ?? []),
+      metadata: structuredClone(source.metadata ?? {}),
+      designTokens: structuredClone(source.designTokens ?? {}),
+      variables: structuredClone(source.variables ?? []),
+      navigation: structuredClone(source.navigation ?? {}),
+      assets: structuredClone(source.assets ?? []),
+      customCode: structuredClone(source.customCode ?? {}),
     });
     return toProjectDto(copy.toObject() as ProjectLean);
   }
@@ -174,6 +186,12 @@ export class ProjectsService {
             screenCount: screens.length,
             ...(dto.theme === undefined ? {} : { theme: dto.theme }),
             ...(dto.apiRequests === undefined ? {} : { apiRequests: dto.apiRequests }),
+            ...(dto.metadata === undefined ? {} : { metadata: dto.metadata }),
+            ...(dto.designTokens === undefined ? {} : { designTokens: dto.designTokens }),
+            ...(dto.variables === undefined ? {} : { variables: dto.variables }),
+            ...(dto.navigation === undefined ? {} : { navigation: dto.navigation }),
+            ...(dto.assets === undefined ? {} : { assets: dto.assets }),
+            ...(dto.customCode === undefined ? {} : { customCode: dto.customCode }),
           },
           $inc: { revision: 1 },
         },
@@ -224,6 +242,12 @@ export class ProjectsService {
             screenCount: version.screens.length,
             theme: version.theme ?? 'light',
             apiRequests: version.apiRequests ?? [],
+            metadata: version.metadata ?? {},
+            designTokens: version.designTokens ?? {},
+            variables: version.variables ?? [],
+            navigation: version.navigation ?? {},
+            assets: version.assets ?? [],
+            customCode: version.customCode ?? {},
           },
           $inc: { revision: 1 },
         },
@@ -268,6 +292,12 @@ export class ProjectsService {
       screens: structuredClone(project.screens),
       theme: project.theme ?? 'light',
       apiRequests: structuredClone(project.apiRequests ?? []),
+      metadata: structuredClone(project.metadata ?? {}),
+      designTokens: structuredClone(project.designTokens ?? {}),
+      variables: structuredClone(project.variables ?? []),
+      navigation: structuredClone(project.navigation ?? {}),
+      assets: structuredClone(project.assets ?? []),
+      customCode: structuredClone(project.customCode ?? {}),
     });
 
     const total = await this.versions.countDocuments({ projectId: project._id }).exec();

@@ -12,6 +12,7 @@ import { DesignPanel } from './editor/panels/DesignPanel';
 import { LayersPanel } from './editor/panels/LayersPanel';
 import { ScreensPanel } from './editor/panels/ScreensPanel';
 import { DataPanel } from './editor/panels/DataPanel';
+import { FoundationPanel } from './editor/panels/FoundationPanel';
 import { PropertyPanel } from './editor/PropertyPanel';
 import { Canvas } from './editor/canvas/Canvas';
 import { DragGhost } from './editor/canvas/DragGhost';
@@ -32,6 +33,7 @@ const RIGHT_TABS: readonly { value: RightTab; label: string }[] = [
   { value: 'screens', label: 'Screens' },
   { value: 'data', label: 'Data' },
   { value: 'properties', label: 'Properties' },
+  { value: 'foundation', label: 'Project' },
   { value: 'code', label: 'Code' },
   { value: 'json', label: 'JSON' },
 ];
@@ -171,6 +173,8 @@ export function App() {
                   <DataPanel />
                 ) : rightTab === 'properties' ? (
                   <PropertyPanel />
+                ) : rightTab === 'foundation' ? (
+                  <FoundationPanel />
                 ) : rightTab === 'code' ? (
                   <CodePanel />
                 ) : (

@@ -9,6 +9,16 @@ const treeSchema = {
   ],
 } as const;
 
+const foundationSchema = {
+  type: 'object',
+  additionalProperties: true,
+} as const;
+
+const foundationArraySchema = {
+  type: 'array',
+  items: { type: 'object', additionalProperties: true },
+} as const;
+
 export class ProjectSummaryDto {
   @ApiProperty({ example: '665f1c2e8a1b2c3d4e5f6a7b' }) id: string;
   @ApiProperty({ example: 'My App' }) name: string;
@@ -23,8 +33,13 @@ export class ProjectSummaryDto {
 export class ProjectDto extends ProjectSummaryDto {
   @ApiProperty(treeSchema) screens: Record<string, unknown>[];
   @ApiPropertyOptional({ enum: ['light', 'dark'] }) theme?: 'light' | 'dark';
-  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
-  apiRequests?: Record<string, unknown>[];
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } }) apiRequests?: Record<string, unknown>[];
+  @ApiPropertyOptional(foundationSchema) metadata?: Record<string, unknown>;
+  @ApiPropertyOptional(foundationSchema) designTokens?: Record<string, unknown>;
+  @ApiPropertyOptional(foundationArraySchema) variables?: Record<string, unknown>[];
+  @ApiPropertyOptional(foundationSchema) navigation?: Record<string, unknown>;
+  @ApiPropertyOptional(foundationArraySchema) assets?: Record<string, unknown>[];
+  @ApiPropertyOptional(foundationSchema) customCode?: Record<string, unknown>;
 }
 
 export class ProjectDataDto {
@@ -32,8 +47,13 @@ export class ProjectDataDto {
   @ApiProperty({ example: 3 }) revision: number;
   @ApiProperty(treeSchema) screens: Record<string, unknown>[];
   @ApiPropertyOptional({ enum: ['light', 'dark'] }) theme?: 'light' | 'dark';
-  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
-  apiRequests?: Record<string, unknown>[];
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } }) apiRequests?: Record<string, unknown>[];
+  @ApiPropertyOptional(foundationSchema) metadata?: Record<string, unknown>;
+  @ApiPropertyOptional(foundationSchema) designTokens?: Record<string, unknown>;
+  @ApiPropertyOptional(foundationArraySchema) variables?: Record<string, unknown>[];
+  @ApiPropertyOptional(foundationSchema) navigation?: Record<string, unknown>;
+  @ApiPropertyOptional(foundationArraySchema) assets?: Record<string, unknown>[];
+  @ApiPropertyOptional(foundationSchema) customCode?: Record<string, unknown>;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt: Date;
 }
 
@@ -56,8 +76,13 @@ export class VersionSummaryDto {
 export class VersionDto extends VersionSummaryDto {
   @ApiProperty(treeSchema) screens: Record<string, unknown>[];
   @ApiPropertyOptional({ enum: ['light', 'dark'] }) theme?: 'light' | 'dark';
-  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
-  apiRequests?: Record<string, unknown>[];
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } }) apiRequests?: Record<string, unknown>[];
+  @ApiPropertyOptional(foundationSchema) metadata?: Record<string, unknown>;
+  @ApiPropertyOptional(foundationSchema) designTokens?: Record<string, unknown>;
+  @ApiPropertyOptional(foundationArraySchema) variables?: Record<string, unknown>[];
+  @ApiPropertyOptional(foundationSchema) navigation?: Record<string, unknown>;
+  @ApiPropertyOptional(foundationArraySchema) assets?: Record<string, unknown>[];
+  @ApiPropertyOptional(foundationSchema) customCode?: Record<string, unknown>;
 }
 
 export class DeletedDto {

@@ -21,7 +21,11 @@ export function toSummary(p: ProjectLean): ProjectSummaryDto {
 }
 
 export function toProjectDto(p: ProjectLean): ProjectDto {
-  return { ...toSummary(p), screens: p.screens, theme: p.theme, apiRequests: p.apiRequests };
+  return {
+    ...toSummary(p), screens: p.screens, theme: p.theme, apiRequests: p.apiRequests,
+    metadata: p.metadata, designTokens: p.designTokens, variables: p.variables,
+    navigation: p.navigation, assets: p.assets, customCode: p.customCode,
+  };
 }
 
 export function toDataDto(p: ProjectLean): ProjectDataDto {
@@ -31,6 +35,12 @@ export function toDataDto(p: ProjectLean): ProjectDataDto {
     screens: p.screens,
     theme: p.theme,
     apiRequests: p.apiRequests,
+    metadata: p.metadata,
+    designTokens: p.designTokens,
+    variables: p.variables,
+    navigation: p.navigation,
+    assets: p.assets,
+    customCode: p.customCode,
     updatedAt: p.updatedAt,
   };
 }
@@ -46,5 +56,9 @@ export function toVersionSummary(v: VersionLean): VersionSummaryDto {
 }
 
 export function toVersionDto(v: VersionLean): VersionDto {
-  return { ...toVersionSummary(v), screens: v.screens, theme: v.theme, apiRequests: v.apiRequests };
+  return {
+    ...toVersionSummary(v), screens: v.screens, theme: v.theme, apiRequests: v.apiRequests,
+    metadata: v.metadata, designTokens: v.designTokens, variables: v.variables,
+    navigation: v.navigation, assets: v.assets, customCode: v.customCode,
+  };
 }

@@ -12,6 +12,7 @@ import {
   type AuthTokens,
   type AuthUser,
   type ProjectSummary,
+  type ProjectData,
   type ProjectVersion,
 } from './cloudApi';
 import { useCloudStore } from './cloudStore';
@@ -30,7 +31,7 @@ function messageOf(error: unknown): string {
 
 function applyProject(
   summary: Pick<ProjectSummary, 'id' | 'name' | 'revision'>,
-  data: { schemaVersion: number; screens: Project['screens']; theme?: Project['theme']; apiRequests?: Project['apiRequests'] },
+  data: ProjectData,
 ): void {
   useEditorStore.getState().replaceProject({
     schemaVersion: data.schemaVersion,
@@ -38,6 +39,12 @@ function applyProject(
     screens: data.screens,
     theme: data.theme ?? 'light',
     apiRequests: data.apiRequests ?? [],
+    metadata: data.metadata,
+    designTokens: data.designTokens,
+    variables: data.variables,
+    navigation: data.navigation,
+    assets: data.assets,
+    customCode: data.customCode,
   });
   useCloudStore.getState().setActiveProject({ id: summary.id, name: summary.name, revision: summary.revision });
 }
@@ -54,6 +61,12 @@ export async function saveActiveCloudProject(): Promise<void> {
         screens: project.screens,
         theme: project.theme ?? 'light',
         apiRequests: project.apiRequests ?? [],
+        metadata: project.metadata ?? {},
+        designTokens: project.designTokens ?? {},
+        variables: project.variables ?? [],
+        navigation: project.navigation ?? {},
+        assets: project.assets ?? [],
+        customCode: project.customCode ?? {},
         revision: active.revision,
       },
     });
@@ -233,14 +246,8 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
   };
 
   const openProject = async (project: ProjectSummary) => {
-    const data = await apiRequest<{
-      schemaVersion: number;
-      revision: number;
-      screens: Project['screens'];
-      theme?: Project['theme'];
-      apiRequests?: Project['apiRequests'];
-    }>(`${projectPath(project.id)}/data`);
-    applyProject({ id: project.id, name: project.name, revision: data.revision }, data);
+    const data = await apiRequest<ProjectData>(`${projectPath(project.id)}/data`);
+    applyProject({ id: project.id, name: project.name, revision: data.revision ?? project.revision }, data);
     onClose();
   };
 
@@ -283,12 +290,7 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
   };
 
   const openVersion = async (project: ProjectSummary, version: ProjectVersion) => {
-    const detail = await apiRequest<{
-      schemaVersion: number;
-      screens: Project['screens'];
-      theme?: Project['theme'];
-      apiRequests?: Project['apiRequests'];
-    }>(versionPath(project.id, version.id));
+    const detail = await apiRequest<ProjectData>(versionPath(project.id, version.id));
     setVersionDetails((current) => ({ ...current, [version.id]: detail }));
   };
 
@@ -306,6 +308,12 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
       screens: Project['screens'];
       theme?: Project['theme'];
       apiRequests?: Project['apiRequests'];
+      metadata?: Project['metadata'];
+      designTokens?: Project['designTokens'];
+      variables?: Project['variables'];
+      navigation?: Project['navigation'];
+      assets?: Project['assets'];
+      customCode?: Project['customCode'];
     }>(`${versionPath(project.id, version.id)}/restore`, { method: 'POST' });
     applyProject(restored, restored);
     await loadProjects();
