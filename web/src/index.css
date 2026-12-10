@@ -1,3 +1,153 @@
+@import "tailwindcss";
+
+:root {
+  --accent: #ff8a4c;
+  --glass-bg: rgba(12, 18, 29, 0.72);
+  --glass-bg-strong: rgba(18, 27, 42, 0.88);
+  --glass-bg-soft: rgba(255, 255, 255, 0.055);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-strong: rgba(255, 255, 255, 0.24);
+  --glass-text: #f8fafc;
+  --glass-muted: #94a3b8;
+  --glass-dim: #64748b;
+  --glass-shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #070b13;
+  color: var(--glass-text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* Glass shell: one wallpaper, translucent materials floating above it. The phone preview is left alone. */
+.glass-app {
+  --material: linear-gradient(145deg, rgba(255,255,255,.13), rgba(255,255,255,.045) 45%, rgba(255,255,255,.08)), rgba(24,20,22,.38);
+  --blur: blur(32px) saturate(170%);
+  --rim: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.11), 0 18px 48px rgba(0,0,0,.3);
+  --accent: #7c5cff;
+  --glass-muted: rgba(255,255,255,.66);
+  --glass-border: rgba(255,255,255,.14);
+  isolation: isolate;
+  --veil: rgba(40,28,22,.18);
+  --dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='2' cy='2' r='1' fill='white' fill-opacity='.14'/%3E%3C/svg%3E");
+  background-color: #2b211e !important;
+  background-image: var(--dots), linear-gradient(var(--veil), var(--veil)), url('./assets/room.jpg') !important;
+  background-size: 22px 22px, cover, cover !important;
+  background-position: 0 0, center, center !important;
+  color: #fff !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif;
+}
+.glass-app:has(> header[data-editor-theme='light']) { --material: rgba(255,255,255,.17); }
+.glass-app:has(> header[data-editor-theme='dark']) { --veil: rgba(6,6,9,.72); --material: rgba(16,16,20,.62); background-color: #09090c !important; }
+.glass-app [data-editor-theme='dark'], .glass-app[data-editor-theme='dark'] { color-scheme: dark; }
+.glass-app .glass-topbar, .glass-app .glass-sidebar, .glass-app main > div > div:first-child > * {
+  border: 0 !important;
+  background: var(--material) !important;
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--rim) !important;
+}
+.glass-app .glass-topbar { margin: 12px 12px 0; padding: 8px 14px; border-radius: 999px; z-index: 20; }
+.glass-app .glass-topbar + div { gap: 12px; padding: 12px; }
+.glass-app .glass-sidebar { border-radius: 24px; }
+.glass-app .glass-panel-header { background: transparent !important; border-color: var(--glass-border) !important; padding-inline: 14px; height: 48px; }
+.glass-app main > div, .glass-app main > div > div, .glass-app .canvas-bg { background: transparent !important; border: 0 !important; }
+.glass-app main > div > div:first-child { padding: 0 0 12px; }
+.glass-app main > div > div:first-child > * { border-radius: 18px !important; }
+
+.glass-app :is(.text-stone-900,.text-stone-800,.text-stone-700,.text-foreground) { color: #fff !important; }
+.glass-app :is(.text-stone-600,.text-stone-500,.text-stone-400,.text-stone-300,.text-muted-foreground) { color: var(--glass-muted) !important; }
+.glass-app :is(.border-stone-200,.border-stone-300,.border-border) { border-color: var(--glass-border) !important; }
+.glass-app :is(.bg-white,.bg-stone-50,.bg-stone-100,.bg-background,.bg-orange-50):not([data-mobile-preview], [data-mobile-preview] *) { background-color: rgba(255,255,255,.08) !important; }
+.glass-app .uppercase { text-transform: none; letter-spacing: 0; font-size: 13px; }
+
+/* Widget tiles */
+.glass-app :is(.rounded-xl, .rounded-lg.border, details):not([data-mobile-preview] *) {
+  border-color: var(--glass-border) !important;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.045)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2);
+}
+.glass-app .cursor-grab:hover { background: rgba(255,255,255,.2) !important; transform: translateY(-2px); }
+
+/* Pills and segmented controls */
+.glass-app :is([role='radiogroup'], [role='tablist']) { background: rgba(0,0,0,.2) !important; border: 0 !important; border-radius: 999px; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+.glass-app :is([role='radio'], [role='tab']) { border: 0 !important; border-radius: 999px; color: var(--glass-muted) !important; white-space: nowrap; flex: 1 0 auto; padding-block: 6px; }
+.glass-app [role='tab'] { font-size: 12px; padding-inline: 10px; }
+.glass-app :is([role='radio'][aria-checked='true'], [role='tab'][aria-selected='true']) { background: rgba(255,255,255,.24) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px rgba(0,0,0,.2); }
+.glass-app .glass-topbar-actions button { border-radius: 999px; color: #fff !important; }
+.glass-app .glass-topbar-actions button:hover { background-color: rgba(255,255,255,.16) !important; }
+
+.glass-app :is(input:not([type='color'], [type='range'], [type='checkbox'], [type='radio']), select, textarea):not([data-mobile-preview] *) {
+  border-color: var(--glass-border) !important; border-radius: 12px; background-color: rgba(0,0,0,.22) !important; color: #fff !important;
+}
+.glass-app option { background: #1d1b20; color: #fff; }
+.glass-app input::placeholder, .glass-app textarea::placeholder { color: rgba(255,255,255,.5); }
+.glass-app input[type='range'] { accent-color: var(--accent); }
+.glass-app :is(.bg-orange-600, .bg-orange-700, .glass-brand-mark) { background: var(--accent) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 18px rgba(124,92,255,.4); }
+.glass-app :is(.text-orange-600, .text-orange-700) { color: #d3c8ff !important; }
+.glass-app :is(button, input, select, textarea):focus-visible { outline: 2px solid #b7a6ff; outline-offset: 2px; }
+.glass-app button { transition: background-color .2s, transform .2s, box-shadow .2s; }
+.glass-app button:active:not(:disabled) { transform: scale(.97); }
+
+/* Floating messages and full-screen sheets */
+.glass-app header :is([role='alert'], [role='status']) { background: rgba(255,255,255,.95) !important; }
+.glass-app > .fixed.inset-0 { background: rgba(10,8,10,.45) !important; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.glass-app > .fixed.inset-0.z-\[110\] > * { background: var(--material) !important; border-radius: 28px; box-shadow: var(--rim); color: #fff; }
+
+@media (prefers-reduced-transparency: reduce) { .glass-app { --material: #2b262b; --blur: none; } }
+@media (prefers-reduced-motion: reduce) { .glass-app * { transition: none !important; } }
+
+[data-mobile-preview] { color-scheme: light; }
+
+/* Dotted canvas backdrop retained for non-editor surfaces. */
+.canvas-bg {
+  background-color: #f5f5f4;
+  background-image: none;
+}
+
+[data-editor-theme='dark'] {
+  color-scheme: dark;
+  color: #fafaf9;
+}
+
+[data-mobile-preview] {
+  color-scheme: light;
+  background-color: #fff;
+  color: #1c1917;
+}
+
+/* No accidental text selection or image dragging while pushing things around the canvas */
+.canvas-surface {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+/* A light Gen Z accent. Delete this block to go back. */
+.glass-app { --accent: #8b5cf6; --pop: #d9ff5c; --candy: linear-gradient(120deg, #8b5cf6, #ec4899); }
+.glass-app :is(.bg-orange-600, .bg-orange-700, .glass-brand-mark) { background: var(--candy) !important; }
+.glass-app .glass-brand-mark { border-radius: 12px !important; transform: rotate(-8deg); }
+.glass-app .glass-panel-header span { font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; font-size: 15px; }
+.glass-app .glass-panel-header span::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--pop); box-shadow: 0 0 10px var(--pop); }
+.glass-app [role='tab'][aria-selected='true'] { background: var(--pop) !important; color: #17151c !important; }
+.glass-app .cursor-grab:hover { border-color: var(--pop) !important; rotate: -1deg; }
 
 
 /* Explicit editor control states: keep theme/mode labels readable above the glass surfaces. */
