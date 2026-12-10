@@ -61,7 +61,7 @@ interface EditorState {
   updateStyle: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
   updateAnimation: (nodeId: string, animation: NodeAnimation | null) => ActionResult;
   updateLogic: (nodeId: string, actions: LogicAction[], conditionalBehaviors: ConditionalBehavior[]) => ActionResult;
-  updateProjectFoundation: (patch: Partial<Pick<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode'>>) => ActionResult;
+  updateProjectFoundation: (patch: Partial<Pick<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode' | 'flow'>>) => ActionResult;
   deleteNode: (nodeId: string) => ActionResult;
   moveNode: (nodeId: string, newParentId: string, index?: number) => ActionResult;
 

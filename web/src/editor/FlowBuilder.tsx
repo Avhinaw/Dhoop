@@ -1,5 +1,5 @@
 import { useEffect, useState, type PointerEvent } from 'react';
-import type { Node } from '@dhoop/schema';
+import type { LogicAction, Node } from '@dhoop/schema';
 import { useEditorStore } from './store';
 
 type Kind = 'tap' | 'if' | 'api' | 'show' | 'hide' | 'go' | 'set' | 'toast' | 'wait';
@@ -10,7 +10,7 @@ type Flow = { blocks: Block[]; wires: Wire[] };
 const KINDS: Record<Kind, { name: string; outs: string[]; a?: string; b?: string }> = {
   tap: { name: 'When tapped', outs: ['Then'], a: 'element' },
   if: { name: 'If', outs: ['Yes', 'No'], a: 'Variable', b: 'Equals' },
-  api: { name: 'API call (mock)', outs: ['Success', 'Error'], a: 'Request name', b: 'result' },
+  api: { name: 'API call', outs: ['Success', 'Error'], a: 'request', b: 'result' },
   show: { name: 'Show element', outs: ['Then'], a: 'element' },
   hide: { name: 'Hide element', outs: ['Then'], a: 'element' },
   go: { name: 'Go to screen', outs: ['Then'], a: 'screen' },
@@ -28,6 +28,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const storageKey = `dhoop-flow:${project.name}`;
   const [flow, setFlow] = useState<Flow>(() => {
     try {
+      if (project.flow) return project.flow as Flow;
       const saved = localStorage.getItem(storageKey);
       return saved ? (JSON.parse(saved) as Flow) : start();
     } catch {
@@ -51,6 +52,43 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
     walk(s.root).slice(1).map((n) => ({ value: n.id, label: `${s.name}: ${String(n.props.title ?? n.props.text ?? n.type)}` })),
   );
   const screens = project.screens.map((s) => ({ value: s.id, label: s.name }));
+
+  const requests = (project.apiRequests ?? []).map((r) => ({ value: r.id, label: r.name }));
+
+  // Turns the diagram into node actions, which the preview and the Expo export both run.
+  const apply = () => {
+    const { updateLogic, updateProjectFoundation } = useEditorStore.getState();
+    const nodes = project.screens.flatMap((s) => walk(s.root));
+    const next = (id: string, port = 0) => flow.blocks.find((b) => b.id === flow.wires.find((w) => w.from === id && w.port === port)?.to);
+    const notes: string[] = [];
+    flow.blocks.filter((b) => b.kind === 'tap').forEach((tap) => {
+      const node = nodes.find((n) => n.id === tap.a);
+      if (!node || node.type !== 'Button') return void notes.push('Not saved: "When tapped" needs a Button.');
+      const actions: LogicAction[] = [];
+      const seen = new Set<string>();
+      for (let b = next(tap.id); b && !seen.has(b.id); b = next(b.id)) {
+        seen.add(b.id);
+        const base = { id: `flow-${b.id}`, trigger: 'onPress' as const };
+        if (b.kind === 'go' && b.a) actions.push({ ...base, type: 'navigate', screenId: b.a });
+        else if (b.kind === 'toast') actions.push({ ...base, type: 'showMessage', message: b.a || 'Done' });
+        else if (b.kind === 'api' && b.a) {
+          const ok = next(b.id, 0);
+          const fail = next(b.id, 1);
+          if ((ok && ok.kind !== 'go') || (fail && fail.kind !== 'toast')) notes.push('API paths support Success → Go to screen and Error → Show message only.');
+          actions.push({ ...base, type: 'apiRequest', requestId: b.a, ...(ok?.kind === 'go' && ok.a ? { screenId: ok.a } : {}), ...(fail?.kind === 'toast' ? { message: fail.a || 'Request failed' } : {}) });
+          break;
+        } else {
+          notes.push(`Not saved: "${KINDS[b.kind].name}" is incomplete or not supported yet. Later steps were skipped.`);
+          break;
+        }
+      }
+      if (node.props.navigateTo) notes.push('This button also has its own "navigate to" setting. Clear it to avoid a double jump.');
+      const result = updateLogic(node.id, actions, node.conditionalBehaviors ?? []);
+      notes.push(result.ok ? `Saved ${actions.length} action(s) to the button.` : result.error);
+    });
+    const saved = updateProjectFoundation({ flow });
+    setLog(saved.ok ? notes : [...notes, saved.error]);
+  };
 
   const patch = (id: string, change: Partial<Block>) =>
     setFlow((f) => ({ ...f, blocks: f.blocks.map((b) => (b.id === id ? { ...b, ...change } : b)) }));
@@ -80,7 +118,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       if (seen.includes(id)) return void lines.push('Stopped: the flow loops back on itself.');
       seen.push(id);
       const { kind, a, b } = block;
-      const target = [...elements, ...screens].find((o) => o.value === a)?.label ?? (a || '(not set)');
+      const target = [...elements, ...screens, ...requests].find((o) => o.value === a)?.label ?? (a || '(not set)');
       let port = 0;
       if (kind === 'if') port = (vars[a] ?? '') === b ? 0 : 1;
       if (kind === 'api') port = b === 'error' ? 1 : 0;
@@ -108,6 +146,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
         ))}
         <span className="flex-1" />
         <button type="button" className={`${pill} bg-orange-600`} onClick={run}>Test run</button>
+        <button type="button" className={pill} onClick={apply}>Save to app</button>
         <button type="button" className={pill} onClick={() => { setFlow(start()); setLog([]); setLit([]); }}>Clear</button>
         <button type="button" className={pill} onClick={onClose}>Close</button>
       </div>
@@ -127,7 +166,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
           </svg>
           {flow.blocks.map((block) => {
             const def = KINDS[block.kind];
-            const options = def.a === 'element' ? elements : def.a === 'screen' ? screens : null;
+            const options = def.a === 'element' ? elements : def.a === 'screen' ? screens : def.a === 'request' ? requests : null;
             return (
               <div key={block.id} className="absolute rounded-xl border p-2 text-xs" style={{ left: block.x, top: block.y, width: W, minHeight: 150, outline: lit.includes(block.id) ? '2px solid #d9ff5c' : undefined }}>
                 {block.kind !== 'tap' && <button type="button" aria-label={`Connect into ${def.name}`} onClick={() => connect(block.id)} className="absolute -left-2 top-2.5 h-4 w-4 rounded-full border-2 border-white bg-violet-500" />}

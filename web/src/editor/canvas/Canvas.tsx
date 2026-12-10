@@ -87,7 +87,11 @@ export function Canvas() {
     if (action.type === 'navigate' && action.screenId) state.setActiveScreen(action.screenId);
     else if (action.type === 'apiRequest' && action.requestId) {
       const request = state.project.apiRequests?.find((item) => item.id === action.requestId);
-      if (request) void runRequest(request);
+      if (request)
+        void runRequest(request).then((ok) => {
+          if (ok && action.screenId) useEditorStore.getState().setActiveScreen(action.screenId);
+          else if (!ok && action.message) useApiRuntimeStore.getState().setBindingMessage(action.message);
+        });
     } else if (action.type === 'setVariable' && action.variableId) {
       runtime.setInputValue(action.variableId, action.value === undefined ? '' : String(action.value));
     } else if (action.type === 'showMessage') {
@@ -219,10 +223,12 @@ async function runRequest(request: ApiRequest) {
   try {
     const response = await executeApiRequest(request, runtime.inputValues);
     useApiRuntimeStore.getState().setResponse(request.id, response);
+    return true;
   } catch (error) {
     useApiRuntimeStore.getState().setError(
       request.id,
       error instanceof Error ? error.message : 'API request failed',
     );
+    return false;
   }
 }
