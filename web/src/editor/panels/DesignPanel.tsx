@@ -182,11 +182,9 @@ function NodeDesign({
       {(node.type === 'Button' || node.type === 'Pressable') && (
         <NavigationField node={node} screens={screens} activeScreenId={activeScreenId} />
       )}
-      <section className="mt-4 border-t border-stone-200 pt-3">
-        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Size & appearance</h3>
-        <p className="mb-3 text-[11px] leading-relaxed text-stone-500">
-          Width and height accept pixels or a percentage of the parent, so layouts can adapt across phone and tablet sizes.
-        </p>
+      <details className="mt-4 rounded-xl border border-stone-200 p-3">
+        <summary className="cursor-pointer text-xs font-semibold text-stone-700">Size & appearance</summary>
+        <div className="mt-3" />
         {COMMON_STYLE_FIELDS.map((field) => (
           <FieldInput
             key={field.key}
@@ -197,7 +195,7 @@ function NodeDesign({
             onCommit={(value) => updateStyle(node.id, { [field.key]: value })}
           />
         ))}
-      </section>
+      </details>
     </div>
   );
 }

@@ -28,6 +28,18 @@ function parseDraft(kind: FieldKind, draft: string): { value: unknown } | { erro
 }
 
 const HEX6 = /^#[0-9a-fA-F]{6}$/;
+const SWATCHES = ['#ffffff', '#111827', '#8b5cf6', '#ec4899', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6'];
+
+/** Slider range for a numeric field, guessed from its label: [min, max, step, resting value]. */
+function rangeFor(label: string): [number, number, number, number] {
+  if (/opacity/i.test(label)) return [0, 1, 0.05, 1];
+  if (/border width/i.test(label)) return [0, 12, 1, 0];
+  if (/flex/i.test(label)) return [0, 5, 1, 0];
+  if (/font size/i.test(label)) return [8, 72, 1, 16];
+  return [0, 64, 1, 0];
+}
+
+const chip = 'rounded-full px-2.5 py-1 text-[11px] font-medium';
 
 export function FieldInput({ label, kind, value, options, onCommit }: FieldInputProps) {
   const id = useId();
@@ -55,6 +67,11 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
     else commit(parsed.value);
   };
 
+  const pick = (next: string) => {
+    setDraft(next);
+    onText(next);
+  };
+
   let control;
   if (kind === 'boolean') {
     control = (
@@ -64,6 +81,17 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
         checked={value === true}
         onChange={(e) => commit(e.target.checked ? true : undefined)}
       />
+    );
+  } else if (kind === 'select' && options && options.length <= 5) {
+    control = (
+      <div role="radiogroup" aria-label={label} className="flex bg-stone-100 p-0.5">
+        {options.map((o) => (
+          // Tapping the active chip clears the value back to the default.
+          <button key={o} type="button" role="radio" aria-checked={value === o} className={chip} onClick={() => commit(value === o ? undefined : o)}>
+            {o}
+          </button>
+        ))}
+      </div>
     );
   } else if (kind === 'select') {
     control = (
@@ -83,7 +111,13 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
     );
   } else if (kind === 'color') {
     control = (
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
+        <div className="flex w-full justify-between">
+          {SWATCHES.map((c) => (
+            <button key={c} type="button" aria-label={`${label} ${c}`} aria-pressed={draft === c} onClick={() => pick(c)}
+              className={`h-6 w-6 rounded-full border border-white/40 ${draft === c ? 'ring-2 ring-white' : ''}`} style={{ backgroundColor: c }} />
+          ))}
+        </div>
         <input
           type="color"
           aria-label={`${label} picker`}
@@ -94,7 +128,7 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
             commit(e.target.value);
           }}
         />
-        <input id={id} className={inputClass} value={draft} onChange={(e) => onText(e.target.value)} />
+        <input id={id} className={`${inputClass} !w-28`} value={draft} onChange={(e) => onText(e.target.value)} />
       </div>
     );
   } else if (kind === 'multiline') {
@@ -107,12 +141,32 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
         onChange={(e) => onText(e.target.value)}
       />
     );
+  } else if (kind === 'number') {
+    const [min, max, step, rest] = rangeFor(label);
+    control = (
+      <div className="flex items-center gap-2">
+        <input type="range" aria-label={`${label} slider`} className="min-w-0 flex-1 cursor-pointer" min={min} max={max} step={step}
+          value={draft === '' ? rest : Number(draft)} onChange={(e) => pick(e.target.value)} />
+        <input id={id} type="number" step="any" className={`${inputClass} !w-16`} value={draft} placeholder="Auto" onChange={(e) => onText(e.target.value)} />
+      </div>
+    );
+  } else if (kind === 'size') {
+    control = (
+      <div className="flex items-center gap-1">
+        {['50%', '100%'].map((v) => (
+          <button key={v} type="button" aria-label={`${label} ${v}`} className={`${chip} border border-stone-300`} onClick={() => pick(v)}>
+            {v}
+          </button>
+        ))}
+        <button type="button" aria-label={`${label} auto`} className={`${chip} border border-stone-300`} onClick={() => pick('')}>Auto</button>
+        <input id={id} className={`${inputClass} min-w-0`} value={draft} placeholder="px" onChange={(e) => onText(e.target.value)} />
+      </div>
+    );
   } else {
     control = (
       <input
         id={id}
-        type={kind === 'number' ? 'number' : 'text'}
-        step={kind === 'number' ? 'any' : undefined}
+        type="text"
         className={inputClass}
         value={draft}
         onChange={(e) => onText(e.target.value)}
