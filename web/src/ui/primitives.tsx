@@ -40,7 +40,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-stone-100 p-0.5">
+    <div role="radiogroup" aria-label={label} className="glass-segmented flex rounded-lg bg-stone-100 p-0.5">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -52,7 +52,7 @@ export function Segmented<T extends string>({
             aria-label={o.title}
             title={o.title}
             onClick={() => onChange(o.value)}
-            className={`flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition ${
+            className={`glass-segmented-option flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition ${
               active ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-800'
             }`}
           >

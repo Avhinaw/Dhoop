@@ -60,14 +60,14 @@ export function ViewportControls() {
   return (
     <div
       data-keep-selection
-      className="w-full rounded-lg border border-stone-200 bg-white/95 shadow-sm"
+      className="glass-viewport w-full rounded-lg border border-stone-200 bg-white/95 shadow-sm"
     >
       {/* Compact Header */}
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-stone-50 transition-colors rounded-lg"
+        className="glass-viewport-trigger flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left transition-colors"
       >
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-stone-800">
@@ -117,7 +117,7 @@ export function ViewportControls() {
                   {preset.label} · {preset.width} × {preset.height}
                 </option>
               ))}
-              <option value="custom">Custom size</option>
+              <option value="custom">Custom Size</option>
             </select>
           </label>
 

@@ -103,9 +103,9 @@ export function TopBar({ onOpenThemes, onOpenFlow, onOpenCloud, onOpenBuild }: {
             type="button"
             onClick={() => void saveActiveCloudProject()}
             className="inline-flex h-8 items-center rounded-lg bg-orange-600 px-2.5 text-xs font-semibold text-white transition hover:bg-orange-700"
-            title={`Save ${activeCloudProject.name} to the cloud`}
+            title={`Save ${activeCloudProject.name} to the Cloud`}
           >
-            Save cloud
+            Save to Cloud
           </button>
         )}
         {activeCloudProject && (

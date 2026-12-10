@@ -15,7 +15,7 @@ export function CopyCodeButton({ getCode, compact }: { getCode: () => string; co
     setTimeout(() => setStatus('idle'), 2000);
   };
 
-  const label = { idle: 'Copy code', copied: 'Copied!', failed: 'Copy failed' }[status];
+  const label = { idle: 'Copy Code', copied: 'Copied!', failed: 'Copy Failed' }[status];
 
   return (
     <button
