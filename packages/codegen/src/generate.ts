@@ -34,9 +34,15 @@ function setAttribute(element: JsxElement, name: string, value: string): void {
 
 function logicActionStatement(action: LogicAction): string | null {
   if (action.type === 'navigate' && action.screenId) return `navigate(${JSON.stringify(action.screenId)});`;
-  if (action.type === 'apiRequest' && action.requestId) return `void runApiRequest(${JSON.stringify(action.requestId)});`;
+  if (action.type === 'apiRequest' && action.requestId) {
+    const run = `runApiRequest(${JSON.stringify(action.requestId)})`;
+    if (!action.screenId && !action.message) return `void ${run};`;
+    const success = action.screenId ? `navigate(${JSON.stringify(action.screenId)});` : '';
+    const failure = action.message ? `Alert.alert(${JSON.stringify(action.message)});` : '';
+    return `void ${run}.then((ok) => { if (ok) { ${success} } else { ${failure} } });`;
+  }
   if (action.type === 'setVariable' && action.variableId) return `setInputValue(${JSON.stringify(action.variableId)}, ${JSON.stringify(String(action.value ?? ''))});`;
-  if (action.type === 'showMessage') return `console.log(${JSON.stringify(action.message ?? 'Logic action completed')});`;
+  if (action.type === 'showMessage') return `Alert.alert(${JSON.stringify(action.message ?? 'Logic action completed')});`;
   return null;
 }
 
@@ -113,7 +119,10 @@ function generateScreen(
         .filter((action) => action.trigger === 'onPress')
         .map(logicActionStatement)
         .filter((statement): statement is string => statement !== null)
-        .forEach((statement) => actions.push(statement));
+        .forEach((statement) => {
+          if (statement.includes('Alert.alert')) imports.add('Alert');
+          actions.push(statement);
+        });
       (node.conditionalBehaviors ?? []).forEach((behavior) => {
         const statements = behavior.actions
           .filter((action) => action.trigger === 'onPress')
@@ -230,9 +239,9 @@ const API_CONDITION_HELPER = `function evaluateApiCondition(actual: unknown, ope
 }`;
 
 function requestRunnerSource(): string {
-  return `const runApiRequest = async (requestId: string): Promise<void> => {
+  return `const runApiRequest = async (requestId: string): Promise<boolean> => {
     const request = apiRequests.find((item) => item.id === requestId);
-    if (!request) return;
+    if (!request) return false;
     try {
       const url = replaceApiTokens(request.url, inputValues, true);
       const headers = Object.fromEntries(Object.entries(request.headers).map(([key, value]) => [key, replaceApiTokens(value, inputValues, false)]));
@@ -248,8 +257,10 @@ function requestRunnerSource(): string {
       }
       if (!response.ok) throw new Error(\`API returned HTTP \${response.status} \${response.statusText}\`.trim());
       setApiData((current) => ({ ...current, [requestId]: data }));
+      return true;
     } catch (error) {
       console.error(\`API request "\${request.name}" failed\`, error);
+      return false;
     }
   };`;
 }
@@ -261,8 +272,8 @@ export function generateExpoApp(input: Project): string {
   const screenNames = new UniqueNames();
   const hasConfiguredNavigation = (node: Node): boolean =>
     typeof node.props.navigateTo === 'string' ||
-    (node.actions ?? []).some((action) => action.type === 'navigate' && action.screenId !== undefined) ||
-    (node.conditionalBehaviors ?? []).some((behavior) => behavior.actions.some((action) => action.type === 'navigate' && action.screenId !== undefined)) ||
+    (node.actions ?? []).some((action) => (action.type === 'navigate' || action.type === 'apiRequest') && action.screenId !== undefined) ||
+    (node.conditionalBehaviors ?? []).some((behavior) => behavior.actions.some((action) => (action.type === 'navigate' || action.type === 'apiRequest') && action.screenId !== undefined)) ||
     node.children.some(hasConfiguredNavigation);
   const supportsNavigation =
     project.screens.length > 1 || project.screens.some((screen) => hasConfiguredNavigation(screen.root));

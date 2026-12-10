@@ -20,6 +20,7 @@ import { useShortcuts } from './editor/shortcuts';
 import { TopBar } from './editor/TopBar';
 import { CloudPanel } from './editor/CloudPanel';
 import { FlowBuilder } from './editor/FlowBuilder';
+import { Templates } from './editor/Templates';
 import { BuildPanel } from './editor/BuildPanel';
 import { useEditorStore } from './editor/store';
 import { useUiStore, type LeftTab, type RightTab } from './editor/uiStore';
@@ -49,6 +50,7 @@ export function App() {
   const [cloudOpen, setCloudOpen] = useState(false);
   const [buildOpen, setBuildOpen] = useState(false);
   const [flowOpen, setFlowOpen] = useState(false);
+  const [themesOpen, setThemesOpen] = useState(false);
   const mode = useUiStore((s) => s.mode);
   const theme = useEditorStore((s) => s.project.theme ?? 'light');
   const leftTab = useUiStore((s) => s.leftTab);
@@ -63,7 +65,7 @@ export function App() {
     <div
       className="glass-app flex h-full flex-col bg-white text-stone-900"
     >
-      <TopBar onOpenFlow={() => setFlowOpen(true)} onOpenCloud={() => setCloudOpen(true)} onOpenBuild={() => setBuildOpen(true)} />
+      <TopBar onOpenThemes={() => setThemesOpen(true)} onOpenFlow={() => setFlowOpen(true)} onOpenCloud={() => setCloudOpen(true)} onOpenBuild={() => setBuildOpen(true)} />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
 
@@ -191,6 +193,7 @@ export function App() {
       <DragGhost />
       {cloudOpen && <CloudPanel onClose={() => setCloudOpen(false)} />}
       {flowOpen && <FlowBuilder onClose={() => setFlowOpen(false)} />}
+      {themesOpen && <Templates onClose={() => setThemesOpen(false)} />}
       {buildOpen && <BuildPanel onClose={() => setBuildOpen(false)} />}
     </div>
   );

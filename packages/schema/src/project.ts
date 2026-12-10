@@ -47,6 +47,8 @@ const baseProjectSchema = z.object({
   customCode: customCodeSchema.optional(),
   screens: z.array(screenSchema),
   apiRequests: z.array(apiRequestSchema).optional(),
+  /** Editor-only logic diagram; the runnable form lives in node actions. */
+  flow: z.unknown().optional(),
 });
 
 type Path = (string | number)[];
