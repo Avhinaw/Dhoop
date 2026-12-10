@@ -59,7 +59,7 @@ export function App() {
 
   return (
     <div
-      className="flex h-full flex-col bg-white text-stone-900"
+      className="glass-app flex h-full flex-col bg-white text-stone-900"
     >
       <TopBar onOpenCloud={() => setCloudOpen(true)} onOpenBuild={() => setBuildOpen(true)} />
 
@@ -68,12 +68,12 @@ export function App() {
         {/* Left Sidebar */}
         <aside
           data-editor-theme={theme}
-          className={`relative flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-stone-200 bg-white transition-[width] duration-200 ease-in-out ${leftCollapsed ? 'w-11' : 'w-72'
+          className={`glass-sidebar relative flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-stone-200 bg-white transition-[width] duration-200 ease-in-out ${leftCollapsed ? 'w-11' : 'w-72'
             }`}
           aria-label="Library"
         >
           {/* Sidebar Header */}
-          <div className="flex h-10 shrink-0 items-center justify-between border-b border-stone-200 px-2">
+          <div className="glass-panel-header flex h-10 shrink-0 items-center justify-between border-b border-stone-200 px-2">
             {!leftCollapsed && (
               <span className="text-xs font-semibold text-stone-700">
                 Library
@@ -119,18 +119,18 @@ export function App() {
         </aside>
 
         {/* Main Canvas */}
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <main className="glass-workspace flex min-h-0 min-w-0 flex-1 flex-col">
           <Canvas />
         </main>
 
         {/* Right Inspector */}
         <aside
           data-editor-theme={theme}
-          className={`flex shrink-0 flex-col bg-background transition-[width] duration-200 ease-in-out ${rightCollapsed ? 'w-11' : 'w-80'
+          className={`glass-sidebar glass-inspector flex shrink-0 flex-col bg-background transition-[width] duration-200 ease-in-out ${rightCollapsed ? 'w-11' : 'w-80'
             }`}
         >
           {/* Header */}
-          <div className="flex h-10 shrink-0 items-center justify-between border-b border-border border-stone-200 px-2">
+          <div className="glass-panel-header flex h-10 shrink-0 items-center justify-between border-b border-border border-stone-200 px-2">
             {!rightCollapsed && (
               <span className="truncate text-xs font-semibold text-foreground">
                 Inspector

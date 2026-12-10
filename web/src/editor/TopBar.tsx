@@ -27,11 +27,11 @@ export function TopBar({ onOpenCloud, onOpenBuild }: { onOpenCloud?: () => void;
   const saveMessage = useCloudStore((s) => s.saveMessage);
 
   return (
-    <header data-editor-theme={theme} className="relative flex min-h-11 shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-white px-3 py-1.5">
+    <header data-editor-theme={theme} className="glass-topbar relative flex min-h-11 shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-white px-3 py-1.5">
 
       {/* Branding */}
       <div className="flex min-w-0 items-center gap-2">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-600 text-white">
+        <div className="glass-brand-mark flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-600 text-white">
           <Sun className="h-3.5 w-3.5" aria-hidden />
         </div>
 
@@ -82,7 +82,7 @@ export function TopBar({ onOpenCloud, onOpenBuild }: { onOpenCloud?: () => void;
       </div>
 
       {/* Actions */}
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="glass-topbar-actions flex shrink-0 items-center gap-1">
         <button
           type="button"
           onClick={onOpenCloud}

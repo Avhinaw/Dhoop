@@ -1,7 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --accent: #ea580c;
+  --accent: #ff8a4c;
+  --glass-bg: rgba(12, 18, 29, 0.72);
+  --glass-bg-strong: rgba(18, 27, 42, 0.88);
+  --glass-bg-soft: rgba(255, 255, 255, 0.055);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-strong: rgba(255, 255, 255, 0.24);
+  --glass-text: #f8fafc;
+  --glass-muted: #94a3b8;
+  --glass-dim: #64748b;
+  --glass-shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
 }
 
 html,
@@ -12,13 +21,307 @@ body,
 
 body {
   margin: 0;
-  background: #f5f5f4;
-  color: #1c1917;
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  overflow: hidden;
+  background: #070b13;
+  color: var(--glass-text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Dotted canvas backdrop */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* The editor shell uses a dark ambient workspace. The phone preview remains isolated and light. */
+.glass-app {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 15% 8%, rgba(255, 136, 72, 0.16), transparent 28%),
+    radial-gradient(circle at 78% 18%, rgba(76, 124, 255, 0.13), transparent 30%),
+    linear-gradient(135deg, #070b13 0%, #0d1422 48%, #08101c 100%) !important;
+  color: var(--glass-text) !important;
+}
+
+.glass-app::before,
+.glass-app::after {
+  position: absolute;
+  z-index: -1;
+  border-radius: 999px;
+  content: '';
+  pointer-events: none;
+  filter: blur(12px);
+}
+
+.glass-app::before {
+  top: 11%;
+  left: 28%;
+  width: 260px;
+  height: 260px;
+  background: rgba(255, 118, 73, 0.09);
+  animation: glass-float 14s ease-in-out infinite;
+}
+
+.glass-app::after {
+  right: 16%;
+  bottom: 8%;
+  width: 320px;
+  height: 320px;
+  background: rgba(70, 111, 255, 0.08);
+  animation: glass-float 18s ease-in-out infinite reverse;
+}
+
+.glass-topbar,
+.glass-sidebar,
+.glass-panel-header {
+  border-color: var(--glass-border) !important;
+  background: rgba(10, 16, 27, 0.68) !important;
+  color: var(--glass-text) !important;
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+}
+
+.glass-topbar {
+  min-height: 54px !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 40px rgba(0, 0, 0, 0.16);
+}
+
+.glass-sidebar {
+  border-right-color: var(--glass-border) !important;
+  box-shadow: inset -1px 0 rgba(255, 255, 255, 0.025);
+}
+
+.glass-inspector {
+  border-left: 1px solid var(--glass-border);
+  border-right: 0;
+}
+
+.glass-workspace {
+  position: relative;
+  background: rgba(6, 11, 19, 0.32);
+}
+
+.glass-brand-mark {
+  border: 1px solid rgba(255, 202, 168, 0.42);
+  border-radius: 10px !important;
+  background: linear-gradient(145deg, #ff9d62, #ed5b2a) !important;
+  box-shadow: 0 0 24px rgba(255, 124, 61, 0.28), inset 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.glass-topbar-actions > button,
+.glass-topbar-actions > div > button,
+.glass-topbar-actions [aria-label='Undo'],
+.glass-topbar-actions [aria-label='Redo'] {
+  border: 1px solid transparent;
+  color: #cbd5e1 !important;
+  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.glass-topbar-actions > button:hover,
+.glass-topbar-actions > div > button:hover,
+.glass-topbar-actions [aria-label='Undo']:hover,
+.glass-topbar-actions [aria-label='Redo']:hover {
+  border-color: var(--glass-border);
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: #fff !important;
+  transform: translateY(-1px);
+}
+
+.glass-app .bg-orange-600,
+.glass-app .bg-orange-700 {
+  background: linear-gradient(135deg, #ff995f, #f26531) !important;
+  box-shadow: 0 8px 22px rgba(242, 101, 49, 0.24);
+}
+
+.glass-app .text-stone-900,
+.glass-app .text-stone-800,
+.glass-app .text-stone-700,
+.glass-app .text-neutral-900,
+.glass-app .text-neutral-800,
+.glass-app .text-neutral-700,
+.glass-app .text-foreground {
+  color: var(--glass-text) !important;
+}
+
+.glass-app .text-stone-600,
+.glass-app .text-stone-500,
+.glass-app .text-stone-400,
+.glass-app .text-neutral-600,
+.glass-app .text-neutral-500,
+.glass-app .text-neutral-400,
+.glass-app .text-muted-foreground {
+  color: var(--glass-muted) !important;
+}
+
+.glass-app .border-stone-200,
+.glass-app .border-stone-300,
+.glass-app .border-neutral-200,
+.glass-app .border-neutral-300,
+.glass-app .border-border {
+  border-color: var(--glass-border) !important;
+}
+
+.glass-app .bg-stone-50,
+.glass-app .bg-neutral-50,
+.glass-app .bg-white,
+.glass-app .bg-background {
+  background-color: transparent !important;
+}
+
+.glass-app input:not([type='color']),
+.glass-app select,
+.glass-app textarea {
+  border-color: var(--glass-border) !important;
+  background: rgba(255, 255, 255, 0.065) !important;
+  color: var(--glass-text) !important;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.045);
+}
+
+.glass-app input::placeholder,
+.glass-app textarea::placeholder {
+  color: #64748b !important;
+}
+
+.glass-app input:focus,
+.glass-app select:focus,
+.glass-app textarea:focus {
+  border-color: rgba(255, 153, 95, 0.7) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 138, 76, 0.14), inset 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+
+.glass-app [role='tablist'] {
+  border-color: var(--glass-border) !important;
+  scrollbar-width: none;
+}
+
+.glass-app [role='tablist']::-webkit-scrollbar {
+  display: none;
+}
+
+.glass-app [role='tab'] {
+  border-bottom-color: transparent !important;
+  color: var(--glass-muted) !important;
+  transition: color 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.glass-app [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--accent) !important;
+  color: #fff !important;
+  text-shadow: 0 0 16px rgba(255, 153, 95, 0.3);
+}
+
+.glass-app [role='tab']:hover {
+  background: rgba(255, 255, 255, 0.055);
+  color: #fff !important;
+}
+
+.glass-app [role='radiogroup'] {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid var(--glass-border);
+}
+
+.glass-app [role='radio'][aria-checked='true'] {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #fff !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18), inset 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.glass-app [role='radio'] {
+  color: var(--glass-muted) !important;
+}
+
+.glass-app .rounded-xl,
+.glass-app .rounded-lg.border,
+.glass-app details {
+  border-color: var(--glass-border) !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.045);
+}
+
+.glass-app details[open] {
+  background: rgba(255, 255, 255, 0.065) !important;
+}
+
+.glass-app .rounded-xl,
+.glass-app .rounded-lg,
+.glass-app button,
+.glass-app input,
+.glass-app select,
+.glass-app textarea {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: ease;
+}
+
+.glass-app button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.glass-app button:focus-visible,
+.glass-app [role='tab']:focus-visible,
+.glass-app [role='radio']:focus-visible {
+  outline: 2px solid rgba(255, 153, 95, 0.8);
+  outline-offset: 2px;
+}
+
+.glass-app .canvas-bg {
+  background-color: transparent !important;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    radial-gradient(circle at 50% 45%, rgba(91, 122, 192, 0.11), transparent 42%) !important;
+  background-size: 32px 32px, 32px 32px, 100% 100% !important;
+}
+
+.glass-app .canvas-surface {
+  animation: glass-surface-in 500ms ease both;
+}
+
+.glass-app .canvas-surface > * {
+  filter: drop-shadow(0 18px 32px rgba(0, 0, 0, 0.2));
+}
+
+.glass-app .glass-sidebar > div:first-child,
+.glass-app .glass-panel-header {
+  box-shadow: inset 0 -1px rgba(255, 255, 255, 0.045);
+}
+
+/* Keep the actual mobile preview visually faithful to the selected app theme. */
+.glass-app [data-mobile-preview],
+.glass-app [data-mobile-preview] * {
+  color-scheme: light;
+}
+
+.glass-app [data-mobile-preview] .bg-white {
+  background-color: #fff !important;
+}
+
+@keyframes glass-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(18px, -14px, 0) scale(1.06); }
+}
+
+@keyframes glass-surface-in {
+  from { opacity: 0.72; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Dotted canvas backdrop retained for non-editor surfaces. */
 .canvas-bg {
   background-color: #f5f5f4;
   background-image: radial-gradient(#d6d3d1 1px, transparent 1px);
@@ -35,64 +338,6 @@ body {
   color-scheme: light;
   background-color: #fff;
   color: #1c1917;
-}
-
-[data-editor-theme='dark'] .bg-white:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] [class~='bg-white/80']:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] [class~='bg-white/95']:not([data-mobile-preview]):not([data-mobile-preview] *) {
-  background-color: #1c1917;
-}
-
-[data-editor-theme='dark'] .bg-stone-50:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .bg-neutral-50:not([data-mobile-preview]):not([data-mobile-preview] *) {
-  background-color: #1c1917;
-}
-
-[data-editor-theme='dark'] .bg-stone-100:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .bg-stone-200:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .bg-neutral-100:not([data-mobile-preview]):not([data-mobile-preview] *) {
-  background-color: #292524;
-}
-
-[data-editor-theme='dark'] .text-stone-900:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .text-stone-800:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .text-stone-700:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .text-neutral-900:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .text-neutral-800:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .text-neutral-700:not([data-mobile-preview]):not([data-mobile-preview] *) {
-  color: #f5f5f4;
-}
-
-[data-editor-theme='dark'] .text-stone-600:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .text-stone-500:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .text-neutral-600:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .text-neutral-500:not([data-mobile-preview]):not([data-mobile-preview] *) {
-  color: #d6d3d1;
-}
-
-[data-editor-theme='dark'] .text-stone-400:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .text-neutral-400:not([data-mobile-preview]):not([data-mobile-preview] *) {
-  color: #a8a29e;
-}
-
-[data-editor-theme='dark'] .border-stone-200:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .border-stone-300:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .border-neutral-200:not([data-mobile-preview]):not([data-mobile-preview] *),
-[data-editor-theme='dark'] .border-neutral-300:not([data-mobile-preview]):not([data-mobile-preview] *) {
-  border-color: #44403c;
-}
-
-[data-editor-theme='dark'] .text-red-700:not([data-mobile-preview]):not([data-mobile-preview] *) {
-  color: #fca5a5;
-}
-
-[data-editor-theme='dark'] .border-red-300:not([data-mobile-preview]):not([data-mobile-preview] *) {
-  border-color: #7f1d1d;
-}
-
-[data-editor-theme='dark'] .canvas-bg {
-  background-color: #0c0a09;
-  background-image: radial-gradient(#44403c 1px, transparent 1px);
 }
 
 /* No accidental text selection or image dragging while pushing things around the canvas */
