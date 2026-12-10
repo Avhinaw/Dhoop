@@ -9,7 +9,7 @@ import { useUiStore, type Mode } from './uiStore';
 import { saveActiveCloudProject } from './CloudPanel';
 import { useCloudStore } from './cloudStore';
 
-export function TopBar({ onOpenCloud, onOpenBuild }: { onOpenCloud?: () => void; onOpenBuild?: () => void }) {
+export function TopBar({ onOpenFlow, onOpenCloud, onOpenBuild }: { onOpenFlow?: () => void; onOpenCloud?: () => void; onOpenBuild?: () => void }) {
   const name = useEditorStore((s) => s.project.name);
   const canUndo = useEditorStore((s) => s.past.length > 0);
   const canRedo = useEditorStore((s) => s.future.length > 0);
@@ -83,6 +83,9 @@ export function TopBar({ onOpenCloud, onOpenBuild }: { onOpenCloud?: () => void;
 
       {/* Actions */}
       <div className="glass-topbar-actions flex shrink-0 items-center gap-1">
+        <button type="button" onClick={onOpenFlow} className="inline-flex h-8 items-center rounded-lg bg-orange-600 px-2.5 text-xs font-semibold text-white">
+          Logic flow
+        </button>
         <button
           type="button"
           onClick={onOpenCloud}
