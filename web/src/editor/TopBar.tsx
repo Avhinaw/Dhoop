@@ -6,7 +6,8 @@ import { CopyCodeButton } from '../CopyCodeButton';
 import { IconButton, Segmented, useCommitError } from '../ui/primitives';
 import { useEditorStore } from './store';
 import { useUiStore, type Mode } from './uiStore';
-import { exportActiveCloudProjectZip, saveActiveCloudProject } from './CloudPanel';
+import { exportActiveCloudProjectZip, saveActiveCloudProject, saveCurrentEditorAsCloudProject } from './CloudPanel';
+import { hasSavedSession } from './cloudApi';
 import { useCloudStore } from './cloudStore';
 
 export function TopBar({ onOpenThemes, onOpenFlow, onOpenCloud, onOpenBuild }: { onOpenThemes?: () => void; onOpenFlow?: () => void; onOpenCloud?: () => void; onOpenBuild?: () => void }) {
@@ -98,42 +99,68 @@ export function TopBar({ onOpenThemes, onOpenFlow, onOpenCloud, onOpenBuild }: {
           <Cloud className="h-3.5 w-3.5" aria-hidden />
           Projects
         </button>
-        {activeCloudProject && (
-          <button
-            type="button"
-            onClick={() => void saveActiveCloudProject()}
-            className="inline-flex h-8 items-center rounded-lg bg-orange-600 px-2.5 text-xs font-semibold text-white transition hover:bg-orange-700"
-            title={`Save ${activeCloudProject.name} to the Cloud`}
-          >
-            Save to Cloud
-          </button>
-        )}
-        {activeCloudProject && (
-          <button
-            type="button"
-            onClick={() => {
-              const { slug } = generateExpoProject(useEditorStore.getState().project);
-              void exportActiveCloudProjectZip(slug).catch((error: unknown) => {
-                const msg = error instanceof Error ? error.message : 'Export failed';
+        <button
+          type="button"
+          onClick={() => {
+            if (activeCloudProject) {
+              void saveActiveCloudProject();
+            } else if (hasSavedSession()) {
+              void saveCurrentEditorAsCloudProject().catch((error: unknown) => {
+                const msg = error instanceof Error ? error.message : 'Save failed';
                 useCloudStore.getState().setSaveMessage(`Save failed: ${msg}`);
               });
-            }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
-            title="Export multi-file Expo project ZIP"
-          >
-            <Archive className="h-3.5 w-3.5" aria-hidden /> Export ZIP
-          </button>
-        )}
-        {activeCloudProject && (
-          <button
-            type="button"
-            onClick={onOpenBuild}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-100"
-            title="Build an Android APK"
-          >
-            <Download className="h-3.5 w-3.5" /> Build APK
-          </button>
-        )}
+            } else {
+              onOpenCloud?.();
+            }
+          }}
+          className="inline-flex h-8 items-center rounded-lg bg-orange-600 px-2.5 text-xs font-semibold text-white transition hover:bg-orange-700"
+          title={
+            activeCloudProject
+              ? `Save ${activeCloudProject.name} to the Cloud`
+              : 'Save current app to the Cloud'
+          }
+        >
+          Save to Cloud
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (!activeCloudProject && !hasSavedSession()) {
+              onOpenCloud?.();
+              return;
+            }
+            const { slug } = generateExpoProject(useEditorStore.getState().project);
+            void exportActiveCloudProjectZip(slug).catch((error: unknown) => {
+              const msg = error instanceof Error ? error.message : 'Export failed';
+              useCloudStore.getState().setSaveMessage(`Save failed: ${msg}`);
+            });
+          }}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
+          title="Export multi-file Expo project ZIP"
+        >
+          <Archive className="h-3.5 w-3.5" aria-hidden /> Export ZIP
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (activeCloudProject) {
+              onOpenBuild?.();
+            } else if (hasSavedSession()) {
+              void saveCurrentEditorAsCloudProject()
+                .then(() => onOpenBuild?.())
+                .catch((error: unknown) => {
+                  const msg = error instanceof Error ? error.message : 'Could not save project';
+                  useCloudStore.getState().setSaveMessage(`Save failed: ${msg}`);
+                });
+            } else {
+              onOpenCloud?.();
+            }
+          }}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-100"
+          title="Build an Android APK"
+        >
+          <Download className="h-3.5 w-3.5" /> Build APK
+        </button>
         <IconButton label="Undo" onClick={undo} disabled={!canUndo}>
           <Undo2 className="h-3.5 w-3.5" aria-hidden />
         </IconButton>

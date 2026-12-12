@@ -4,6 +4,7 @@ import { generateExpoProject } from '@dhoop/codegen';
 import { CopyCodeButton } from '../../CopyCodeButton';
 import { JsonView } from '../../JsonView';
 import { exportActiveCloudProjectZip } from '../CloudPanel';
+import { hasSavedSession } from '../cloudApi';
 import { useCloudStore } from '../cloudStore';
 import { useEditorStore } from '../store';
 
@@ -11,6 +12,7 @@ import { useEditorStore } from '../store';
 export function CodePanel() {
   const project = useEditorStore((s) => s.project);
   const activeCloudProject = useCloudStore((s) => s.activeProject);
+  const canExportCloud = Boolean(activeCloudProject) || hasSavedSession();
   const [selectedFile, setSelectedFile] = useState<string>('App.tsx');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -62,11 +64,11 @@ export function CodePanel() {
           <button
             type="button"
             onClick={() => void handleDownloadZip()}
-            disabled={exporting || !result.generated || !activeCloudProject}
+            disabled={exporting || !result.generated || !canExportCloud}
             title={
-              activeCloudProject
+              canExportCloud
                 ? 'Save to cloud and download multi-file Expo ZIP'
-                : 'Open a cloud project to download ZIP'
+                : 'Sign in via Projects to download ZIP'
             }
             className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-xs font-medium text-orange-700 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -80,9 +82,9 @@ export function CodePanel() {
         </div>
       </div>
 
-      {!activeCloudProject && (
+      {!canExportCloud && (
         <p className="mb-2 text-[11px] text-stone-500">
-          Open or save a project in <span className="font-medium text-stone-700">Projects</span> to download the full Expo ZIP from the API.
+          Sign in via <span className="font-medium text-stone-700">Projects</span> to download the full Expo ZIP from the API.
         </p>
       )}
 

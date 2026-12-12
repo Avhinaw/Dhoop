@@ -620,7 +620,9 @@ describe('free-form positioning (Advanced)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Code' }));
     expect(screen.getByRole('tab', { name: 'App.tsx' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'package.json' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Export ZIP' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Export ZIP' }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('button', { name: 'Save to Cloud' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Build APK' })).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'src/screens/HomeScreen.tsx' }));
     expect(screen.getByText(/position: 'absolute'/)).toBeTruthy();
   });

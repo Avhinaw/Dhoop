@@ -78,13 +78,42 @@ export async function saveActiveCloudProject(): Promise<void> {
   }
 }
 
+export async function saveCurrentEditorAsCloudProject(customName?: string): Promise<ProjectSummary> {
+  const project = useEditorStore.getState().project;
+  const name = (customName ?? project.name).trim() || 'Untitled';
+  const created = await apiRequest<ProjectSummary>('/projects', {
+    method: 'POST',
+    body: {
+      name,
+      description: project.metadata?.description ?? '',
+      schemaVersion: project.schemaVersion,
+      screens: project.screens,
+      theme: project.theme ?? 'light',
+      apiRequests: project.apiRequests ?? [],
+      metadata: project.metadata ?? {},
+      designTokens: project.designTokens ?? {},
+      variables: project.variables ?? [],
+      navigation: project.navigation ?? {},
+      assets: project.assets ?? [],
+      customCode: project.customCode ?? {},
+    },
+  });
+  useCloudStore.getState().setActiveProject({ id: created.id, name: created.name, revision: created.revision });
+  useCloudStore.getState().setSaveMessage(`Saved "${created.name}" to the Cloud.`);
+  return created;
+}
+
 export async function exportActiveCloudProjectZip(slug = 'dhoop-app'): Promise<void> {
-  const active = useCloudStore.getState().activeProject;
-  if (!active) throw new Error('Open or create a cloud project before exporting.');
-  await saveActiveCloudProject();
-  const saveMessage = useCloudStore.getState().saveMessage;
-  if (saveMessage?.startsWith('Save failed:')) {
-    throw new Error(saveMessage);
+  let active = useCloudStore.getState().activeProject;
+  if (!active) {
+    const created = await saveCurrentEditorAsCloudProject();
+    active = { id: created.id, name: created.name, revision: created.revision };
+  } else {
+    await saveActiveCloudProject();
+    const saveMessage = useCloudStore.getState().saveMessage;
+    if (saveMessage?.startsWith('Save failed:')) {
+      throw new Error(saveMessage);
+    }
   }
   const blob = await downloadProjectZip(active.id);
   const url = URL.createObjectURL(blob);
@@ -241,6 +270,14 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
     setActiveProject(null);
     setProjects([]);
     setNotice(allDevices ? 'Signed out of all devices.' : 'Signed out.');
+  };
+
+  const saveCurrentAsProject = async () => {
+    const created = await saveCurrentEditorAsCloudProject(newName.trim() || undefined);
+    setNewName('');
+    await loadProjects();
+    useCloudStore.getState().setActiveProject({ id: created.id, name: created.name, revision: created.revision });
+    onClose();
   };
 
   const createProject = async () => {
@@ -419,9 +456,10 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
                 </form>
               </div>
 
-              <form className="mb-4 flex gap-2 rounded-xl border border-stone-200 bg-white p-3" onSubmit={(event) => { event.preventDefault(); void perform(createProject); }}>
-                <input aria-label="New project name" className={fieldClass} maxLength={100} placeholder="New project name" value={newName} onChange={(event) => setNewName(event.target.value)} />
-                <button className={primaryButtonClass} type="submit" disabled={busy}>Create project</button>
+              <form className="mb-4 flex flex-wrap gap-2 rounded-xl border border-stone-200 bg-white p-3" onSubmit={(event) => { event.preventDefault(); void perform(createProject); }}>
+                <input aria-label="New project name" className={`${fieldClass} min-w-44 flex-1`} maxLength={100} placeholder="New project name" value={newName} onChange={(event) => setNewName(event.target.value)} />
+                <button className={primaryButtonClass} type="button" disabled={busy} onClick={() => void perform(saveCurrentAsProject)}>Save current app</button>
+                <button className={buttonClass} type="submit" disabled={busy}>Create blank</button>
               </form>
 
               {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
