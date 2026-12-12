@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiRequest, hasSavedSession, saveSession, type AuthTokens } from './cloudApi';
+import { apiRequest, downloadProjectZip, exportProject, hasSavedSession, saveSession, type AuthTokens } from './cloudApi';
 import { useCloudStore } from './cloudStore';
 
 const session = (accessToken: string, refreshToken: string): AuthTokens => ({
@@ -49,5 +49,27 @@ describe('cloud API authentication', () => {
     expect(hasSavedSession()).toBe(false);
     expect(useCloudStore.getState().user).toBeNull();
     expect(useCloudStore.getState().activeProject).toBeNull();
+  });
+
+  it('fetches multi-file project export and ZIP blob with auth', async () => {
+    saveSession(session('valid-access', 'valid-refresh'));
+    const fetchMock = vi
+      .fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ slug: 'demo-app', files: { 'App.tsx': '// app' } }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(new Response(new Blob(['PK\x03\x04'], { type: 'application/zip' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(exportProject('proj-1')).resolves.toEqual({
+      slug: 'demo-app',
+      files: { 'App.tsx': '// app' },
+    });
+    const zipBlob = await downloadProjectZip('proj-1');
+    expect(zipBlob.size).toBeGreaterThan(0);
+
+    expect(fetchMock.mock.calls[0]?.[0]).toContain('/projects/proj-1/export');
+    expect(fetchMock.mock.calls[1]?.[0]).toContain('/projects/proj-1/export/zip');
+    expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get('Authorization')).toBe('Bearer valid-access');
   });
 });

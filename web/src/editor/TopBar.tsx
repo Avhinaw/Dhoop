@@ -1,12 +1,12 @@
 
-import { Cloud, Download, Redo2, Sun, Undo2 } from 'lucide-react';
-import { generateExpoApp } from '@dhoop/codegen';
+import { Archive, Cloud, Download, Redo2, Sun, Undo2 } from 'lucide-react';
+import { generateExpoApp, generateExpoProject } from '@dhoop/codegen';
 import type { AppTheme } from '@dhoop/schema';
 import { CopyCodeButton } from '../CopyCodeButton';
 import { IconButton, Segmented, useCommitError } from '../ui/primitives';
 import { useEditorStore } from './store';
 import { useUiStore, type Mode } from './uiStore';
-import { saveActiveCloudProject } from './CloudPanel';
+import { exportActiveCloudProjectZip, saveActiveCloudProject } from './CloudPanel';
 import { useCloudStore } from './cloudStore';
 
 export function TopBar({ onOpenThemes, onOpenFlow, onOpenCloud, onOpenBuild }: { onOpenThemes?: () => void; onOpenFlow?: () => void; onOpenCloud?: () => void; onOpenBuild?: () => void }) {
@@ -106,6 +106,22 @@ export function TopBar({ onOpenThemes, onOpenFlow, onOpenCloud, onOpenBuild }: {
             title={`Save ${activeCloudProject.name} to the Cloud`}
           >
             Save to Cloud
+          </button>
+        )}
+        {activeCloudProject && (
+          <button
+            type="button"
+            onClick={() => {
+              const { slug } = generateExpoProject(useEditorStore.getState().project);
+              void exportActiveCloudProjectZip(slug).catch((error: unknown) => {
+                const msg = error instanceof Error ? error.message : 'Export failed';
+                useCloudStore.getState().setSaveMessage(`Save failed: ${msg}`);
+              });
+            }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
+            title="Export multi-file Expo project ZIP"
+          >
+            <Archive className="h-3.5 w-3.5" aria-hidden /> Export ZIP
           </button>
         )}
         {activeCloudProject && (

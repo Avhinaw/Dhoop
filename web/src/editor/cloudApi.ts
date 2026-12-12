@@ -55,6 +55,11 @@ export interface ProjectVersion {
 
 export type FullProject = ProjectSummary & Omit<ProjectData, 'updatedAt' | 'revision'> & { revision: number; updatedAt: string };
 
+export interface ProjectExport {
+  slug: string;
+  files: Record<string, string>;
+}
+
 export type BuildStatus = 'queued' | 'dispatching' | 'in_progress' | 'succeeded' | 'failed' | 'cancelled' | 'timed_out';
 
 export interface BuildRecord {
@@ -210,11 +215,9 @@ export async function apiRequest<T>(
   return (await response.json()) as T;
 }
 
-/** Download an authenticated binary without exposing the access token in a URL. */
-export async function downloadBuild(buildId: string): Promise<Blob> {
-  const path = `/builds/${encodeURIComponent(buildId)}/download`;
+async function downloadBinary(path: string, authError: string, failurePrefix: string): Promise<Blob> {
   const tokens = readTokens();
-  if (!tokens) throw new Error('Sign in to download builds.');
+  if (!tokens) throw new Error(authError);
   let response = await fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${tokens.accessToken}` } });
   if (response.status === 401) {
     await refreshSession();
@@ -225,9 +228,26 @@ export async function downloadBuild(buildId: string): Promise<Blob> {
   if (!response.ok) {
     let payload: unknown;
     try { payload = await response.json(); } catch { payload = undefined; }
-    throw new Error(errorMessage(payload, `APK download failed (${response.status})`));
+    throw new Error(errorMessage(payload, `${failurePrefix} (${response.status})`));
   }
   return response.blob();
+}
+
+/** Download an authenticated binary without exposing the access token in a URL. */
+export function downloadBuild(buildId: string): Promise<Blob> {
+  return downloadBinary(`/builds/${encodeURIComponent(buildId)}/download`, 'Sign in to download builds.', 'APK download failed');
+}
+
+export function exportProject(projectId: string): Promise<ProjectExport> {
+  return apiRequest<ProjectExport>(`${projectPath(projectId)}/export`);
+}
+
+export function downloadProjectZip(projectId: string): Promise<Blob> {
+  return downloadBinary(
+    `${projectPath(projectId)}/export/zip`,
+    'Sign in to export projects.',
+    'Project export failed',
+  );
 }
 
 export function buildPath(buildId?: string): string {

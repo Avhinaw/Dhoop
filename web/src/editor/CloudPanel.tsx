@@ -4,6 +4,7 @@ import type { Project } from '@dhoop/schema';
 import {
   apiRequest,
   clearSession,
+  downloadProjectZip,
   getRefreshToken,
   hasSavedSession,
   projectPath,
@@ -75,6 +76,23 @@ export async function saveActiveCloudProject(): Promise<void> {
   } catch (error) {
     useCloudStore.getState().setSaveMessage(`Save failed: ${messageOf(error)}`);
   }
+}
+
+export async function exportActiveCloudProjectZip(slug = 'dhoop-app'): Promise<void> {
+  const active = useCloudStore.getState().activeProject;
+  if (!active) throw new Error('Open or create a cloud project before exporting.');
+  await saveActiveCloudProject();
+  const saveMessage = useCloudStore.getState().saveMessage;
+  if (saveMessage?.startsWith('Save failed:')) {
+    throw new Error(saveMessage);
+  }
+  const blob = await downloadProjectZip(active.id);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${slug}-expo.zip`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function AuthForm({ onSignedIn }: { onSignedIn: (user: AuthUser) => void }) {

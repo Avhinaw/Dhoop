@@ -618,6 +618,10 @@ describe('free-form positioning (Advanced)', () => {
 
   it('exports the absolute styles in the generated code', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Code' }));
+    expect(screen.getByRole('tab', { name: 'App.tsx' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'package.json' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export ZIP' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'src/screens/HomeScreen.tsx' }));
     expect(screen.getByText(/position: 'absolute'/)).toBeTruthy();
   });
 });
