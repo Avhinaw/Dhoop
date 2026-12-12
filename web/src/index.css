@@ -192,3 +192,38 @@ textarea {
 .glass-app .glass-viewport-trigger .text-stone-500 {
   color: #aeb7c7 !important;
 }
+
+/* Accessible editor text hierarchy. Keep the app preview's own theme untouched. */
+.glass-app :is(
+  .text-stone-900, .text-stone-800, .text-stone-700,
+  .text-neutral-900, .text-neutral-800, .text-neutral-700,
+  .text-slate-900, .text-slate-800, .text-slate-700,
+  .text-foreground
+):not([data-mobile-preview] *) {
+  color: #f8fafc !important;
+}
+
+.glass-app :is(
+  .text-stone-600, .text-stone-500,
+  .text-neutral-600, .text-neutral-500,
+  .text-slate-600, .text-slate-500,
+  .text-muted-foreground
+):not([data-mobile-preview] *) {
+  color: #dbe3ee !important;
+}
+
+.glass-app :is(
+  .text-stone-400, .text-stone-300,
+  .text-neutral-400, .text-neutral-300,
+  .text-slate-400, .text-slate-300
+):not([data-mobile-preview] *) {
+  color: #bcc8d8 !important;
+}
+
+.glass-app :is(
+  .hover\:text-stone-900, .hover\:text-stone-800, .hover\:text-stone-700,
+  .hover\:text-neutral-900, .hover\:text-neutral-800, .hover\:text-neutral-700,
+  .hover\:text-slate-900, .hover\:text-slate-800, .hover\:text-slate-700
+):not([data-mobile-preview] *):hover {
+  color: #ffffff !important;
+}
