@@ -88,3 +88,8 @@ export class VersionDto extends VersionSummaryDto {
 export class DeletedDto {
   @ApiPropertyOptional({ example: true }) deleted?: boolean;
 }
+
+export class ProjectExportDto {
+  @ApiProperty({ example: 'my-app' }) slug: string;
+  @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } }) files: Record<string, string>;
+}

@@ -20,7 +20,7 @@ import { ArchiveService } from './archive.service';
 import { BuildFileService } from './build-file.service';
 import type { BuildDto } from './dto/build.dto';
 import type { CreateBuildDto } from './dto/create-build.dto';
-import { generateExpoApp } from './codegen-loader';
+import { generateExpoProject } from './codegen-loader';
 import { GitHubService, type DispatchBuildInput } from './github.service';
 import type { GitHubOidcClaims } from './github-oidc.guard';
 import { Build, type BuildStatus } from './schemas/build.schema';
@@ -105,14 +105,20 @@ export class BuildsService implements OnModuleInit, OnModuleDestroy {
     } else {
       if (file) throw new BadRequestException('Do not upload sourceArchive when sourceMode is editor');
       try {
-        const appSource = generateExpoApp({
+        const generated = generateExpoProject({
           schemaVersion: project.schemaVersion,
           name: project.name,
           screens: project.screens,
           theme: project.theme ?? 'light',
           apiRequests: project.apiRequests ?? [],
+          metadata: project.metadata,
+          designTokens: project.designTokens,
+          variables: project.variables,
+          navigation: project.navigation,
+          assets: project.assets,
+          customCode: project.customCode,
         });
-        sourceArchive = await this.archives.createEditorArchive(appSource);
+        sourceArchive = await this.archives.createProjectArchive(generated.files);
       } catch (error) {
         const detail = error instanceof Error ? error.message.slice(0, 300) : 'invalid project data';
         throw new BadRequestException(`The saved editor project cannot be generated: ${detail}`);

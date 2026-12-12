@@ -2,8 +2,14 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
+export interface GeneratedExpoProject {
+  files: Record<string, string>;
+  slug: string;
+}
+
 interface CodegenModule {
   generateExpoApp(project: unknown): string;
+  generateExpoProject(project: unknown): GeneratedExpoProject;
 }
 
 const candidates = [
@@ -19,3 +25,4 @@ const requireFromApi = createRequire(__filename);
 const codegen = requireFromApi(bundlePath) as CodegenModule;
 
 export const generateExpoApp = codegen.generateExpoApp;
+export const generateExpoProject = codegen.generateExpoProject;

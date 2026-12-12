@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -21,6 +22,7 @@ import { CreateVersionDto, DuplicateProjectDto } from './dto/project-names.dto';
 import {
   ProjectDataDto,
   ProjectDto,
+  ProjectExportDto,
   ProjectListDto,
   VersionDto,
   VersionSummaryDto,
@@ -175,5 +177,36 @@ export class ProjectsController {
     @Param('versionId', ParseObjectIdPipe) versionId: string,
   ): Promise<void> {
     return this.projects.removeVersion(user.id, id, versionId);
+  }
+
+  // ---- export ----
+
+  @Get(':id/export')
+  @ApiOperation({ summary: 'Export a multi-file Expo project as a file map' })
+  @ApiOkResponse({ type: ProjectExportDto })
+  @ApiBadRequestResponse({ description: 'The project cannot be exported' })
+  @ApiNotFoundResponse({ description: 'Project not found' })
+  exportProject(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseObjectIdPipe) id: string,
+  ): Promise<ProjectExportDto> {
+    return this.projects.exportProject(user.id, id);
+  }
+
+  @Get(':id/export/zip')
+  @ApiOperation({ summary: 'Download a multi-file Expo project as a ZIP archive' })
+  @ApiOkResponse({ description: 'ZIP archive of the generated Expo project' })
+  @ApiBadRequestResponse({ description: 'The project cannot be exported' })
+  @ApiNotFoundResponse({ description: 'Project not found' })
+  async exportProjectZip(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const { filename, buffer } = await this.projects.exportProjectZip(user.id, id);
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.send(buffer);
   }
 }

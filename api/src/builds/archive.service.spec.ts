@@ -41,4 +41,17 @@ describe('ArchiveService', () => {
       'exactly one React Native CLI project',
     );
   });
+
+  it('creates a multi-file project ZIP archive with createProjectArchive', async () => {
+    const buffer = await service.createProjectArchive({
+      'App.tsx': 'export default function App() { return null; }\n',
+      'package.json': '{"name":"demo"}\n',
+      'src/screens/HomeScreen.tsx': 'export function HomeScreen() { return null; }\n',
+    });
+
+    expect(Buffer.isBuffer(buffer)).toBe(true);
+    expect(buffer.length).toBeGreaterThan(0);
+    // ZIP magic header PK\x03\x04
+    expect(buffer.subarray(0, 2).toString('utf8')).toBe('PK');
+  });
 });

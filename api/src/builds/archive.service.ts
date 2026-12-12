@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import archiver from 'archiver';
 import path from 'node:path';
 import yauzl, { type Entry, type ZipFile } from 'yauzl';
+import { zipFiles } from '../common/zip';
 
 const MAX_ARCHIVE_ENTRIES = 20_000;
 const MAX_PACKAGE_JSON_BYTES = 1_048_576;
@@ -176,15 +176,11 @@ export class ArchiveService {
   }
 
   createEditorArchive(appSource: string): Promise<Buffer> {
-    return new Promise((resolve, reject) => {
-      const archive = archiver('zip', { zlib: { level: 9 } });
-      const chunks: Buffer[] = [];
-      archive.on('data', (chunk: Buffer) => chunks.push(chunk));
-      archive.on('error', reject);
-      archive.on('end', () => resolve(Buffer.concat(chunks)));
-      archive.append(appSource, { name: 'App.tsx' });
-      void archive.finalize().catch(reject);
-    });
+    return zipFiles({ 'App.tsx': appSource });
+  }
+
+  createProjectArchive(files: Record<string, string>): Promise<Buffer> {
+    return zipFiles(files);
   }
 
   async extractApk(artifactZip: Buffer, maxApkBytes: number): Promise<ApkFile> {

@@ -7,10 +7,13 @@ import type { ListProjectsDto } from './dto/list-projects.dto';
 import type {
   ProjectDataDto,
   ProjectDto,
+  ProjectExportDto,
   ProjectListDto,
   VersionDto,
   VersionSummaryDto,
 } from './dto/project.dto';
+import { generateExpoProject } from '../builds/codegen-loader';
+import { zipFiles } from '../common/zip';
 import type { SaveProjectDataDto } from './dto/save-project-data.dto';
 import type { UpdateProjectDto } from './dto/update-project.dto';
 import {
@@ -262,6 +265,36 @@ export class ProjectsService {
   async removeVersion(ownerId: string, id: string, versionId: string): Promise<void> {
     const version = await this.requireVersion(ownerId, id, versionId);
     await this.versions.deleteOne({ _id: version._id }).exec();
+  }
+
+  // ---- export ----
+
+  async exportProject(ownerId: string, id: string): Promise<ProjectExportDto> {
+    const project = await this.require(ownerId, id);
+    try {
+      return generateExpoProject({
+        schemaVersion: project.schemaVersion,
+        name: project.name,
+        screens: project.screens,
+        theme: project.theme ?? 'light',
+        apiRequests: project.apiRequests ?? [],
+        metadata: project.metadata,
+        designTokens: project.designTokens,
+        variables: project.variables,
+        navigation: project.navigation,
+        assets: project.assets,
+        customCode: project.customCode,
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message.slice(0, 300) : 'invalid project data';
+      throw new BadRequestException(`The project cannot be exported: ${detail}`);
+    }
+  }
+
+  async exportProjectZip(ownerId: string, id: string): Promise<{ filename: string; buffer: Buffer }> {
+    const exported = await this.exportProject(ownerId, id);
+    const buffer = await zipFiles(exported.files);
+    return { filename: `${exported.slug}-expo.zip`, buffer };
   }
 
   // ---- helpers ----
