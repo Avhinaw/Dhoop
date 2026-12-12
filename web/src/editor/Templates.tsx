@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { NodeRenderer } from '@dhoop/renderer';
 import type { Node } from '@dhoop/schema';
 import { useCloudStore } from './cloudStore';
 import { useEditorStore } from './store';
+import { buildCommerceTemplate, type PaletteColors } from './templates/commerceApp';
 
 /** Each palette is [background, card, text, accent]. Values stay unique so recolouring can map them. */
 const PALETTES: Record<string, string[]> = {
@@ -52,9 +54,11 @@ function recolor(node: Node, to: string[]): Node {
 
 export function Templates({ onClose }: { onClose: () => void }) {
   const [theme, setTheme] = useState('Daylight');
-  const [picked, setPicked] = useState('Fitness');
+  const [picked, setPicked] = useState('ShopWave');
   const [error, setError] = useState('');
-  const colors = PALETTES[theme]!;
+  const colors = PALETTES[theme]! as unknown as PaletteColors;
+  const themeMode = theme === 'Midnight' ? 'dark' : 'light';
+  const commerce = useMemo(() => buildCommerceTemplate(colors, themeMode), [colors, themeMode]);
   const [bg, card, ink, accent] = colors;
 
   const load = (change: object) => {
@@ -86,27 +90,70 @@ export function Templates({ onClose }: { onClose: () => void }) {
         <button type="button" className={pill} onClick={onClose}>Close</button>
       </div>
       <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          aria-pressed={picked === 'ShopWave'}
+          onClick={() => setPicked('ShopWave')}
+          className={`${pill} flex items-center gap-1.5 ${picked === 'ShopWave' ? 'ring-2 ring-white' : ''}`}
+        >
+          ShopWave
+          <span className="rounded-full bg-orange-600 px-1.5 py-0.5 text-[10px] font-semibold">12 screens</span>
+        </button>
         {Object.keys(APPS).map((name) => (
           <button key={name} type="button" aria-pressed={picked === name} onClick={() => setPicked(name)} className={`${pill} ${picked === name ? 'ring-2 ring-white' : ''}`}>{name}</button>
         ))}
       </div>
       <div className="flex flex-wrap justify-center gap-4">
-        {APPS[picked]!.map(([name, headline, cards, cta]) => (
-          <figure key={name} className="m-0">
-            <div className="flex h-96 w-48 flex-col gap-2 overflow-hidden p-3 text-xs" style={{ background: bg, color: ink, borderRadius: 28, border: '5px solid #111' }}>
-              <b className="mt-3 text-base">{headline}</b>
-              {cards.map((c) => <div key={c} style={{ background: card, borderRadius: 12, padding: 10 }}>{c}</div>)}
-              <div className="text-center font-semibold text-white" style={{ background: accent, borderRadius: 8, padding: 8 }}>{cta}</div>
-            </div>
-            <figcaption className="mt-2 text-center text-xs">{name}</figcaption>
-          </figure>
-        ))}
+        {picked === 'ShopWave' ? (
+          commerce.screens.map((scr) => (
+            <figure key={scr.id} className="m-0">
+              <div
+                className="relative h-96 w-48 overflow-hidden"
+                style={{ background: bg, borderRadius: 28, border: '5px solid #111' }}
+              >
+                <div
+                  className="pointer-events-none origin-top-left"
+                  style={{ width: 375, height: 760, transform: 'scale(0.49)' }}
+                >
+                  <NodeRenderer node={scr.root} theme={commerce.theme} root />
+                </div>
+              </div>
+              <figcaption className="mt-2 text-center text-xs">{scr.name}</figcaption>
+            </figure>
+          ))
+        ) : (
+          APPS[picked]!.map(([name, headline, cards, cta]) => (
+            <figure key={name} className="m-0">
+              <div className="flex h-96 w-48 flex-col gap-2 overflow-hidden p-3 text-xs" style={{ background: bg, color: ink, borderRadius: 28, border: '5px solid #111' }}>
+                <b className="mt-3 text-base">{headline}</b>
+                {cards.map((c) => <div key={c} style={{ background: card, borderRadius: 12, padding: 10 }}>{c}</div>)}
+                <div className="text-center font-semibold text-white" style={{ background: accent, borderRadius: 8, padding: 8 }}>{cta}</div>
+              </div>
+              <figcaption className="mt-2 text-center text-xs">{name}</figcaption>
+            </figure>
+          ))
+        )}
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <button type="button" className={`${pill} bg-orange-600`} onClick={() => load({ name: `${picked} app`, screens: screensFor(picked, colors), apiRequests: [], navigation: undefined })}>
+        <button
+          type="button"
+          className={`${pill} bg-orange-600`}
+          onClick={() => {
+            if (picked === 'ShopWave') {
+              load(commerce);
+            } else {
+              load({
+                name: `${picked} app`,
+                screens: screensFor(picked, [...colors]),
+                apiRequests: [],
+                navigation: undefined,
+              });
+            }
+          }}
+        >
           Replace my app with {picked}
         </button>
-        <button type="button" className={pill} onClick={() => load({ screens: useEditorStore.getState().project.screens.map((s) => ({ ...s, root: recolor(s.root, colors) })) })}>
+        <button type="button" className={pill} onClick={() => load({ screens: useEditorStore.getState().project.screens.map((s) => ({ ...s, root: recolor(s.root, [...colors]) })) })}>
           Apply {theme} colours to my app
         </button>
       </div>
