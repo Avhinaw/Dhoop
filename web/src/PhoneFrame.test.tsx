@@ -49,5 +49,6 @@ describe('PhoneFrame', () => {
     const viewport = screen.getByTestId('screen-viewport') as HTMLElement;
     expect(viewport.className).toContain('bg-white');
     expect(screen.getByTestId('phone-status-bar').className).toContain('text-black');
+    expect(screen.getByTestId('phone-app-root').className).toContain('overflow-y-auto');
   });
 });
