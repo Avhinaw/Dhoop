@@ -117,24 +117,55 @@ describe('generateExpoProject', () => {
     expect(result.files['App.tsx']).toContain("import { apiRequests, replaceApiTokens, resolveApiBody } from './src/services/api';");
   });
 
-  it('uses navigation.initialScreenId when specified', () => {
+  it('uses navigation.initialScreenId and React Navigation with deepLinks', () => {
     const project: Project = {
       schemaVersion: 1,
       name: 'Nav App',
       navigation: {
-        mode: 'stack',
+        mode: 'tabs',
         initialScreenId: 'second',
-        routes: [],
-        deepLinks: {},
+        routes: [
+          { screenId: 'first', path: '/first', protected: false },
+          { screenId: 'second', path: '/second', protected: false },
+        ],
+        deepLinks: {
+          second: 'navapp://second',
+        },
       },
+      variables: [
+        { id: 'themePref', name: 'Theme Pref', scope: 'persistent', valueType: 'string', initialValue: 'dark' },
+      ],
       screens: [
-        { id: 'first', name: 'First', root: { id: 'r1', type: 'View', props: {}, style: {}, children: [] } },
+        {
+          id: 'first',
+          name: 'First',
+          root: {
+            id: 'r1',
+            type: 'View',
+            props: {},
+            style: {},
+            children: [],
+            animation: { preset: 'fade', trigger: 'onLoad', duration: 300, delay: 0, repeat: 0, easing: 'easeOut' },
+          },
+        },
         { id: 'second', name: 'Second', root: { id: 'r2', type: 'View', props: {}, style: {}, children: [] } },
       ],
     };
 
     const result = generateExpoProject(project);
-    expect(result.files['App.tsx']).toContain('useState("second")');
+    const appTsx = result.files['App.tsx']!;
+    expect(appTsx).toContain("import { NavigationContainer } from '@react-navigation/native';");
+    expect(appTsx).toContain("import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';");
+    expect(appTsx).toContain('initialRouteName={"second"}');
+    expect(appTsx).toContain('linking={linking}');
+    expect(appTsx).toContain("import AsyncStorage from '@react-native-async-storage/async-storage';");
+    expect(result.files['src/state/variables.ts']).toContain('"themePref": "dark"');
+    expect(result.files['src/components/AnimatedNode.tsx']).toContain('export function AnimatedNode');
+    expect(result.files['src/screens/FirstScreen.tsx']).toContain('<AnimatedNode');
+
+    const pkg = JSON.parse(result.files['package.json']!);
+    expect(pkg.dependencies['@react-navigation/bottom-tabs']).toBeDefined();
+    expect(pkg.dependencies['@react-native-async-storage/async-storage']).toBeDefined();
   });
 
   it('generates LinearGradient, Icon, Card, Badge, Avatar, Divider, and ProgressBar with Expo dependencies', () => {

@@ -36,9 +36,12 @@ function isApiDataBinding(value: unknown): value is ApiDataBinding {
 /** The phone canvas: select, drag to rearrange, double-click to edit text. */
 export function Canvas() {
   const screen = useEditorStore((s) => s.project.screens.find((screen) => screen.id === s.activeScreenId));
+  const screens = useEditorStore((s) => s.project.screens);
   const activeScreenId = useEditorStore((s) => s.activeScreenId);
   const apiRequests = useEditorStore((s) => s.project.apiRequests ?? EMPTY_API_REQUESTS);
   const editorTheme = useEditorStore((s) => s.project.theme ?? 'light');
+  const designTokens = useEditorStore((s) => s.project.designTokens);
+  const navigation = useEditorStore((s) => s.project.navigation);
   const apiData = useApiRuntimeStore((s) => s.responses);
   const inputValues = useApiRuntimeStore((s) => s.inputValues);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -125,9 +128,10 @@ export function Canvas() {
         });
       }
     } else if (action.type === 'setVariable' && action.variableId) {
-      const val = action.value === undefined ? '' : String(action.value);
-      runtime.setInputValue(action.variableId, val);
-      if (ui.previewMode === 'play') ui.logPlayEvent(`Set ${action.variableId} = "${val}"`);
+      const val = action.value === undefined ? '' : action.value;
+      const variableDef = state.project.variables?.find((v) => v.id === action.variableId);
+      runtime.setVariableValue(action.variableId, val, variableDef?.scope === 'persistent');
+      if (ui.previewMode === 'play') ui.logPlayEvent(`Set ${action.variableId} = "${String(val)}"`);
     } else if (action.type === 'showMessage') {
       const msg = action.message ?? 'Logic action completed';
       runtime.setBindingMessage(msg);
@@ -294,6 +298,7 @@ export function Canvas() {
                     node={screen.root}
                     editor={isPlay ? undefined : { selectedId: null }}
                     theme={isPlay ? editorTheme : 'light'}
+                    designTokens={designTokens}
                     root
                     runtime={{
                       apiData,
@@ -312,6 +317,28 @@ export function Canvas() {
                   />
                 ) : (
                   <p>No screens</p>
+                )}
+                {isPlay && navigation?.mode === 'tabs' && screens.length > 1 && (
+                  <nav
+                    aria-label="App tab bar"
+                    className="flex shrink-0 items-center justify-around border-t border-stone-200 bg-white/95 px-2 py-2"
+                  >
+                    {screens.slice(0, 5).map((scr) => {
+                      const active = scr.id === activeScreenId;
+                      return (
+                        <button
+                          key={scr.id}
+                          type="button"
+                          onClick={() => navigateInPlay(scr.id)}
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                            active ? 'bg-orange-50 text-orange-600' : 'text-stone-500 hover:text-stone-900'
+                          }`}
+                        >
+                          {scr.name}
+                        </button>
+                      );
+                    })}
+                  </nav>
                 )}
                 {isPlay && playToast && (
                   <div

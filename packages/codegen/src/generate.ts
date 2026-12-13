@@ -177,6 +177,13 @@ export function generateScreen(
         };
       }
     }
+    if (node.animation && node.animation.preset !== 'none') {
+      return {
+        tag: 'AnimatedNode',
+        attrs: [`animation={${JSON.stringify(node.animation)}}`],
+        children: [element],
+      };
+    }
     return element;
   };
 

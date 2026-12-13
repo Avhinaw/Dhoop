@@ -59,6 +59,9 @@ function formatScreenFile(screen: ScreenOutput): string {
   if (screen.source.includes('<Ionicons')) {
     imports.push("import { Ionicons } from '@expo/vector-icons';");
   }
+  if (screen.source.includes('<AnimatedNode')) {
+    imports.push("import { AnimatedNode } from '../components/AnimatedNode';");
+  }
   if (apiImports.length > 0) {
     imports.push(`import { ${apiImports.join(', ')} } from '../services/api';`);
   }
@@ -93,10 +96,69 @@ function formatApiServiceFile(
   return `${blocks.join('\n\n')}\n`;
 }
 
+const ANIMATED_NODE_COMPONENT = `${HEADER}
+
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Easing } from 'react-native';
+
+export interface AnimationConfig {
+  preset: 'none' | 'fade' | 'slide' | 'scale' | 'rotate' | 'spring';
+  trigger: 'onLoad' | 'onPress' | 'onFocus' | 'onVisible';
+  duration: number;
+  delay: number;
+  repeat: number;
+  easing: 'linear' | 'easeIn' | 'easeOut' | 'easeInOut';
+}
+
+const EASING_MAP = {
+  linear: Easing.linear,
+  easeIn: Easing.in(Easing.ease),
+  easeOut: Easing.out(Easing.ease),
+  easeInOut: Easing.inOut(Easing.ease),
+};
+
+export function AnimatedNode({ animation, children }: { animation: AnimationConfig; children: ReactNode }) {
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (animation.preset === 'none') return;
+    const base =
+      animation.preset === 'spring'
+        ? Animated.spring(progress, { toValue: 1, delay: animation.delay, useNativeDriver: true })
+        : Animated.timing(progress, {
+            toValue: 1,
+            duration: animation.duration,
+            delay: animation.delay,
+            easing: EASING_MAP[animation.easing],
+            useNativeDriver: true,
+          });
+    if (animation.repeat > 0) {
+      Animated.loop(base, { iterations: animation.repeat }).start();
+    } else {
+      base.start();
+    }
+  }, [animation, progress]);
+
+  const animatedStyle =
+    animation.preset === 'fade'
+      ? { opacity: progress }
+      : animation.preset === 'slide'
+        ? { opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }
+        : animation.preset === 'scale' || animation.preset === 'spring'
+          ? { transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }
+          : animation.preset === 'rotate'
+            ? { transform: [{ rotate: progress.interpolate({ inputRange: [0, 1], outputRange: ['-6deg', '0deg'] }) }] }
+            : {};
+
+  return <Animated.View style={animatedStyle}>{children}</Animated.View>;
+}
+`;
+
 /** Generates a complete multi-file Expo TypeScript project from a Dhoop project tree. */
 export function generateExpoProject(input: Project): GeneratedExpoProject {
   const project = parseProject(input);
   const requests = project.apiRequests ?? [];
+  const variables = project.variables ?? [];
   const theme = project.theme ?? 'light';
   const slug = slugify(project.name);
   const metadata = project.metadata;
@@ -106,8 +168,10 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
 
   const supportsNavigation =
     project.screens.length > 1 || project.screens.some((screen) => hasConfiguredNavigation(screen.root));
+  const navMode = project.navigation?.mode ?? 'stack';
   const hasRuntime =
     requests.length > 0 ||
+    variables.length > 0 ||
     project.screens.some((screen) =>
       hasNode(
         screen.root,
@@ -129,6 +193,11 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
       (node) => node.visibilityCondition !== undefined || (node.conditionalBehaviors?.length ?? 0) > 0,
     ),
   );
+  const hasAnimations = project.screens.some((screen) =>
+    hasNode(screen.root, (node) => Boolean(node.animation && node.animation.preset !== 'none')),
+  );
+  const persistentVars = variables.filter((v) => v.scope === 'persistent');
+  const hasPersistentVars = persistentVars.length > 0;
 
   const screenNames = new UniqueNames();
   const screens = project.screens.map((screen) =>
@@ -148,8 +217,21 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
     files[`src/screens/${screen.componentName}.tsx`] = formatScreenFile(screen);
   }
 
+  if (hasAnimations) {
+    files['src/components/AnimatedNode.tsx'] = ANIMATED_NODE_COMPONENT;
+  }
+
   if (requests.length > 0 || hasBindings || hasConditions) {
     files['src/services/api.ts'] = formatApiServiceFile(requests, hasBindings, hasConditions);
+  }
+
+  if (variables.length > 0) {
+    const initialMap = Object.fromEntries(variables.map((v) => [v.id, v.initialValue ?? null]));
+    files['src/state/variables.ts'] = [
+      HEADER,
+      `export const initialVariables: Record<string, unknown> = ${JSON.stringify(initialMap, null, 2)};`,
+      `export const persistentVariableKeys: readonly string[] = ${JSON.stringify(persistentVars.map((v) => v.id))};`,
+    ].join('\n\n') + '\n';
   }
 
   files['src/theme/tokens.ts'] = [
@@ -171,6 +253,64 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
 
   const initialScreenId = project.navigation?.initialScreenId ?? project.screens[0]?.id;
   const first = screens[0];
+
+  const appImports: string[] = [];
+  const needsUseState = hasRuntime;
+  const needsUseEffect = hasScreenLoadRequest || hasPersistentVars;
+  if (needsUseState || needsUseEffect) {
+    const hooks = [...(needsUseEffect ? ['useEffect'] : []), ...(needsUseState ? ['useState'] : [])];
+    appImports.push(`import { ${hooks.join(', ')} } from 'react';`);
+  }
+  if (hasPersistentVars) {
+    appImports.push("import AsyncStorage from '@react-native-async-storage/async-storage';");
+  }
+  if (supportsNavigation) {
+    appImports.push("import { NavigationContainer } from '@react-navigation/native';");
+    if (navMode === 'tabs') {
+      appImports.push("import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';");
+    } else if (navMode === 'drawer') {
+      appImports.push("import { createDrawerNavigator } from '@react-navigation/drawer';");
+    } else {
+      appImports.push("import { createNativeStackNavigator } from '@react-navigation/native-stack';");
+    }
+  }
+  for (const screen of screens) {
+    appImports.push(`import { ${screen.componentName} } from './src/screens/${screen.componentName}';`);
+  }
+  if (requests.length > 0) {
+    appImports.push("import { apiRequests, replaceApiTokens, resolveApiBody } from './src/services/api';");
+  }
+  if (variables.length > 0) {
+    appImports.push("import { initialVariables, persistentVariableKeys } from './src/state/variables';");
+  }
+
+  const preAppDecls: string[] = [];
+  if (supportsNavigation) {
+    const navigatorFactory =
+      navMode === 'tabs'
+        ? 'createBottomTabNavigator()'
+        : navMode === 'drawer'
+          ? 'createDrawerNavigator()'
+          : 'createNativeStackNavigator()';
+    preAppDecls.push(`const Nav = ${navigatorFactory};`);
+
+    const routePaths: Record<string, string> = {};
+    for (const route of project.navigation?.routes ?? []) {
+      if (route.path) routePaths[route.screenId] = route.path.replace(/^\/+/, '');
+    }
+    for (const [screenId, uri] of Object.entries(project.navigation?.deepLinks ?? {})) {
+      if (!routePaths[screenId]) {
+        const cleaned = uri.replace(/^[a-z]+:\/\/[^/]*\/?/i, '');
+        if (cleaned) routePaths[screenId] = cleaned;
+      }
+    }
+    if (Object.keys(routePaths).length > 0) {
+      preAppDecls.push(
+        `const linking = {\n  prefixes: [${JSON.stringify(`${slug}://`)}],\n  config: {\n    screens: ${JSON.stringify(routePaths, null, 6)},\n  },\n};`,
+      );
+    }
+  }
+
   const appLines = ['export default function App() {'];
   if (hasRuntime) {
     appLines.push(
@@ -178,22 +318,26 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
       '  const [inputValues, setInputValues] = useState<Record<string, string>>({});',
       '  const setInputValue = (nodeId: string, value: string) => setInputValues((current) => ({ ...current, [nodeId]: value }));',
     );
+    if (variables.length > 0) {
+      appLines.push('  const [variables, setVariables] = useState<Record<string, unknown>>(initialVariables);');
+      if (hasPersistentVars) {
+        appLines.push(
+          "  useEffect(() => {\n    void AsyncStorage.getItem('@dhoop/vars').then((raw) => {\n      if (!raw) return;\n      try { setVariables((curr) => ({ ...curr, ...(JSON.parse(raw) as Record<string, unknown>) })); } catch {}\n    });\n  }, []);",
+          "  const setVariable = (id: string, value: unknown) => {\n    setVariables((current) => {\n      const next = { ...current, [id]: value };\n      if (persistentVariableKeys.includes(id)) {\n        const persisted = Object.fromEntries(persistentVariableKeys.map((k) => [k, next[k]]));\n        void AsyncStorage.setItem('@dhoop/vars', JSON.stringify(persisted));\n      }\n      return next;\n    });\n  };",
+        );
+      } else {
+        appLines.push('  const setVariable = (id: string, value: unknown) => setVariables((current) => ({ ...current, [id]: value }));');
+      }
+    }
     if (requests.length > 0) {
       appLines.push(...requestRunnerSource().split('\n').map((line) => `  ${line}`));
     }
   }
-  if (supportsNavigation) {
-    appLines.push(
-      `  const [screenId, setScreenId] = useState(${JSON.stringify(initialScreenId)});`,
-      '  const navigate = (nextScreenId: string) => setScreenId(nextScreenId);',
-    );
-  }
   if (hasScreenLoadRequest) {
-    const screenIdExpression = supportsNavigation ? 'screenId' : JSON.stringify(initialScreenId);
     appLines.push(
       '  useEffect(() => {',
-      `    apiRequests.filter((request) => request.trigger === 'screenLoad' && request.screenId === ${screenIdExpression}).forEach((request) => void runApiRequest(request.id));`,
-      `  }, [${supportsNavigation ? 'screenId' : ''}]);`,
+      `    apiRequests.filter((request) => request.trigger === 'screenLoad' && request.screenId === ${JSON.stringify(initialScreenId)}).forEach((request) => void runApiRequest(request.id));`,
+      '  }, []);',
     );
   }
 
@@ -204,35 +348,32 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
   if (!first) {
     appLines.push('  return null;');
   } else if (supportsNavigation) {
+    const hasLinking = preAppDecls.some((d) => d.startsWith('const linking'));
+    const screenOptions = navMode === 'modal' ? ' screenOptions={{ presentation: "modal" }}' : '';
     appLines.push(
-      '  switch (screenId) {',
+      `  return (`,
+      `    <NavigationContainer${hasLinking ? ' linking={linking}' : ''}>`,
+      `      <Nav.Navigator initialRouteName={${JSON.stringify(initialScreenId)}}${screenOptions}>`,
       ...project.screens.map(
         (screen, index) =>
-          `    case ${JSON.stringify(screen.id)}: return <${screens[index]?.componentName} navigate={navigate}${runtimeProps} />;`,
+          `        <Nav.Screen name={${JSON.stringify(screen.id)}} options={{ title: ${JSON.stringify(screen.name)} }}>\n          {({ navigation }: { navigation: { navigate: (id: string) => void } }) => (\n            <${screens[index]?.componentName} navigate={(nextId) => navigation.navigate(nextId)}${runtimeProps} />\n          )}\n        </Nav.Screen>`,
       ),
-      `    default: return <${first.componentName} navigate={navigate}${runtimeProps} />;`,
-      '  }',
+      `      </Nav.Navigator>`,
+      `    </NavigationContainer>`,
+      `  );`,
     );
   } else {
     appLines.push(`  return <${first.componentName}${runtimeProps} />;`);
   }
   appLines.push('}');
 
-  const needsUseState = supportsNavigation || hasRuntime;
-  const needsUseEffect = hasScreenLoadRequest;
-  const appImports: string[] = [];
-  if (needsUseState || needsUseEffect) {
-    const hooks = [...(needsUseEffect ? ['useEffect'] : []), ...(needsUseState ? ['useState'] : [])];
-    appImports.push(`import { ${hooks.join(', ')} } from 'react';`);
-  }
-  for (const screen of screens) {
-    appImports.push(`import { ${screen.componentName} } from './src/screens/${screen.componentName}';`);
-  }
-  if (requests.length > 0) {
-    appImports.push("import { apiRequests, replaceApiTokens, resolveApiBody } from './src/services/api';");
-  }
-
-  files['App.tsx'] = [HEADER, ...(appImports.length > 0 ? [appImports.join('\n')] : []), appLines.join('\n')].join('\n\n') + '\n';
+  const appBlocks = [
+    HEADER,
+    ...(appImports.length > 0 ? [appImports.join('\n')] : []),
+    ...preAppDecls,
+    appLines.join('\n'),
+  ];
+  files['App.tsx'] = `${appBlocks.join('\n\n')}\n`;
 
   const hasGradient = project.screens.some((screen) =>
     hasNode(
@@ -242,6 +383,19 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
         Boolean(node.style.backgroundGradientStart && node.style.backgroundGradientEnd),
     ),
   );
+
+  const navDeps: Record<string, string> = supportsNavigation
+    ? {
+        '@react-navigation/native': '^7.0.0',
+        'react-native-screens': '~4.4.0',
+        'react-native-safe-area-context': '4.12.0',
+        ...(navMode === 'tabs'
+          ? { '@react-navigation/bottom-tabs': '^7.0.0' }
+          : navMode === 'drawer'
+            ? { '@react-navigation/drawer': '^7.0.0', 'react-native-gesture-handler': '~2.20.2' }
+            : { '@react-navigation/native-stack': '^7.0.0' }),
+      }
+    : {};
 
   files['package.json'] = `${JSON.stringify(
     {
@@ -258,6 +412,8 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
       dependencies: {
         expo: '~52.0.0',
         ...(hasGradient ? { 'expo-linear-gradient': '~14.0.0' } : {}),
+        ...(hasPersistentVars ? { '@react-native-async-storage/async-storage': '1.23.1' } : {}),
+        ...navDeps,
         'expo-status-bar': '~2.0.0',
         react: '18.3.1',
         'react-native': '0.76.9',
@@ -278,6 +434,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
       expo: {
         name: project.name,
         slug,
+        scheme: slug,
         version: versionName,
         ...(metadata?.description ? { description: metadata.description } : {}),
         orientation: 'portrait',

@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import {
   constrainPercentageWidth,
@@ -6,7 +6,9 @@ import {
   getComponent,
   styleForTheme,
   type AppTheme,
+  type DesignTokens,
   type Node,
+  type NodeAnimation,
   type NodeStyle,
 } from '@dhoop/schema';
 import { ErrorPlaceholder } from './placeholder';
@@ -20,6 +22,7 @@ const WRAPPER: ViewStyle = { display: 'contents' };
 interface NodeRendererProps {
   node: Node;
   theme?: AppTheme;
+  designTokens?: DesignTokens;
   root?: boolean;
   parentFlexDirection?: NodeStyle['flexDirection'];
   /** Pass in the editor to make nodes addressable and outline the selected one. */
@@ -39,16 +42,67 @@ export function NodeRenderer({
   node,
   editor,
   theme = 'light',
+  designTokens,
   root = false,
   parentFlexDirection,
   runtime = EMPTY_RUNTIME,
 }: NodeRendererProps): ReactElement | null {
-  const element = renderNode(node, editor, theme, root, runtime, parentFlexDirection);
-  if (!editor) return element;
+  const element = renderNode(node, editor, theme, designTokens, root, runtime, parentFlexDirection);
+  const animated =
+    !editor && node.animation && node.animation.preset !== 'none' ? (
+      <AnimatedNode animation={node.animation}>{element}</AnimatedNode>
+    ) : (
+      element
+    );
+  if (!editor) return animated;
   return (
     <View id={editorDomId(node.id)} style={WRAPPER}>
-      {element}
+      {animated}
     </View>
+  );
+}
+
+const EASING_CSS: Record<NodeAnimation['easing'], string> = {
+  linear: 'linear',
+  easeIn: 'ease-in',
+  easeOut: 'ease-out',
+  easeInOut: 'ease-in-out',
+};
+
+function AnimatedNode({ animation, children }: { animation: NodeAnimation; children: ReactElement | null }) {
+  const [active, setActive] = useState(animation.trigger !== 'onLoad' && animation.trigger !== 'onVisible');
+
+  useEffect(() => {
+    if (animation.trigger === 'onLoad' || animation.trigger === 'onVisible') {
+      const id = requestAnimationFrame(() => setActive(true));
+      return () => cancelAnimationFrame(id);
+    }
+    return undefined;
+  }, [animation.trigger, animation.preset]);
+
+  const timing = animation.preset === 'spring' ? 'cubic-bezier(0.34, 1.56, 0.64, 1)' : EASING_CSS[animation.easing];
+  const transition = `all ${animation.duration}ms ${timing} ${animation.delay}ms`;
+  const initialTransform =
+    animation.preset === 'slide'
+      ? 'translateY(16px)'
+      : animation.preset === 'scale' || animation.preset === 'spring'
+        ? 'scale(0.92)'
+        : animation.preset === 'rotate'
+          ? 'rotate(-6deg)'
+          : 'none';
+
+  return (
+    <div
+      onClick={animation.trigger === 'onPress' ? () => setActive((v) => !v) : undefined}
+      style={{
+        display: 'contents',
+        opacity: animation.preset === 'fade' && !active ? 0 : 1,
+        transform: active ? 'none' : initialTransform,
+        transition,
+      }}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -90,6 +144,7 @@ function renderNode(
   node: Node,
   editor: EditorOptions | undefined,
   theme: AppTheme,
+  designTokens: DesignTokens | undefined,
   root: boolean,
   runtime: RendererRuntime,
   parentFlexDirection?: NodeStyle['flexDirection'],
@@ -113,6 +168,7 @@ function renderNode(
       node={child}
       editor={editor}
       theme={theme}
+      designTokens={designTokens}
       runtime={runtime}
       parentFlexDirection={childFlexDirection}
     />
@@ -144,8 +200,14 @@ function renderNode(
             : '135deg';
     themedStyle.backgroundImage = `linear-gradient(${angle}, ${backgroundGradientStart}, ${backgroundGradientEnd})`;
   }
-  if (root && theme === 'dark') themedStyle.backgroundColor ??= '#171717';
-  if (node.type === 'Text' && theme === 'dark') themedStyle.color ??= '#fafaf9';
+  if (root) {
+    if (designTokens?.colors?.background) themedStyle.backgroundColor ??= designTokens.colors.background;
+    if (theme === 'dark') themedStyle.backgroundColor ??= '#171717';
+  }
+  if (node.type === 'Text') {
+    if (designTokens?.colors?.text) themedStyle.color ??= designTokens.colors.text;
+    if (theme === 'dark') themedStyle.color ??= '#fafaf9';
+  }
   if (node.type === 'Image' && !node.props.source && theme === 'dark') themedStyle.backgroundColor ??= '#292524';
   const style = (editor?.selectedId === node.id ? { ...themedStyle, ...SELECTION_OUTLINE } : themedStyle) as RenderStyle;
   return entry.render(props, style, children, theme, node.id, runtime);
