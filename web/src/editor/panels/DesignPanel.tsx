@@ -201,10 +201,12 @@ function NodeDesign({
   screens: Screen[];
   activeScreenId: string;
 }) {
+  const project = useEditorStore((s) => s.project);
   const updateProps = useEditorStore((s) => s.updateProps);
   const updateStyle = useEditorStore((s) => s.updateStyle);
   const { label } = metaFor(node.type, getComponent(node.type)?.label);
   const specs = controls[node.type];
+  const imageAssets = (project.assets ?? []).filter((a) => a.kind === 'image' || a.kind === 'icon');
 
   const commit = (target: Target, key: string, value: unknown): ActionResult =>
     target === 'style' ? updateStyle(node.id, { [key]: value }) : updateProps(node.id, { [key]: value });
@@ -231,6 +233,28 @@ function NodeDesign({
               />
             ))}
           </div>
+        </div>
+      )}
+      {(node.type === 'Image' || node.type === 'Avatar') && imageAssets.length > 0 && (
+        <div className="mb-3">
+          <label className="mb-1 block text-xs font-medium text-stone-600" htmlFor="design-asset-picker">
+            Pick from Assets
+          </label>
+          <select
+            id="design-asset-picker"
+            className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900"
+            value=""
+            onChange={(e) => {
+              if (e.target.value) updateProps(node.id, { source: e.target.value });
+            }}
+          >
+            <option value="">Choose an uploaded asset...</option>
+            {imageAssets.map((asset) => (
+              <option key={asset.id} value={asset.uri}>
+                {asset.name}
+              </option>
+            ))}
+          </select>
         </div>
       )}
       {specs ? (

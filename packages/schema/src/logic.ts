@@ -15,7 +15,14 @@ type LogicCondition = z.infer<typeof logicConditionSchema>;
 export const logicTriggerSchema = z.enum(['onPress', 'onLoad', 'onChange', 'onFocus', 'onSubmit']);
 export type LogicTrigger = z.infer<typeof logicTriggerSchema>;
 
-export const logicActionTypeSchema = z.enum(['navigate', 'apiRequest', 'setVariable', 'showMessage']);
+export const logicActionTypeSchema = z.enum([
+  'navigate',
+  'apiRequest',
+  'setVariable',
+  'showMessage',
+  'wait',
+  'setVisibility',
+]);
 export type LogicActionType = z.infer<typeof logicActionTypeSchema>;
 
 export const logicActionSchema = z.object({
@@ -27,6 +34,9 @@ export const logicActionSchema = z.object({
   variableId: z.string().min(1).optional(),
   value: z.unknown().optional(),
   message: z.string().max(500).optional(),
+  delayMs: z.number().min(0).max(60_000).optional(),
+  targetNodeId: z.string().min(1).optional(),
+  visible: z.boolean().optional(),
 }).strict();
 export type LogicAction = z.infer<typeof logicActionSchema>;
 

@@ -43,6 +43,10 @@ function logicActionStatement(action: LogicAction): string | null {
   }
   if (action.type === 'setVariable' && action.variableId) return `setInputValue(${JSON.stringify(action.variableId)}, ${JSON.stringify(String(action.value ?? ''))});`;
   if (action.type === 'showMessage') return `Alert.alert(${JSON.stringify(action.message ?? 'Logic action completed')});`;
+  if (action.type === 'wait') return `/* wait ${action.delayMs ?? 1000}ms */`;
+  if (action.type === 'setVisibility' && action.targetNodeId) {
+    return `setInputValue(${JSON.stringify(`__visible:${action.targetNodeId}`)}, ${JSON.stringify(String(action.visible ?? true))});`;
+  }
   return null;
 }
 

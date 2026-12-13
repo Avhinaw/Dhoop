@@ -103,29 +103,38 @@ export function Canvas() {
       onApiPress(nodeId);
       return;
     }
-    actions.forEach((action) => runLogicAction(action));
+    actions.forEach((action) => {
+      void runLogicAction(action);
+    });
     if (ui.previewMode === 'play' && typeof node.props.title === 'string') {
       ui.logPlayEvent(`Tapped "${node.props.title}"`);
     }
   };
 
-  const runLogicAction = (action: LogicAction) => {
+  const runLogicAction = async (action: LogicAction) => {
     const state = useEditorStore.getState();
     const runtime = useApiRuntimeStore.getState();
     const ui = useUiStore.getState();
-    if (action.type === 'navigate' && action.screenId) {
+    if (action.type === 'wait') {
+      const ms = action.delayMs ?? 1000;
+      if (ui.previewMode === 'play') ui.logPlayEvent(`Wait ${ms}ms`);
+      await new Promise((resolve) => setTimeout(resolve, ms));
+    } else if (action.type === 'setVisibility' && action.targetNodeId) {
+      const visible = action.visible ?? true;
+      runtime.setVariableValue(`__visible:${action.targetNodeId}`, visible);
+      if (ui.previewMode === 'play') ui.logPlayEvent(`${visible ? 'Show' : 'Hide'} ${action.targetNodeId}`);
+    } else if (action.type === 'navigate' && action.screenId) {
       navigateInPlay(action.screenId);
     } else if (action.type === 'apiRequest' && action.requestId) {
       const request = state.project.apiRequests?.find((item) => item.id === action.requestId);
       if (request) {
         ui.logPlayEvent(`API ${request.method} "${request.name}"`);
-        void runRequest(request).then((ok) => {
-          if (ok && action.screenId) navigateInPlay(action.screenId);
-          else if (!ok && action.message) {
-            useApiRuntimeStore.getState().setBindingMessage(action.message);
-            if (ui.previewMode === 'play') ui.setPlayToast(action.message);
-          }
-        });
+        const ok = await runRequest(request);
+        if (ok && action.screenId) navigateInPlay(action.screenId);
+        else if (!ok && action.message) {
+          useApiRuntimeStore.getState().setBindingMessage(action.message);
+          if (ui.previewMode === 'play') ui.setPlayToast(action.message);
+        }
       }
     } else if (action.type === 'setVariable' && action.variableId) {
       const val = action.value === undefined ? '' : action.value;

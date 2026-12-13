@@ -61,30 +61,56 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
     const nodes = project.screens.flatMap((s) => walk(s.root));
     const next = (id: string, port = 0) => flow.blocks.find((b) => b.id === flow.wires.find((w) => w.from === id && w.port === port)?.to);
     const notes: string[] = [];
-    flow.blocks.filter((b) => b.kind === 'tap').forEach((tap) => {
-      const node = nodes.find((n) => n.id === tap.a);
-      if (!node || node.type !== 'Button') return void notes.push('Not saved: "When tapped" needs a Button.');
-      const actions: LogicAction[] = [];
-      const seen = new Set<string>();
-      for (let b = next(tap.id); b && !seen.has(b.id); b = next(b.id)) {
+
+    const compileLinear = (startBlock: Block | undefined, seen: Set<string>): LogicAction[] => {
+      const result: LogicAction[] = [];
+      for (let b = startBlock; b && !seen.has(b.id); b = next(b.id)) {
         seen.add(b.id);
         const base = { id: `flow-${b.id}`, trigger: 'onPress' as const };
-        if (b.kind === 'go' && b.a) actions.push({ ...base, type: 'navigate', screenId: b.a });
-        else if (b.kind === 'toast') actions.push({ ...base, type: 'showMessage', message: b.a || 'Done' });
-        else if (b.kind === 'api' && b.a) {
+        if (b.kind === 'go' && b.a) {
+          result.push({ ...base, type: 'navigate', screenId: b.a });
+        } else if (b.kind === 'toast') {
+          result.push({ ...base, type: 'showMessage', message: b.a || 'Done' });
+        } else if (b.kind === 'set' && b.a) {
+          result.push({ ...base, type: 'setVariable', variableId: b.a, value: b.b });
+        } else if (b.kind === 'wait') {
+          const seconds = Math.max(0, Number(b.a) || 1);
+          result.push({ ...base, type: 'wait', delayMs: Math.round(seconds * 1000) });
+        } else if ((b.kind === 'show' || b.kind === 'hide') && b.a) {
+          result.push({ ...base, type: 'setVisibility', targetNodeId: b.a, visible: b.kind === 'show' });
+        } else if (b.kind === 'api' && b.a) {
           const ok = next(b.id, 0);
           const fail = next(b.id, 1);
-          if ((ok && ok.kind !== 'go') || (fail && fail.kind !== 'toast')) notes.push('API paths support Success → Go to screen and Error → Show message only.');
-          actions.push({ ...base, type: 'apiRequest', requestId: b.a, ...(ok?.kind === 'go' && ok.a ? { screenId: ok.a } : {}), ...(fail?.kind === 'toast' ? { message: fail.a || 'Request failed' } : {}) });
+          result.push({
+            ...base,
+            type: 'apiRequest',
+            requestId: b.a,
+            ...(ok?.kind === 'go' && ok.a ? { screenId: ok.a } : {}),
+            ...(fail?.kind === 'toast' ? { message: fail.a || 'Request failed' } : {}),
+          });
+          break;
+        } else if (b.kind === 'if') {
+          const yesActions = compileLinear(next(b.id, 0), new Set(seen));
+          result.push(...yesActions);
           break;
         } else {
-          notes.push(`Not saved: "${KINDS[b.kind].name}" is incomplete or not supported yet. Later steps were skipped.`);
+          notes.push(`Skipped incomplete "${KINDS[b.kind].name}" block.`);
           break;
         }
       }
-      if (node.props.navigateTo) notes.push('This button also has its own "navigate to" setting. Clear it to avoid a double jump.');
+      return result;
+    };
+
+    flow.blocks.filter((b) => b.kind === 'tap').forEach((tap) => {
+      const node = nodes.find((n) => n.id === tap.a);
+      if (!node || (node.type !== 'Button' && node.type !== 'Pressable')) {
+        return void notes.push('Not saved: "When tapped" needs a Button or Pressable.');
+      }
+      const seen = new Set<string>();
+      const actions = compileLinear(next(tap.id), seen);
+      if (node.props.navigateTo) notes.push('This element also has its own "navigate to" setting. Clear it to avoid a double jump.');
       const result = updateLogic(node.id, actions, node.conditionalBehaviors ?? []);
-      notes.push(result.ok ? `Saved ${actions.length} action(s) to the button.` : result.error);
+      notes.push(result.ok ? `Saved ${actions.length} action(s) to ${node.type}.` : result.error);
     });
     const saved = updateProjectFoundation({ flow });
     setLog(saved.ok ? notes : [...notes, saved.error]);
