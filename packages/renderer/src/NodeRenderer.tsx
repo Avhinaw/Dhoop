@@ -152,6 +152,11 @@ function renderNode(
   runtime: RendererRuntime,
   parentFlexDirection?: NodeStyle['flexDirection'],
 ): ReactElement | null {
+  if (!editor) {
+    const override = runtime.inputValues[`__visible:${node.id}`];
+    if (override === 'false') return null;
+    if (node.type === 'Modal' && override !== 'true' && node.props.visible === false) return null;
+  }
   if (node.visibilityCondition) {
     const { requestId, path } = node.visibilityCondition;
     if (!evaluateApiCondition(node.visibilityCondition, apiValue(runtime.apiData[requestId], path))) return null;

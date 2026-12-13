@@ -132,4 +132,54 @@ describe('Interactive Play Mode & Live Diagnostics', () => {
     useEditorStore.getState().deleteSymbol(symId);
     expect(useEditorStore.getState().project.components).toHaveLength(0);
   });
+
+  it('hides a Modal with visible=false in Play mode and shows it on setVisibility action', () => {
+    useEditorStore.getState().replaceProject({
+      schemaVersion: 1,
+      name: 'Modal Test',
+      screens: [
+        {
+          id: 'home',
+          name: 'Home',
+          root: {
+            id: 'root',
+            type: 'View',
+            props: {},
+            style: { flex: 1 },
+            children: [
+              {
+                id: 'open-modal-btn',
+                type: 'Button',
+                props: { title: 'Open Modal' },
+                style: {},
+                children: [],
+                actions: [
+                  { id: 'act-show', type: 'setVisibility', trigger: 'onPress', targetNodeId: 'my-modal', visible: true },
+                ],
+              },
+              {
+                id: 'my-modal',
+                type: 'Modal',
+                props: { title: 'Confirm Action', visible: false },
+                style: {},
+                children: [],
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    render(<App />);
+    // Visible in Edit mode for editing
+    expect(screen.getByText('Confirm Action')).toBeTruthy();
+
+    // Hidden in Play mode until triggered
+    fireEvent.click(screen.getByRole('radio', { name: 'Interactive Play preview' }));
+    expect(screen.queryByText('Confirm Action')).toBeNull();
+
+    // Tapping Open Modal shows the Modal
+    fireEvent.click(screen.getByText('Open Modal'));
+    expect(screen.getByText('Confirm Action')).toBeTruthy();
+  });
 });

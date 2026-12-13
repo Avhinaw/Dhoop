@@ -176,9 +176,25 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
 
   return (
     <div className="mb-2 text-xs text-neutral-600">
-      <label htmlFor={id} className="mb-0.5 block">
-        {label}
-      </label>
+      <div className="mb-0.5 flex items-center justify-between gap-2">
+        <label htmlFor={id} className="block">
+          {label}
+        </label>
+        {value !== undefined && value !== '' && (
+          <button
+            type="button"
+            aria-label={`Clear ${label}`}
+            title={`Clear ${label}`}
+            onClick={() => {
+              setDraft('');
+              commit(undefined);
+            }}
+            className="text-[11px] font-medium text-stone-400 hover:text-stone-800"
+          >
+            Clear
+          </button>
+        )}
+      </div>
       {control}
       {error && (
         <span role="alert" className="mt-0.5 block text-red-600">

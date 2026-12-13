@@ -265,6 +265,22 @@ function NodeDesign({
       {(node.type === 'Button' || node.type === 'Pressable') && (
         <NavigationField node={node} screens={screens} activeScreenId={activeScreenId} />
       )}
+      {node.type === 'Modal' && (
+        <div className="mb-3 rounded-xl border border-stone-200 bg-stone-50 p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-stone-700">Visible by default</span>
+            <input
+              type="checkbox"
+              aria-label="Modal visible by default"
+              checked={node.props.visible !== false}
+              onChange={(e) => updateProps(node.id, { visible: e.target.checked })}
+            />
+          </div>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-stone-500">
+            Turn off to keep hidden until opened via <strong>Logic flow</strong> (Show/Hide element) or <strong>Properties → Logic</strong>.
+          </p>
+        </div>
+      )}
       <details className="mt-4 rounded-xl border border-stone-200 p-3">
         <summary className="cursor-pointer text-xs font-semibold text-stone-700">Size & appearance</summary>
         <div className="mt-3" />
@@ -406,10 +422,29 @@ function ControlView({
       );
       break;
   }
+  const canClear = spec.target === 'style' && spec.kind !== 'color' && value !== undefined;
   return (
-    <Field label={spec.label} error={error}>
+    <div className="mb-4">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <div className="text-xs font-medium text-stone-600">{spec.label}</div>
+        {canClear && (
+          <button
+            type="button"
+            aria-label={`Clear ${spec.label}`}
+            onClick={() => set(undefined)}
+            className="text-[11px] font-medium text-stone-400 hover:text-stone-800"
+          >
+            Clear
+          </button>
+        )}
+      </div>
       {control}
-    </Field>
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-red-600">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -158,6 +158,15 @@ export function generateScreen(
         setAttribute(element, 'onPress', `onPress={() => { ${actions.join(' ')} }}`);
       }
     }
+    if (node.type === 'Modal' && hasRuntime) {
+      const key = JSON.stringify(`__visible:${node.id}`);
+      const fallback = Boolean(node.props.visible);
+      setAttribute(
+        element,
+        'visible',
+        `visible={inputValues[${key}] !== undefined ? inputValues[${key}] === 'true' : ${fallback}}`,
+      );
+    }
     if (node.visibilityCondition) {
       const { requestId, path, operator, value } = node.visibilityCondition;
       const condition = `evaluateApiCondition(getApiValue(apiData[${JSON.stringify(requestId)}], ${JSON.stringify(path)}), ${JSON.stringify(operator)}, ${JSON.stringify(value ?? '')})`;

@@ -1,10 +1,11 @@
 
 import { useState } from 'react';
-import { 
+import {
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
-  PanelRightOpen } from 'lucide-react';
+  PanelRightOpen
+} from 'lucide-react';
 
 import { AddPanel } from './editor/panels/AddPanel';
 import { CodePanel, JsonPanel } from './editor/panels/CodePanel';
@@ -99,57 +100,57 @@ export function App() {
 
         {/* Left Sidebar */}
         {!isPlay && (
-        <aside
-          data-editor-theme={theme}
-          className={`glass-sidebar relative flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-stone-200 bg-white transition-[width] duration-200 ease-in-out ${leftCollapsed ? 'w-11' : 'w-72'
-            }`}
-          aria-label="Library"
-        >
-          {/* Sidebar Header */}
-          <div className="glass-panel-header flex h-10 shrink-0 items-center justify-between border-b border-stone-200 px-2">
-            {!leftCollapsed && (
-              <span className="text-xs font-semibold text-stone-700">
-                Library
-              </span>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setLeftCollapsed((prev) => !prev)}
-              aria-label={leftCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              title={leftCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-stone-500 transition hover:bg-stone-100 hover:text-stone-900"
-            >
-              {leftCollapsed ? (
-                <PanelLeftOpen size={16} />
-              ) : (
-                <PanelLeftClose size={16} />
-              )}
-            </button>
-          </div>
-
-          {/* Sidebar Content */}
-          {!leftCollapsed && (
-            <>
-              {advanced && (
-                <TabBar
-                  label="Library"
-                  value={leftTab}
-                  tabs={LEFT_TABS}
-                  onChange={setLeftTab}
-                />
+          <aside
+            data-editor-theme={theme}
+            className={`glass-sidebar relative flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-stone-200 bg-white transition-[width] duration-200 ease-in-out ${leftCollapsed ? 'w-11' : 'w-72'
+              }`}
+            aria-label="Library"
+          >
+            {/* Sidebar Header */}
+            <div className="glass-panel-header mb-1 flex h-10 shrink-0 items-center justify-between border-b border-stone-200 px-2">
+              {!leftCollapsed && (
+                <span className="text-xs font-semibold text-stone-700">
+                  Library
+                </span>
               )}
 
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                {advanced && leftTab === 'layers' ? (
-                  <LayersPanel />
+              <button
+                type="button"
+                onClick={() => setLeftCollapsed((prev) => !prev)}
+                aria-label={leftCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                title={leftCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-stone-500 transition hover:bg-stone-100 hover:text-stone-900"
+              >
+                {leftCollapsed ? (
+                  <PanelLeftOpen size={16} />
                 ) : (
-                  <AddPanel />
+                  <PanelLeftClose size={16} />
                 )}
-              </div>
-            </>
-          )}
-        </aside>
+              </button>
+            </div>
+
+            {/* Sidebar Content */}
+            {!leftCollapsed && (
+              <>
+                {advanced && (
+                  <TabBar
+                    label="Library"
+                    value={leftTab}
+                    tabs={LEFT_TABS}
+                    onChange={setLeftTab}
+                  />
+                )}
+
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                  {advanced && leftTab === 'layers' ? (
+                    <LayersPanel />
+                  ) : (
+                    <AddPanel />
+                  )}
+                </div>
+              </>
+            )}
+          </aside>
         )}
 
         {/* Main Canvas */}
@@ -160,66 +161,66 @@ export function App() {
 
         {/* Right Inspector */}
         {!isPlay && (
-        <aside
-          data-editor-theme={theme}
-          className={`glass-sidebar glass-inspector flex shrink-0 flex-col bg-background transition-[width] duration-200 ease-in-out ${rightCollapsed ? 'w-11' : 'w-80'
-            }`}
-        >
-          {/* Header */}
-          <div className="glass-panel-header flex h-10 shrink-0 items-center justify-between border-b border-border border-stone-200 px-2">
-            {!rightCollapsed && (
-              <span className="truncate text-xs font-semibold text-foreground">
-                Inspector
-              </span>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setRightCollapsed((prev) => !prev)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-              title={rightCollapsed ? 'Expand inspector' : 'Collapse inspector'}
-            >
-              {rightCollapsed ? (
-                <PanelRightOpen size={16} />
-              ) : (
-                <PanelRightClose size={16} />
-              )}
-            </button>
-          </div>
-
-          {!rightCollapsed && (
-            <>
-              {advanced && (
-                <div className="shrink-0 p-2">
-                  <TabBar
-                    label="Inspector"
-                    tabs={RIGHT_TABS}
-                    value={rightTab}
-                    onChange={setRightTab}
-                  />
-                </div>
+          <aside
+            data-editor-theme={theme}
+            className={`glass-sidebar glass-inspector flex shrink-0 flex-col bg-background transition-[width] duration-200 ease-in-out ${rightCollapsed ? 'w-11' : 'w-80'
+              }`}
+          >
+            {/* Header */}
+            <div className="glass-panel-header flex h-10 shrink-0 items-center justify-between border-b border-border border-stone-200 px-2">
+              {!rightCollapsed && (
+                <span className="truncate text-xs font-semibold text-foreground">
+                  Inspector
+                </span>
               )}
 
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                {!advanced ? (
-                  <DesignPanel />
-                ) : rightTab === 'screens' ? (
-                  <ScreensPanel />
-                ) : rightTab === 'data' ? (
-                  <DataPanel />
-                ) : rightTab === 'properties' ? (
-                  <ContextualInspector />
-                ) : rightTab === 'foundation' ? (
-                  <FoundationPanel />
-                ) : rightTab === 'code' ? (
-                  <CodePanel />
+              <button
+                type="button"
+                onClick={() => setRightCollapsed((prev) => !prev)}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                title={rightCollapsed ? 'Expand inspector' : 'Collapse inspector'}
+              >
+                {rightCollapsed ? (
+                  <PanelRightOpen size={16} />
                 ) : (
-                  <JsonPanel />
+                  <PanelRightClose size={16} />
                 )}
-              </div>
-            </>
-          )}
-        </aside>
+              </button>
+            </div>
+
+            {!rightCollapsed && (
+              <>
+                {advanced && (
+                  <div className="shrink-0 p-2">
+                    <TabBar
+                      label="Inspector"
+                      tabs={RIGHT_TABS}
+                      value={rightTab}
+                      onChange={setRightTab}
+                    />
+                  </div>
+                )}
+
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                  {!advanced ? (
+                    <DesignPanel />
+                  ) : rightTab === 'screens' ? (
+                    <ScreensPanel />
+                  ) : rightTab === 'data' ? (
+                    <DataPanel />
+                  ) : rightTab === 'properties' ? (
+                    <ContextualInspector />
+                  ) : rightTab === 'foundation' ? (
+                    <FoundationPanel />
+                  ) : rightTab === 'code' ? (
+                    <CodePanel />
+                  ) : (
+                    <JsonPanel />
+                  )}
+                </div>
+              </>
+            )}
+          </aside>
         )}
       </div>
 

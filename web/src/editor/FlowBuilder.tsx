@@ -49,7 +49,10 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   }, [flow, storageKey]);
 
   const elements = project.screens.flatMap((s) =>
-    walk(s.root).slice(1).map((n) => ({ value: n.id, label: `${s.name}: ${String(n.props.title ?? n.props.text ?? n.type)}` })),
+    walk(s.root).slice(1).map((n) => ({
+      value: n.id,
+      label: `${s.name}: [${n.type}] ${String(n.props.title ?? n.props.text ?? n.id)}`,
+    })),
   );
   const screens = project.screens.map((s) => ({ value: s.id, label: s.name }));
 

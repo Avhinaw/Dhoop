@@ -59,14 +59,34 @@ export function LogicPanel({ node }: { node: Node }) {
 }
 
 function ActionEditor({ action, project, onChange, onRemove }: { action: LogicAction; project: ReturnType<typeof useEditorStore.getState>['project']; onChange: (action: LogicAction) => void; onRemove: () => void }) {
+  const allElements = project.screens.flatMap((screen) => {
+    const walk = (n: Node): Node[] => [n, ...n.children.flatMap(walk)];
+    return walk(screen.root).slice(1).map((n) => ({
+      id: n.id,
+      label: `${screen.name}: [${n.type}] ${String(n.props.title ?? n.props.text ?? n.id)}`,
+    }));
+  });
+
   return <div className="mb-3 space-y-2 rounded-lg bg-stone-50 p-2 last:mb-0">
-    <div className="flex gap-2"><select aria-label={`Action type ${action.id}`} className={selectClass} value={action.type} onChange={(event) => onChange({ ...action, type: event.target.value as LogicActionType })}><option value="navigate">Navigate</option><option value="apiRequest">Run API request</option><option value="setVariable">Set variable</option><option value="showMessage">Show message</option></select><button type="button" aria-label="Remove action" onClick={onRemove} className="rounded-lg border border-red-200 px-2 text-xs text-red-600 hover:bg-red-50">Remove</button></div>
+    <div className="flex gap-2"><select aria-label={`Action type ${action.id}`} className={selectClass} value={action.type} onChange={(event) => onChange({ ...action, type: event.target.value as LogicActionType })}><option value="navigate">Navigate</option><option value="apiRequest">Run API request</option><option value="setVariable">Set variable</option><option value="showMessage">Show message</option><option value="setVisibility">Show / Hide element</option></select><button type="button" aria-label="Remove action" onClick={onRemove} className="rounded-lg border border-red-200 px-2 text-xs text-red-600 hover:bg-red-50">Remove</button></div>
     <select aria-label={`Action trigger ${action.id}`} className={selectClass} value={action.trigger} onChange={(event) => onChange({ ...action, trigger: event.target.value as LogicTrigger })}><option value="onPress">On press</option><option value="onLoad">On load</option><option value="onChange">On change</option><option value="onFocus">On focus</option><option value="onSubmit">On submit</option></select>
     {action.type === 'navigate' && <select aria-label={`Action screen ${action.id}`} className={selectClass} value={action.screenId ?? ''} onChange={(event) => onChange({ ...action, screenId: event.target.value || undefined })}><option value="">Choose screen</option>{project.screens.map((screen) => <option key={screen.id} value={screen.id}>{screen.name}</option>)}</select>}
     {action.type === 'apiRequest' && <select aria-label={`Action request ${action.id}`} className={selectClass} value={action.requestId ?? ''} onChange={(event) => onChange({ ...action, requestId: event.target.value || undefined })}><option value="">Choose request</option>{(project.apiRequests ?? []).map((request) => <option key={request.id} value={request.id}>{request.name}</option>)}</select>}
     {action.type === 'setVariable' && <select aria-label={`Action variable ${action.id}`} className={selectClass} value={action.variableId ?? ''} onChange={(event) => onChange({ ...action, variableId: event.target.value || undefined })}><option value="">Choose variable</option>{(project.variables ?? []).map((variable) => <option key={variable.id} value={variable.id}>{variable.name}</option>)}</select>}
     {action.type === 'showMessage' && <Field label="Message"><TextField label={`Action message ${action.id}`} value={action.message ?? ''} onChange={(message) => onChange({ ...action, message })} /></Field>}
     {action.type === 'setVariable' && <Field label="Value"><input aria-label={`Action value ${action.id}`} className={inputClass} value={typeof action.value === 'string' ? action.value : ''} onChange={(event) => onChange({ ...action, value: event.target.value })} /></Field>}
+    {action.type === 'setVisibility' && (
+      <>
+        <select aria-label={`Target element ${action.id}`} className={selectClass} value={action.targetNodeId ?? ''} onChange={(event) => onChange({ ...action, targetNodeId: event.target.value || undefined })}>
+          <option value="">Choose element (e.g. Modal)</option>
+          {allElements.map((el) => <option key={el.id} value={el.id}>{el.label}</option>)}
+        </select>
+        <select aria-label={`Visibility ${action.id}`} className={selectClass} value={action.visible === false ? 'hide' : 'show'} onChange={(event) => onChange({ ...action, visible: event.target.value === 'show' })}>
+          <option value="show">Show element</option>
+          <option value="hide">Hide element</option>
+        </select>
+      </>
+    )}
   </div>;
 }
 

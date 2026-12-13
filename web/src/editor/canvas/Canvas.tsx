@@ -126,6 +126,7 @@ export function Canvas() {
       await new Promise((resolve) => setTimeout(resolve, ms));
     } else if (action.type === 'setVisibility' && action.targetNodeId) {
       const visible = action.visible ?? true;
+      runtime.setInputValue(`__visible:${action.targetNodeId}`, String(visible));
       runtime.setVariableValue(`__visible:${action.targetNodeId}`, visible);
       if (ui.previewMode === 'play') ui.logPlayEvent(`${visible ? 'Show' : 'Hide'} ${action.targetNodeId}`);
     } else if (action.type === 'navigate' && action.screenId) {
@@ -233,6 +234,7 @@ export function Canvas() {
     const state = useEditorStore.getState();
     const startId = state.project.navigation?.initialScreenId ?? state.project.screens[0]?.id ?? '';
     if (startId) state.setActiveScreen(startId);
+    useApiRuntimeStore.getState().reset();
     useUiStore.getState().clearPlaySession(startId);
   };
 
