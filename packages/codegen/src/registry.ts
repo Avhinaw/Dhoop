@@ -12,6 +12,15 @@ import {
   switchCodegen,
   textInputCodegen,
 } from './entries/native';
+import {
+  avatarCodegen,
+  badgeCodegen,
+  cardCodegen,
+  dividerCodegen,
+  iconCodegen,
+  linearGradientCodegen,
+  progressBarCodegen,
+} from './entries/modern';
 import { textCodegen } from './entries/text';
 import { viewCodegen } from './entries/view';
 
@@ -30,6 +39,13 @@ const entries: CodegenEntry[] = [
   alertCodegen,
   activityIndicatorCodegen,
   modalCodegen,
+  linearGradientCodegen,
+  cardCodegen,
+  badgeCodegen,
+  avatarCodegen,
+  dividerCodegen,
+  progressBarCodegen,
+  iconCodegen,
 ];
 
 const byType = new Map(entries.map((e) => [e.type, e]));

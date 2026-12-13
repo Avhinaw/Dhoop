@@ -73,6 +73,15 @@ export {
   parseSections,
   type ListSection,
 } from './components/native';
+export {
+  Avatar as AvatarComponent,
+  Badge as BadgeComponent,
+  Card as CardComponent,
+  Divider as DividerComponent,
+  Icon as IconComponent,
+  LinearGradient as LinearGradientComponent,
+  ProgressBar as ProgressBarComponent,
+} from './components/modern';
 export { sampleProject } from './sample';
 export { locateNode, isSelfOrDescendant, createNode, type NodeLocation } from './tree';
 export { styleFields, styleGroups, type StyleField, type StyleGroup } from './style-fields';

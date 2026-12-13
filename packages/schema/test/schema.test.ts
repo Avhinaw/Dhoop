@@ -285,6 +285,13 @@ describe('registry', () => {
       'Alert',
       'ActivityIndicator',
       'Modal',
+      'LinearGradient',
+      'Card',
+      'Badge',
+      'Avatar',
+      'Divider',
+      'ProgressBar',
+      'Icon',
     ]);
     expect(getComponent('Nope')).toBeUndefined();
   });

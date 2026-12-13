@@ -59,6 +59,9 @@ export const styleFields: readonly StyleField[] = [
   number('marginLeft', 'Margin left', 'Spacing'),
 
   color('backgroundColor', 'Background', 'Appearance'),
+  color('backgroundGradientStart', 'Gradient start', 'Appearance'),
+  color('backgroundGradientEnd', 'Gradient end', 'Appearance'),
+  select('backgroundGradientDirection', 'Gradient direction', 'Appearance', s.backgroundGradientDirection.unwrap().options),
   number('opacity', 'Opacity', 'Appearance'),
   number('borderRadius', 'Border radius', 'Appearance'),
   number('borderWidth', 'Border width', 'Appearance'),

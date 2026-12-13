@@ -71,11 +71,16 @@ export function generateScreen(
       if (node.type === 'Text') sourceStyle.color ??= '#fafaf9';
       if (node.type === 'Image' && !node.props.source) sourceStyle.backgroundColor ??= '#292524';
     }
-    const themedStyle = constrainPercentageWidth(styleForTheme(sourceStyle, theme), parentFlexDirection);
+    const {
+      backgroundGradientStart,
+      backgroundGradientEnd,
+      backgroundGradientDirection,
+      ...rnStyle
+    } = constrainPercentageWidth(styleForTheme(sourceStyle, theme), parentFlexDirection);
     let styleAttrs: string[] = [];
-    if (Object.keys(themedStyle).length > 0) {
+    if (Object.keys(rnStyle).length > 0) {
       const key = styleKeys.next(toCamelCase(node.id), 'node');
-      styleLines.push(...printStyleEntry(key, themedStyle));
+      styleLines.push(...printStyleEntry(key, rnStyle));
       styleAttrs = [`style={${stylesVar}.${key}}`];
     }
 
@@ -142,6 +147,35 @@ export function generateScreen(
       const { requestId, path, operator, value } = node.visibilityCondition;
       const condition = `evaluateApiCondition(getApiValue(apiData[${JSON.stringify(requestId)}], ${JSON.stringify(path)}), ${JSON.stringify(operator)}, ${JSON.stringify(value ?? '')})`;
       return { expression: `${condition} ? (${printElement(element, 0)}) : null` };
+    }
+    if (backgroundGradientStart && backgroundGradientEnd) {
+      const coords =
+        backgroundGradientDirection === 'vertical'
+          ? { start: '{ x: 0, y: 0 }', end: '{ x: 0, y: 1 }' }
+          : backgroundGradientDirection === 'horizontal'
+            ? { start: '{ x: 0, y: 0 }', end: '{ x: 1, y: 0 }' }
+            : backgroundGradientDirection === 'diagonalReverse'
+              ? { start: '{ x: 1, y: 0 }', end: '{ x: 0, y: 1 }' }
+              : { start: '{ x: 0, y: 0 }', end: '{ x: 1, y: 1 }' };
+      if (element.tag === 'View') {
+        element.tag = 'LinearGradient';
+        element.attrs = [
+          `colors={[${JSON.stringify(backgroundGradientStart)}, ${JSON.stringify(backgroundGradientEnd)}]}`,
+          `start={${coords.start}}`,
+          `end={${coords.end}}`,
+          ...element.attrs,
+        ];
+      } else {
+        return {
+          tag: 'LinearGradient',
+          attrs: [
+            `colors={[${JSON.stringify(backgroundGradientStart)}, ${JSON.stringify(backgroundGradientEnd)}]}`,
+            `start={${coords.start}}`,
+            `end={${coords.end}}`,
+          ],
+          children: [element],
+        };
+      }
     }
     return element;
   };
@@ -348,12 +382,23 @@ export function generateExpoApp(input: Project): string {
 
   const needsUseState = supportsNavigation || hasRuntime;
   const needsUseEffect = hasScreenLoadRequest;
+  const hasGradient = project.screens.some((screen) =>
+    hasNode(
+      screen.root,
+      (node) =>
+        node.type === 'LinearGradient' ||
+        Boolean(node.style.backgroundGradientStart && node.style.backgroundGradientEnd),
+    ),
+  );
+  const hasIcon = project.screens.some((screen) => hasNode(screen.root, (node) => node.type === 'Icon'));
   const top = [
     HEADER,
     ...(needsUseState || needsUseEffect
       ? [`import { ${[...(needsUseEffect ? ['useEffect'] : []), ...(needsUseState ? ['useState'] : [])].join(', ')} } from 'react';`]
       : []),
     ...(rnImports.length > 0 ? [`import { ${rnImports.join(', ')} } from 'react-native';`] : []),
+    ...(hasGradient ? ["import { LinearGradient } from 'expo-linear-gradient';"] : []),
+    ...(hasIcon ? ["import { Ionicons } from '@expo/vector-icons';"] : []),
   ].join('\n');
   const hasBindings = project.screens.some((screen) =>
     hasNode(screen.root, (node) => Object.keys(node.bindings ?? {}).length > 0),

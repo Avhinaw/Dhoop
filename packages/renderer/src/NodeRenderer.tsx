@@ -11,7 +11,7 @@ import {
 } from '@dhoop/schema';
 import { ErrorPlaceholder } from './placeholder';
 import { getRenderer } from './registry';
-import { editorDomId, SELECTION_OUTLINE, type EditorOptions } from './selection';
+import { editorDomId, SELECTION_OUTLINE, type EditorOptions, type RenderStyle } from './selection';
 import type { RendererRuntime } from './define';
 
 // `contents` removes the wrapper's own box, so it can't change the node's layout.
@@ -126,12 +126,27 @@ function renderNode(
         ? boundValue.map(displayValue).join('\n')
         : displayValue(boundValue);
   }
-  const themedStyle = {
-    ...constrainPercentageWidth(styleForTheme(node.style, theme), parentFlexDirection),
-  };
+  const {
+    backgroundGradientStart,
+    backgroundGradientEnd,
+    backgroundGradientDirection,
+    ...restStyle
+  } = constrainPercentageWidth(styleForTheme(node.style, theme), parentFlexDirection);
+  const themedStyle: Record<string, unknown> = { ...restStyle };
+  if (backgroundGradientStart && backgroundGradientEnd) {
+    const angle =
+      backgroundGradientDirection === 'vertical'
+        ? '180deg'
+        : backgroundGradientDirection === 'horizontal'
+          ? '90deg'
+          : backgroundGradientDirection === 'diagonalReverse'
+            ? '225deg'
+            : '135deg';
+    themedStyle.backgroundImage = `linear-gradient(${angle}, ${backgroundGradientStart}, ${backgroundGradientEnd})`;
+  }
   if (root && theme === 'dark') themedStyle.backgroundColor ??= '#171717';
   if (node.type === 'Text' && theme === 'dark') themedStyle.color ??= '#fafaf9';
   if (node.type === 'Image' && !node.props.source && theme === 'dark') themedStyle.backgroundColor ??= '#292524';
-  const style = editor?.selectedId === node.id ? { ...themedStyle, ...SELECTION_OUTLINE } : themedStyle;
+  const style = (editor?.selectedId === node.id ? { ...themedStyle, ...SELECTION_OUTLINE } : themedStyle) as RenderStyle;
   return entry.render(props, style, children, theme, node.id, runtime);
 }

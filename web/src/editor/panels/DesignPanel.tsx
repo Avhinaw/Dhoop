@@ -31,6 +31,9 @@ const COMMON_STYLE_KEYS: readonly StyleField['key'][] = [
   'padding',
   'margin',
   'backgroundColor',
+  'backgroundGradientStart',
+  'backgroundGradientEnd',
+  'backgroundGradientDirection',
   'borderRadius',
   'borderWidth',
   'borderColor',
@@ -117,7 +120,45 @@ const controls: Record<string, readonly Control[]> = {
     { kind: 'text', target: 'prop', key: 'title', label: 'Label' },
     { kind: 'color', target: 'prop', key: 'color', label: 'Color' },
   ],
+  LinearGradient: [
+    { kind: 'color', target: 'prop', key: 'startColor', label: 'Start color' },
+    { kind: 'color', target: 'prop', key: 'endColor', label: 'End color' },
+    {
+      kind: 'segmented',
+      target: 'prop',
+      key: 'direction',
+      label: 'Direction',
+      fallback: 'diagonal',
+      options: [
+        { value: 'vertical', title: 'Top to bottom', label: 'Vertical' },
+        { value: 'horizontal', title: 'Left to right', label: 'Horizontal' },
+        { value: 'diagonal', title: 'Diagonal', label: 'Diagonal' },
+      ],
+    },
+    { kind: 'slider', target: 'style', key: 'borderRadius', label: 'Radius', min: 0, max: 32, step: 2, fallback: 16 },
+    { kind: 'slider', target: 'style', key: 'padding', label: 'Padding', min: 0, max: 40, step: 2, fallback: 20 },
+  ],
+  ProgressBar: [
+    { kind: 'slider', target: 'prop', key: 'progress', label: 'Progress (%)', min: 0, max: 100, step: 1, fallback: 65 },
+    { kind: 'color', target: 'prop', key: 'color', label: 'Fill color' },
+    { kind: 'color', target: 'prop', key: 'trackColor', label: 'Track color' },
+    { kind: 'slider', target: 'prop', key: 'height', label: 'Height', min: 4, max: 24, step: 2, fallback: 8 },
+  ],
+  Avatar: [
+    { kind: 'text', target: 'prop', key: 'initials', label: 'Initials' },
+    { kind: 'text', target: 'prop', key: 'source', label: 'Image URL' },
+    { kind: 'slider', target: 'prop', key: 'size', label: 'Size', min: 24, max: 96, step: 4, fallback: 44 },
+    { kind: 'color', target: 'prop', key: 'backgroundColor', label: 'Fallback color' },
+  ],
 };
+
+const GRADIENT_PRESETS: readonly { name: string; startColor: string; endColor: string }[] = [
+  { name: 'Aurora', startColor: '#6d4aff', endColor: '#ec4899' },
+  { name: 'Ocean', startColor: '#0ea5e9', endColor: '#2563eb' },
+  { name: 'Sunset', startColor: '#f97316', endColor: '#e11d48' },
+  { name: 'Emerald', startColor: '#10b981', endColor: '#0d9488' },
+  { name: 'Midnight', startColor: '#1e1b4b', endColor: '#4c1d95' },
+];
 
 export function DesignPanel() {
   const project = useEditorStore((s) => s.project);
@@ -174,6 +215,24 @@ function NodeDesign({
         <div className="text-sm font-semibold text-stone-900">{isRoot ? 'Screen' : label}</div>
         <div className="font-mono text-xs text-stone-400">{node.id}</div>
       </div>
+      {node.type === 'LinearGradient' && (
+        <div className="mb-4">
+          <div className="mb-1.5 text-xs font-medium text-stone-600">Gradient presets</div>
+          <div className="flex flex-wrap gap-1.5">
+            {GRADIENT_PRESETS.map((preset) => (
+              <button
+                key={preset.name}
+                type="button"
+                title={preset.name}
+                aria-label={`Apply ${preset.name} gradient`}
+                onClick={() => updateProps(node.id, { startColor: preset.startColor, endColor: preset.endColor })}
+                className="h-7 w-7 rounded-lg border border-stone-200 shadow-sm transition hover:scale-105"
+                style={{ background: `linear-gradient(135deg, ${preset.startColor}, ${preset.endColor})` }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
       {specs ? (
         specs.map((spec) => <ControlView key={`${spec.target}:${spec.key}`} spec={spec} node={node} commit={commit} />)
       ) : (
@@ -185,6 +244,45 @@ function NodeDesign({
       <details className="mt-4 rounded-xl border border-stone-200 p-3">
         <summary className="cursor-pointer text-xs font-semibold text-stone-700">Size & appearance</summary>
         <div className="mt-3" />
+        <div className="mb-3">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-xs font-medium text-stone-600">Gradient presets</span>
+            {(node.style.backgroundGradientStart || node.style.backgroundGradientEnd) && (
+              <button
+                type="button"
+                onClick={() =>
+                  updateStyle(node.id, {
+                    backgroundGradientStart: undefined,
+                    backgroundGradientEnd: undefined,
+                    backgroundGradientDirection: undefined,
+                  })
+                }
+                className="text-[11px] font-medium text-stone-500 hover:text-stone-800"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {GRADIENT_PRESETS.map((preset) => (
+              <button
+                key={preset.name}
+                type="button"
+                title={preset.name}
+                aria-label={`Apply ${preset.name} background gradient`}
+                onClick={() =>
+                  updateStyle(node.id, {
+                    backgroundGradientStart: preset.startColor,
+                    backgroundGradientEnd: preset.endColor,
+                    backgroundGradientDirection: node.style.backgroundGradientDirection ?? 'diagonal',
+                  })
+                }
+                className="h-7 w-7 rounded-lg border border-stone-200 shadow-sm transition hover:scale-105"
+                style={{ background: `linear-gradient(135deg, ${preset.startColor}, ${preset.endColor})` }}
+              />
+            ))}
+          </div>
+        </div>
         {COMMON_STYLE_FIELDS.map((field) => (
           <FieldInput
             key={field.key}

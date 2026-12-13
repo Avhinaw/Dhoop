@@ -248,4 +248,53 @@ export const blocks: readonly BlockDefinition[] = [
         ],
       }),
   },
+  {
+    id: 'gradient-hero',
+    name: 'Gradient hero',
+    description: 'Vibrant gradient banner with headline and CTA',
+    build: (id) =>
+      make(id, 'LinearGradient', {
+        props: { startColor: '#6d4aff', endColor: '#ec4899', direction: 'diagonal' },
+        style: { padding: 24, borderRadius: 20, gap: 10 },
+        children: [
+          make(id, 'Badge', { props: { text: 'Featured', variant: 'neutral' } }),
+          make(id, 'Text', {
+            props: { text: 'Build modern apps faster' },
+            style: { fontSize: 22, fontWeight: 'bold', color: '#ffffff' },
+          }),
+          make(id, 'Text', {
+            props: { text: 'Start with gradients, cards, and ready-made blocks.' },
+            style: { fontSize: 14, color: '#f5f3ff' },
+          }),
+          make(id, 'Button', { props: { title: 'Get Started', color: '#111827' } }),
+        ],
+      }),
+  },
+  {
+    id: 'profile-card',
+    name: 'Profile card',
+    description: 'Modern card with avatar, name, badge, and progress',
+    build: (id) =>
+      make(id, 'Card', {
+        props: { elevated: true },
+        children: [
+          make(id, 'View', {
+            style: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+            children: [
+              make(id, 'Avatar', { props: { initials: 'SR', size: 48, backgroundColor: '#6d4aff' } }),
+              make(id, 'View', {
+                style: { flex: 1, gap: 4 },
+                children: [
+                  make(id, 'Text', { props: { text: 'Sam Rivera' }, style: { fontSize: 16, fontWeight: 'bold' } }),
+                  make(id, 'Badge', { props: { text: 'Pro Member', variant: 'success' } }),
+                ],
+              }),
+              make(id, 'Icon', { props: { name: 'sparkles', size: 22, color: '#6d4aff' } }),
+            ],
+          }),
+          make(id, 'Divider', { props: { color: '#e7e5e4', thickness: 1 } }),
+          make(id, 'ProgressBar', { props: { progress: 78, color: '#6d4aff', trackColor: '#e7e5e4', height: 8 } }),
+        ],
+      }),
+  },
 ];

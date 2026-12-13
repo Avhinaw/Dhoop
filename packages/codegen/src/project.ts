@@ -53,6 +53,12 @@ function formatScreenFile(screen: ScreenOutput): string {
   if (rnImports.length > 0) {
     imports.push(`import { ${rnImports.join(', ')} } from 'react-native';`);
   }
+  if (screen.source.includes('<LinearGradient')) {
+    imports.push("import { LinearGradient } from 'expo-linear-gradient';");
+  }
+  if (screen.source.includes('<Ionicons')) {
+    imports.push("import { Ionicons } from '@expo/vector-icons';");
+  }
   if (apiImports.length > 0) {
     imports.push(`import { ${apiImports.join(', ')} } from '../services/api';`);
   }
@@ -228,6 +234,15 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
 
   files['App.tsx'] = [HEADER, ...(appImports.length > 0 ? [appImports.join('\n')] : []), appLines.join('\n')].join('\n\n') + '\n';
 
+  const hasGradient = project.screens.some((screen) =>
+    hasNode(
+      screen.root,
+      (node) =>
+        node.type === 'LinearGradient' ||
+        Boolean(node.style.backgroundGradientStart && node.style.backgroundGradientEnd),
+    ),
+  );
+
   files['package.json'] = `${JSON.stringify(
     {
       name: slug,
@@ -242,6 +257,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
       },
       dependencies: {
         expo: '~52.0.0',
+        ...(hasGradient ? { 'expo-linear-gradient': '~14.0.0' } : {}),
         'expo-status-bar': '~2.0.0',
         react: '18.3.1',
         'react-native': '0.76.9',

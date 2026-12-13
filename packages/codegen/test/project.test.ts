@@ -136,4 +136,56 @@ describe('generateExpoProject', () => {
     const result = generateExpoProject(project);
     expect(result.files['App.tsx']).toContain('useState("second")');
   });
+
+  it('generates LinearGradient, Icon, Card, Badge, Avatar, Divider, and ProgressBar with Expo dependencies', () => {
+    const project: Project = {
+      schemaVersion: 1,
+      name: 'Modern UI',
+      screens: [
+        {
+          id: 'home',
+          name: 'Home',
+          root: {
+            id: 'root',
+            type: 'View',
+            props: {},
+            style: { flex: 1 },
+            children: [
+              {
+                id: 'grad',
+                type: 'LinearGradient',
+                props: { startColor: '#6d4aff', endColor: '#ec4899', direction: 'diagonal' },
+                style: { padding: 20 },
+                children: [
+                  { id: 'ico', type: 'Icon', props: { name: 'sparkles', size: 24, color: '#ffffff' }, style: {}, children: [] },
+                ],
+              },
+              {
+                id: 'card',
+                type: 'Card',
+                props: { elevated: true },
+                style: {},
+                children: [
+                  { id: 'av', type: 'Avatar', props: { initials: 'AB', size: 40, backgroundColor: '#6d4aff' }, style: {}, children: [] },
+                  { id: 'bg', type: 'Badge', props: { text: 'Pro', variant: 'success' }, style: {}, children: [] },
+                  { id: 'dv', type: 'Divider', props: { color: '#e7e5e4', thickness: 1 }, style: {}, children: [] },
+                  { id: 'pb', type: 'ProgressBar', props: { progress: 80, color: '#6d4aff', trackColor: '#e7e5e4', height: 8 }, style: {}, children: [] },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    const result = generateExpoProject(project);
+    const pkg = JSON.parse(result.files['package.json']!);
+    expect(pkg.dependencies['expo-linear-gradient']).toBeDefined();
+
+    const homeScreen = result.files['src/screens/HomeScreen.tsx']!;
+    expect(homeScreen).toContain("import { LinearGradient } from 'expo-linear-gradient';");
+    expect(homeScreen).toContain("import { Ionicons } from '@expo/vector-icons';");
+    expect(homeScreen).toContain("colors={['#6d4aff', '#ec4899']}");
+    expect(homeScreen).toContain('<Ionicons name="sparkles" size={24} color="#ffffff"');
+  });
 });

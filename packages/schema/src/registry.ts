@@ -14,6 +14,15 @@ import {
   Switch,
   TextInput,
 } from './components/native';
+import {
+  Avatar,
+  Badge,
+  Card,
+  Divider,
+  Icon,
+  LinearGradient,
+  ProgressBar,
+} from './components/modern';
 
 // To add a component: create its module in ./components and add it here.
 const components: ComponentDefinition[] = [
@@ -30,6 +39,13 @@ const components: ComponentDefinition[] = [
   Alert,
   ActivityIndicator,
   Modal,
+  LinearGradient,
+  Card,
+  Badge,
+  Avatar,
+  Divider,
+  ProgressBar,
+  Icon,
 ];
 
 const categoryByType: Record<string, ComponentCategory> = {

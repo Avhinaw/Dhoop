@@ -68,6 +68,9 @@ export const styleSchema = z
 
     // Appearance
     backgroundColor: color,
+    backgroundGradientStart: color,
+    backgroundGradientEnd: color,
+    backgroundGradientDirection: z.enum(['vertical', 'horizontal', 'diagonal', 'diagonalReverse']),
     opacity: z.number().min(0).max(1),
     borderRadius: space,
     borderWidth: space,

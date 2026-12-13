@@ -12,6 +12,15 @@ import {
   switchRenderer,
   textInputRenderer,
 } from './entries/native';
+import {
+  avatarRenderer,
+  badgeRenderer,
+  cardRenderer,
+  dividerRenderer,
+  iconRenderer,
+  linearGradientRenderer,
+  progressBarRenderer,
+} from './entries/modern';
 import { textRenderer } from './entries/text';
 import { viewRenderer } from './entries/view';
 
@@ -30,6 +39,13 @@ const entries: RendererEntry[] = [
   alertRenderer,
   activityIndicatorRenderer,
   modalRenderer,
+  linearGradientRenderer,
+  cardRenderer,
+  badgeRenderer,
+  avatarRenderer,
+  dividerRenderer,
+  progressBarRenderer,
+  iconRenderer,
 ];
 
 const byType = new Map(entries.map((e) => [e.type, e]));

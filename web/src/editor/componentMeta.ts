@@ -1,4 +1,18 @@
-import { Box, MousePointerClick, Square, Type, TextCursorInput, type LucideIcon } from 'lucide-react';
+import {
+  Box,
+  CreditCard,
+  Gauge,
+  Minus,
+  MousePointerClick,
+  Palette,
+  Sparkles,
+  Square,
+  Tag,
+  TextCursorInput,
+  Type,
+  UserCircle,
+  type LucideIcon,
+} from 'lucide-react';
 
 interface ComponentMeta {
   label: string;
@@ -21,6 +35,13 @@ const meta: Record<string, ComponentMeta> = {
   Alert: { label: 'Alert', hint: 'A visible, styled message card', icon: Box },
   ActivityIndicator: { label: 'ActivityIndicator', hint: 'A loading spinner', icon: Box },
   Modal: { label: 'Modal', hint: 'A modal preview with nested content', icon: Box },
+  LinearGradient: { label: 'Gradient', hint: 'Smooth multi-color gradient container', icon: Palette },
+  Card: { label: 'Card', hint: 'Elevated rounded card surface', icon: CreditCard },
+  Badge: { label: 'Badge', hint: 'Compact status pill or tag', icon: Tag },
+  Avatar: { label: 'Avatar', hint: 'Circular profile image or initials', icon: UserCircle },
+  Divider: { label: 'Divider', hint: 'Horizontal section separator', icon: Minus },
+  ProgressBar: { label: 'Progress bar', hint: 'Horizontal progress indicator', icon: Gauge },
+  Icon: { label: 'Icon', hint: 'Crisp vector icon symbol', icon: Sparkles },
 };
 
 export function metaFor(type: string, registryLabel: string = type): ComponentMeta {
