@@ -33,6 +33,8 @@ interface UiState {
   viewportPreset: string;
   viewportWidth: number;
   viewportHeight: number;
+  canvasZoom: number;
+  autoFit: boolean;
   hoveredId: string | null;
   /** Node whose text is being edited in place on the canvas. */
   editingId: string | null;
@@ -55,6 +57,8 @@ interface UiState {
   setDeviceType: (type: DeviceType) => void;
   setViewportPreset: (presetId: string) => void;
   setViewportSize: (width: number, height: number) => void;
+  setCanvasZoom: (zoom: number) => void;
+  fitCanvasZoom: (zoom: number) => void;
   setHovered: (id: string | null) => void;
   setEditing: (id: string | null) => void;
 }
@@ -67,6 +71,8 @@ export const useUiStore = create<UiState>()((set) => ({
   viewportPreset: 'mobile-default',
   viewportWidth: 375,
   viewportHeight: 812,
+  canvasZoom: 1,
+  autoFit: true,
   hoveredId: null,
   editingId: null,
   previewMode: 'edit',
@@ -149,6 +155,10 @@ export const useUiStore = create<UiState>()((set) => ({
   },
   setViewportSize: (viewportWidth, viewportHeight) =>
     set({ viewportPreset: 'custom', viewportWidth, viewportHeight }),
+  setCanvasZoom: (zoom) =>
+    set({ canvasZoom: Math.min(1.5, Math.max(0.4, Math.round(zoom * 100) / 100)), autoFit: false }),
+  fitCanvasZoom: (zoom) =>
+    set({ canvasZoom: Math.min(1.5, Math.max(0.4, Math.round(zoom * 100) / 100)), autoFit: true }),
   setHovered: (hoveredId) => set((s) => (s.hoveredId === hoveredId ? s : { hoveredId })),
   setEditing: (editingId) => set({ editingId }),
 }));
@@ -162,6 +172,8 @@ export const resetUiStore = (): void =>
     viewportPreset: 'mobile-default',
     viewportWidth: 375,
     viewportHeight: 812,
+    canvasZoom: 1,
+    autoFit: true,
     hoveredId: null,
     editingId: null,
     previewMode: 'edit',

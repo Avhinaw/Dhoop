@@ -99,4 +99,15 @@ describe('Interactive Play Mode & Live Diagnostics', () => {
     expect(useEditorStore.getState().activeScreenId).toBe('home');
     expect(useEditorStore.getState().selectedNodeId).toBe('empty-img');
   });
+
+  it('zooms out, zooms in, resets, and fits the phone screen', () => {
+    render(<App />);
+
+    expect(screen.getByRole('button', { name: 'Reset zoom' }).textContent).toBe('100%');
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+    expect(screen.getByRole('button', { name: 'Reset zoom' }).textContent).toBe('90%');
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(screen.getByRole('button', { name: 'Reset zoom' }).textContent).toBe('100%');
+    fireEvent.click(screen.getByRole('button', { name: 'Fit phone to screen' }));
+  });
 });

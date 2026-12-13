@@ -1,5 +1,5 @@
 import { useEffect, useRef, type DragEvent, type PointerEvent } from 'react';
-import { ArrowLeft, Pencil, Play, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, Maximize2, Pencil, Play, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { NodeRenderer } from '@dhoop/renderer';
 import { actionConditionMatches, locateNode, type ApiDataBinding, type ApiRequest, type LogicAction } from '@dhoop/schema';
 import { PhoneFrame } from '../../PhoneFrame';
@@ -45,9 +45,14 @@ export function Canvas() {
   const apiData = useApiRuntimeStore((s) => s.responses);
   const inputValues = useApiRuntimeStore((s) => s.inputValues);
   const frameRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
   const deviceType = useUiStore((s) => s.deviceType);
   const viewportWidth = useUiStore((s) => s.viewportWidth);
   const viewportHeight = useUiStore((s) => s.viewportHeight);
+  const canvasZoom = useUiStore((s) => s.canvasZoom);
+  const autoFit = useUiStore((s) => s.autoFit);
+  const setCanvasZoom = useUiStore((s) => s.setCanvasZoom);
+  const fitCanvasZoom = useUiStore((s) => s.fitCanvasZoom);
   const previewMode = useUiStore((s) => s.previewMode);
   const playHistory = useUiStore((s) => s.playHistory);
   const playEvents = useUiStore((s) => s.playEvents);
@@ -228,6 +233,35 @@ export function Canvas() {
     useUiStore.getState().clearPlaySession(startId);
   };
 
+  const computeFitZoom = () => {
+    const area = scrollAreaRef.current;
+    if (!area || area.clientHeight <= 0 || area.clientWidth <= 0) return null;
+    const availableH = Math.max(240, area.clientHeight - 48);
+    const availableW = Math.max(240, area.clientWidth - 48);
+    const phoneTotalH = viewportHeight + 64;
+    const phoneTotalW = viewportWidth + 32;
+    return Math.min(availableH / phoneTotalH, availableW / phoneTotalW, 1);
+  };
+
+  const handleFitToScreen = () => {
+    const ratio = computeFitZoom();
+    fitCanvasZoom(ratio ?? 0.7);
+  };
+
+  useEffect(() => {
+    if (!autoFit) return;
+    const applyFit = () => {
+      const ratio = computeFitZoom();
+      if (ratio !== null) fitCanvasZoom(ratio);
+    };
+    applyFit();
+    const area = scrollAreaRef.current;
+    if (!area || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(applyFit);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [autoFit, viewportWidth, viewportHeight, previewMode]);
+
   return (
     <div data-editor-theme={editorTheme} className="relative flex min-h-0 flex-1 flex-col">
       <div className="z-10 shrink-0 border-b border-stone-200/70 bg-white/80 p-3">
@@ -260,20 +294,58 @@ export function Canvas() {
                 Screen: <strong className="font-medium text-stone-800">{screen?.name ?? 'None'}</strong>
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => useUiStore.getState().setPreviewMode('edit')}
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-stone-900 px-3 text-xs font-semibold text-white transition hover:bg-stone-800"
-            >
-              <Pencil className="h-3 w-3" aria-hidden />
-              Back to Edit
-            </button>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-1.5 py-0.5">
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  onClick={() => setCanvasZoom(canvasZoom - 0.1)}
+                  disabled={canvasZoom <= 0.4}
+                  className="flex h-6 w-6 items-center justify-center rounded text-stone-600 hover:bg-stone-100 disabled:opacity-40"
+                >
+                  <ZoomOut className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCanvasZoom(1)}
+                  className="min-w-9 text-center font-mono text-[11px] font-medium text-stone-700"
+                >
+                  {Math.round(canvasZoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  onClick={() => setCanvasZoom(canvasZoom + 0.1)}
+                  disabled={canvasZoom >= 1.5}
+                  className="flex h-6 w-6 items-center justify-center rounded text-stone-600 hover:bg-stone-100 disabled:opacity-40"
+                >
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Fit phone to screen"
+                  onClick={handleFitToScreen}
+                  className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-[10px] font-medium text-stone-600 hover:bg-stone-100"
+                >
+                  <Maximize2 className="h-3 w-3" /> Fit
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => useUiStore.getState().setPreviewMode('edit')}
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-stone-900 px-3 text-xs font-semibold text-white transition hover:bg-stone-800"
+              >
+                <Pencil className="h-3 w-3" aria-hidden />
+                Back to Edit
+              </button>
+            </div>
           </div>
         ) : (
-          <ViewportControls />
+          <ViewportControls onFit={handleFitToScreen} />
         )}
       </div>
       <div
+        ref={scrollAreaRef}
         className="canvas-bg relative min-h-0 flex-1 overflow-auto"
         // Clicking the backdrop (not the phone or its overlays) clears the selection.
         onPointerDown={(e) => {
@@ -284,7 +356,18 @@ export function Canvas() {
         }}
       >
         <div className="flex min-h-full min-w-full w-max items-start justify-center gap-6 px-6 py-6">
-          <div ref={frameRef} className="relative">
+          <div
+            ref={frameRef}
+            className="relative"
+            style={
+              canvasZoom === 1
+                ? undefined
+                : {
+                    transform: `scale(${canvasZoom})`,
+                    transformOrigin: 'top center',
+                  }
+            }
+          >
             <PhoneFrame width={viewportWidth} height={viewportHeight} deviceType={deviceType}>
               <div
                 data-keep-selection
