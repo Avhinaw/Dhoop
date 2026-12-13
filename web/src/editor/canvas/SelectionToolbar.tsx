@@ -30,12 +30,13 @@ export function SelectionToolbar({ nodeId, rect }: { nodeId: string; rect: Rect 
     const own = nodeRect(nodeId);
     const parentEl = parent ? nodeRect(parent.id) : undefined;
     if (!own || !parentEl) return;
+    const z = useUiStore.getState().canvasZoom || 1;
     store().updateStyle(nodeId, {
       position: 'absolute',
-      left: Math.round(own.x - parentEl.x),
-      top: Math.round(own.y - parentEl.y),
-      width: Math.round(own.width),
-      height: Math.round(own.height),
+      left: Math.round((own.x - parentEl.x) / z),
+      top: Math.round((own.y - parentEl.y) / z),
+      width: Math.round(own.width / z),
+      height: Math.round(own.height / z),
     });
   };
   const backToFlow = () =>

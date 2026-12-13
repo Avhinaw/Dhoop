@@ -37,6 +37,7 @@ export function Overlays({ frameRef }: { frameRef: RefObject<HTMLDivElement | nu
   const hoveredId = useUiStore((s) => s.hoveredId);
   const editingId = useUiStore((s) => s.editingId);
   const mode = useUiStore((s) => s.mode);
+  const canvasZoom = useUiStore((s) => s.canvasZoom) || 1;
   const dragging = useDragStore((s) => s.dragging);
   const target = useDragStore((s) => s.target);
   const targetArea = useDragStore((s) => s.area);
@@ -46,13 +47,21 @@ export function Overlays({ frameRef }: { frameRef: RefObject<HTMLDivElement | nu
     const frame = frameRef.current;
     if (!frame) return;
     const o = frame.getBoundingClientRect();
+    const z = useUiStore.getState().canvasZoom || 1;
     const rel = (id: string | null): Rect | null => {
       const r = id ? nodeRect(id) : undefined;
-      return r ? { x: r.x - o.x, y: r.y - o.y, width: r.width, height: r.height } : null;
+      return r
+        ? {
+            x: (r.x - o.x) / z,
+            y: (r.y - o.y) / z,
+            width: r.width / z,
+            height: r.height / z,
+          }
+        : null;
     };
     const next = { origin: { x: o.x, y: o.y }, selected: rel(selectedId), hovered: rel(hoveredId) };
     setM((prev) => (same(prev, next) ? prev : next));
-  }, [frameRef, selectedId, hoveredId]);
+  }, [frameRef, selectedId, hoveredId, canvasZoom]);
 
   // Re-measure after every render: the tree or styles may have moved things.
   useLayoutEffect(() => {
@@ -109,9 +118,10 @@ export function Overlays({ frameRef }: { frameRef: RefObject<HTMLDivElement | nu
               : 'absolute z-30 rounded-[2px] border-2 border-dashed border-orange-500 bg-orange-500/10'
           }
           style={box({
-            ...target.indicator.rect,
-            x: target.indicator.rect.x - m.origin.x,
-            y: target.indicator.rect.y - m.origin.y,
+            x: (target.indicator.rect.x - m.origin.x) / canvasZoom,
+            y: (target.indicator.rect.y - m.origin.y) / canvasZoom,
+            width: target.indicator.rect.width / canvasZoom,
+            height: target.indicator.rect.height / canvasZoom,
           })}
         />
       )}

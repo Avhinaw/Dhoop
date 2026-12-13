@@ -62,17 +62,40 @@ export const textInputRenderer = defineRenderer(
   ),
 );
 
-export const scrollViewRenderer = defineRenderer(ScrollViewComponent, ({ props, style, children }) => (
-  <RNScrollView
-    horizontal={props.horizontal}
-    showsVerticalScrollIndicator={props.showsIndicators}
-    showsHorizontalScrollIndicator={props.showsIndicators}
-    style={style}
-    contentContainerStyle={{ flexGrow: 1 }}
-  >
-    {children}
-  </RNScrollView>
-));
+const SCROLL_CONTENT_KEYS = new Set([
+  'alignItems',
+  'justifyContent',
+  'flexDirection',
+  'flexWrap',
+  'gap',
+  'padding',
+  'paddingHorizontal',
+  'paddingVertical',
+  'paddingTop',
+  'paddingRight',
+  'paddingBottom',
+  'paddingLeft',
+]);
+
+export const scrollViewRenderer = defineRenderer(ScrollViewComponent, ({ props, style, children }) => {
+  const outerStyle: Record<string, unknown> = {};
+  const contentStyle: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries((style ?? {}) as Record<string, unknown>)) {
+    if (SCROLL_CONTENT_KEYS.has(k)) contentStyle[k] = v;
+    else outerStyle[k] = v;
+  }
+  return (
+    <RNScrollView
+      horizontal={props.horizontal}
+      showsVerticalScrollIndicator={props.showsIndicators}
+      showsHorizontalScrollIndicator={props.showsIndicators}
+      style={outerStyle}
+      contentContainerStyle={{ flexGrow: 1, ...contentStyle }}
+    >
+      {children}
+    </RNScrollView>
+  );
+});
 
 export const pressableRenderer = defineRenderer(PressableComponent, ({ props, style, children, theme, nodeId, runtime }) => (
   <RNPressable disabled={props.disabled} onPress={() => {

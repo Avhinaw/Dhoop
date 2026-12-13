@@ -188,6 +188,9 @@ export function Canvas() {
 
   const onSurfaceDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      e.preventDefault();
+    }
     const id = nodeIdFromTarget(e.target);
     if (!id) return;
     const store = useEditorStore.getState();
@@ -373,6 +376,7 @@ export function Canvas() {
                 data-keep-selection
                 className="canvas-surface relative flex flex-1 flex-col"
                 onPointerDownCapture={isPlay ? undefined : onSurfaceDown}
+                onClickCapture={isPlay ? undefined : (e) => e.preventDefault()}
                 onDoubleClick={isPlay ? undefined : onSurfaceDoubleClick}
                 onPointerMove={isPlay ? undefined : onSurfaceMove}
                 onPointerLeave={isPlay ? undefined : () => useUiStore.getState().setHovered(null)}
@@ -396,16 +400,16 @@ export function Canvas() {
                     runtime={{
                       apiData,
                       inputValues,
-                      onInputChange: (nodeId, value) => {
-                        useApiRuntimeStore.getState().setInputValue(nodeId, value);
-                        if (isPlay) {
-                          const target = locateNode(useEditorStore.getState().project, nodeId)?.node;
-                          const label = String(target?.props.label ?? target?.props.placeholder ?? target?.type ?? nodeId);
-                          useUiStore.getState().logPlayEvent(`${label} → "${value}"`);
-                        }
-                      },
-                      onApiPress,
-                      onNodePress,
+                      onInputChange: isPlay
+                        ? (nodeId, value) => {
+                            useApiRuntimeStore.getState().setInputValue(nodeId, value);
+                            const target = locateNode(useEditorStore.getState().project, nodeId)?.node;
+                            const label = String(target?.props.label ?? target?.props.placeholder ?? target?.type ?? nodeId);
+                            useUiStore.getState().logPlayEvent(`${label} → "${value}"`);
+                          }
+                        : () => {},
+                      onApiPress: isPlay ? onApiPress : () => {},
+                      onNodePress: isPlay ? onNodePress : undefined,
                     }}
                   />
                 ) : (
@@ -452,6 +456,33 @@ export function Canvas() {
             </PhoneFrame>
             {!isPlay && <Overlays frameRef={frameRef} />}
           </div>
+          {isPlay && (
+            <aside
+              aria-label="Play activity log"
+              className="w-64 shrink-0 rounded-2xl border border-stone-200 bg-white/95 p-3 shadow-sm"
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-semibold text-stone-800">Live Activity</span>
+                <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-medium text-stone-600">
+                  {playEvents.length}
+                </span>
+              </div>
+              {playEvents.length === 0 ? (
+                <p className="text-[11px] leading-relaxed text-stone-500">
+                  Interact with buttons, inputs, and switches on the phone to see live events.
+                </p>
+              ) : (
+                <ul className="max-h-96 space-y-1.5 overflow-y-auto">
+                  {playEvents.map((ev) => (
+                    <li key={ev.id} className="rounded-lg bg-stone-50 px-2.5 py-1.5 text-[11px]">
+                      <span className="mr-1.5 font-mono text-[10px] text-stone-400">{ev.time}</span>
+                      <span className="text-stone-700">{ev.message}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </aside>
+          )}
         </div>
       </div>
     </div>

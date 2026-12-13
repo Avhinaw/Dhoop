@@ -68,6 +68,10 @@ describe('Interactive Play Mode & Live Diagnostics', () => {
 
     expect(screen.getByLabelText('Library')).toBeTruthy();
 
+    // In Edit mode, clicking a button must not navigate
+    fireEvent.click(screen.getByText('Go Next'));
+    expect(useEditorStore.getState().activeScreenId).toBe('home');
+
     fireEvent.click(screen.getByRole('radio', { name: 'Interactive Play preview' }));
 
     expect(screen.queryByLabelText('Library')).toBeNull();
