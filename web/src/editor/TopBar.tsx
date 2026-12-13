@@ -1,6 +1,6 @@
 
 import { useMemo } from 'react';
-import { AlertTriangle, Archive, CheckCircle2, Cloud, Download, Pencil, Play, Redo2, Sun, Undo2, XCircle } from 'lucide-react';
+import { AlertTriangle, Archive, CheckCircle2, Cloud, Download, LayoutGrid, Pencil, Play, Redo2, Sun, Undo2, XCircle } from 'lucide-react';
 import { generateExpoApp, generateExpoProject } from '@dhoop/codegen';
 import type { AppTheme } from '@dhoop/schema';
 import { CopyCodeButton } from '../CopyCodeButton';
@@ -12,7 +12,19 @@ import { exportActiveCloudProjectZip, saveActiveCloudProject, saveCurrentEditorA
 import { hasSavedSession } from './cloudApi';
 import { useCloudStore } from './cloudStore';
 
-export function TopBar({ onOpenThemes, onOpenFlow, onOpenCloud, onOpenBuild }: { onOpenThemes?: () => void; onOpenFlow?: () => void; onOpenCloud?: () => void; onOpenBuild?: () => void }) {
+export function TopBar({
+  onOpenThemes,
+  onOpenFlow,
+  onOpenCloud,
+  onOpenBuild,
+  onOpenDashboard,
+}: {
+  onOpenThemes?: () => void;
+  onOpenFlow?: () => void;
+  onOpenCloud?: () => void;
+  onOpenBuild?: () => void;
+  onOpenDashboard?: () => void;
+}) {
   const project = useEditorStore((s) => s.project);
   const name = project.name;
   const activeScreenId = useEditorStore((s) => s.activeScreenId);
@@ -147,6 +159,15 @@ export function TopBar({ onOpenThemes, onOpenFlow, onOpenCloud, onOpenBuild }: {
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
           )}
           <span>{diagnostics.length}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onOpenDashboard}
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
+          title="Open Workspace Dashboard"
+        >
+          <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
+          Dashboard
         </button>
         <button type="button" onClick={onOpenThemes} className="inline-flex h-8 items-center rounded-lg px-2 text-xs font-medium">
           Themes

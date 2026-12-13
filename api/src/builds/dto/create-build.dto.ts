@@ -1,15 +1,20 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsMongoId, IsString, Matches, Max, Min, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsInt, IsMongoId, IsOptional, IsString, Matches, Max, Min, MaxLength, MinLength } from 'class-validator';
 
 export class CreateBuildDto {
   @ApiProperty({ example: '665f1c2e8a1b2c3d4e5f6a7b' })
   @IsMongoId()
   projectId: string;
 
-  @ApiProperty({ enum: ['android'] })
-  @IsIn(['android'])
-  platform: 'android';
+  @ApiProperty({ enum: ['android', 'ios', 'web'] })
+  @IsIn(['android', 'ios', 'web'])
+  platform: 'android' | 'ios' | 'web';
+
+  @ApiPropertyOptional({ enum: ['apk', 'aab', 'ipa', 'web'], default: 'apk' })
+  @IsOptional()
+  @IsIn(['apk', 'aab', 'ipa', 'web'])
+  artifactFormat?: 'apk' | 'aab' | 'ipa' | 'web';
 
   @ApiProperty({ enum: ['debug', 'release'] })
   @IsIn(['debug', 'release'])

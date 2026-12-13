@@ -88,7 +88,9 @@ export class BuildsService implements OnModuleInit, OnModuleDestroy {
 
   async create(user: AuthUser, dto: CreateBuildDto, file?: Express.Multer.File): Promise<BuildDto> {
     this.github.assertConfigured();
-    if (dto.platform !== 'android') throw new BadRequestException('Only Android APK builds are supported');
+    if (dto.platform !== 'android' && dto.platform !== 'ios' && dto.platform !== 'web') {
+      throw new BadRequestException('Unsupported build platform');
+    }
     const project = await this.projects.get(user.id, dto.projectId);
     let sourceArchive: Buffer;
 

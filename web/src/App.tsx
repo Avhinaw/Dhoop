@@ -23,6 +23,7 @@ import { DiagnosticsDrawer } from './editor/DiagnosticsDrawer';
 import { FlowBuilder } from './editor/FlowBuilder';
 import { Templates } from './editor/Templates';
 import { BuildPanel } from './editor/BuildPanel';
+import { WorkspaceDashboard } from './editor/WorkspaceDashboard';
 import { useEditorStore } from './editor/store';
 import { useUiStore, type LeftTab, type RightTab } from './editor/uiStore';
 import { TabBar } from './ui/primitives';
@@ -52,6 +53,7 @@ export function App() {
   const [buildOpen, setBuildOpen] = useState(false);
   const [flowOpen, setFlowOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
+  const [dashboardOpen, setDashboardOpen] = useState(false);
   const mode = useUiStore((s) => s.mode);
   const previewMode = useUiStore((s) => s.previewMode);
   const diagnosticsOpen = useUiStore((s) => s.diagnosticsOpen);
@@ -65,11 +67,32 @@ export function App() {
   const advanced = mode === 'advanced';
   const isPlay = previewMode === 'play';
 
+  if (dashboardOpen) {
+    return (
+      <>
+        <WorkspaceDashboard
+          onBackToEditor={() => setDashboardOpen(false)}
+          onOpenAuth={() => {
+            setDashboardOpen(false);
+            setCloudOpen(true);
+          }}
+        />
+        {cloudOpen && <CloudPanel onClose={() => setCloudOpen(false)} />}
+      </>
+    );
+  }
+
   return (
     <div
       className="glass-app flex h-full flex-col bg-white text-stone-900"
     >
-      <TopBar onOpenThemes={() => setThemesOpen(true)} onOpenFlow={() => setFlowOpen(true)} onOpenCloud={() => setCloudOpen(true)} onOpenBuild={() => setBuildOpen(true)} />
+      <TopBar
+        onOpenThemes={() => setThemesOpen(true)}
+        onOpenFlow={() => setFlowOpen(true)}
+        onOpenCloud={() => setCloudOpen(true)}
+        onOpenBuild={() => setBuildOpen(true)}
+        onOpenDashboard={() => setDashboardOpen(true)}
+      />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
 

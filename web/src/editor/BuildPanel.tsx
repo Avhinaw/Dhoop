@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Download, FileText, LoaderCircle, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Archive, Check, Copy, Download, FileText, Globe, LoaderCircle, QrCode, Smartphone, X } from 'lucide-react';
+import { generateExpoProject } from '@dhoop/codegen';
 import { apiRequest, buildPath, downloadBuild, type BuildRecord } from './cloudApi';
+import { exportActiveCloudProjectZip } from './CloudPanel';
 import { useCloudStore } from './cloudStore';
 import { useEditorStore } from './store';
 
@@ -12,6 +14,9 @@ const primaryClass =
   'inline-flex items-center justify-center gap-1.5 rounded-lg bg-orange-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50';
 const activeStatuses = new Set(['queued', 'dispatching', 'in_progress']);
 
+type PublishTab = 'mobile' | 'web' | 'expo-go';
+type BuildTarget = 'android-apk' | 'android-aab' | 'ios-ipa';
+
 function defaultPackageName(name: string): string {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'app';
   return `com.dhoop.${slug}`;
@@ -21,19 +26,71 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
+/** Deterministic 21x21 visual QR matrix seeded from text for Expo Go preview. */
+function buildQrGrid(seedText: string): boolean[][] {
+  const size = 21;
+  const grid = Array.from({ length: size }, () => Array<boolean>(size).fill(false));
+  const placeFinder = (ox: number, oy: number) => {
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < 7; x++) {
+        const border = x === 0 || x === 6 || y === 0 || y === 6;
+        const inner = x >= 2 && x <= 4 && y >= 2 && y <= 4;
+        grid[oy + y]![ox + x] = border || inner;
+      }
+    }
+  };
+  placeFinder(0, 0);
+  placeFinder(size - 7, 0);
+  placeFinder(0, size - 7);
+
+  let hash = 2166136261;
+  for (let i = 0; i < seedText.length; i++) {
+    hash ^= seedText.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const inFinder =
+        (x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8);
+      if (inFinder) continue;
+      hash ^= x * 31 + y * 17;
+      hash = Math.imul(hash, 16777619);
+      grid[y]![x] = (hash & 1) === 1;
+    }
+  }
+  return grid;
+}
+
 export function BuildPanel({ onClose }: { onClose: () => void }) {
   const active = useCloudStore((state) => state.activeProject);
-  const projectName = useEditorStore((state) => state.project.name);
+  const project = useEditorStore((state) => state.project);
+  const projectName = project.name;
+  const metadata = project.metadata;
+
+  const [tab, setTab] = useState<PublishTab>('mobile');
+  const [target, setTarget] = useState<BuildTarget>('android-apk');
   const [appName, setAppName] = useState(projectName);
-  const [packageName, setPackageName] = useState(defaultPackageName(projectName));
-  const [versionName, setVersionName] = useState('1.0.0');
-  const [versionCode, setVersionCode] = useState('1');
+  const [packageName, setPackageName] = useState(metadata?.packageName ?? defaultPackageName(projectName));
+  const [versionName, setVersionName] = useState(metadata?.versionName ?? '1.0.0');
+  const [versionCode, setVersionCode] = useState(String(metadata?.versionCode ?? 1));
   const [buildType, setBuildType] = useState<'debug' | 'release'>('release');
   const [build, setBuild] = useState<BuildRecord | null>(null);
   const [history, setHistory] = useState<BuildRecord[]>([]);
   const [logs, setLogs] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copiedCmd, setCopiedCmd] = useState(false);
+
+  const generated = useMemo(() => {
+    try {
+      return generateExpoProject(project);
+    } catch {
+      return null;
+    }
+  }, [project]);
+  const slug = generated?.slug ?? 'dhoop-app';
+  const expoUrl = `exp://u.expo.dev/dhoop/${slug}`;
+  const qrGrid = useMemo(() => buildQrGrid(expoUrl), [expoUrl]);
 
   const loadHistory = async () => {
     const result = await apiRequest<BuildRecord[]>('/builds');
@@ -65,12 +122,15 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError(null);
     setLogs(null);
+    const platform = target === 'ios-ipa' ? 'ios' : 'android';
+    const artifactFormat = target === 'android-aab' ? 'aab' : target === 'ios-ipa' ? 'ipa' : 'apk';
     try {
       const created = await apiRequest<BuildRecord>('/builds', {
         method: 'POST',
         body: {
           projectId: active.id,
-          platform: 'android',
+          platform,
+          artifactFormat,
           buildType,
           appName,
           packageName,
@@ -117,33 +177,151 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const downloadWebBundle = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await exportActiveCloudProjectZip(slug);
+    } catch (issue) {
+      setError(messageOf(issue));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-stone-900/40 p-4">
       <section className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-stone-50 shadow-2xl">
         <header className="flex items-center justify-between border-b border-stone-200 bg-white px-5 py-4">
           <div>
-            <h1 className="text-base font-semibold">Build Android APK</h1>
-            <p className="text-xs text-stone-500">Builds run on an isolated GitHub-hosted runner.</p>
+            <h1 className="text-base font-semibold">Publish & Build Studio</h1>
+            <p className="text-xs text-stone-500">Build Android APK/AAB, iOS IPA, deploy Web, or preview in Expo Go.</p>
           </div>
-          <button className={buttonClass} onClick={onClose} type="button"><X className="h-3.5 w-3.5" /> Close</button>
+          <button className={buttonClass} onClick={onClose} type="button">
+            <X className="h-3.5 w-3.5" /> Close
+          </button>
         </header>
+
+        <div className="flex gap-1 border-b border-stone-200 bg-white px-5 py-2" role="tablist" aria-label="Publish targets">
+          {(
+            [
+              { id: 'mobile', label: 'Mobile Builds', icon: Smartphone },
+              { id: 'web', label: 'Web Deploy', icon: Globe },
+              { id: 'expo-go', label: 'Expo Go QR', icon: QrCode },
+            ] as const
+          ).map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                tab === id ? 'bg-orange-100 text-orange-800' : 'text-stone-600 hover:bg-stone-100'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden />
+              {label}
+            </button>
+          ))}
+        </div>
+
         <main className="min-h-0 space-y-5 overflow-y-auto p-5">
           {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
-          {!active && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">Open a cloud project first so the build is associated with your saved project.</p>}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-medium text-stone-600">App name<input className={`${inputClass} mt-1`} value={appName} onChange={(event) => setAppName(event.target.value)} /></label>
-            <label className="text-xs font-medium text-stone-600">Package name<input className={`${inputClass} mt-1`} value={packageName} onChange={(event) => setPackageName(event.target.value)} /></label>
-            <label className="text-xs font-medium text-stone-600">Version name<input className={`${inputClass} mt-1`} value={versionName} onChange={(event) => setVersionName(event.target.value)} /></label>
-            <label className="text-xs font-medium text-stone-600">Version code<input className={`${inputClass} mt-1`} type="number" min="1" value={versionCode} onChange={(event) => setVersionCode(event.target.value)} /></label>
-            <label className="text-xs font-medium text-stone-600">Build type<select className={`${inputClass} mt-1`} value={buildType} onChange={(event) => setBuildType(event.target.value as 'debug' | 'release')}><option value="release">Release</option><option value="debug">Debug</option></select></label>
-          </div>
-          <button className={primaryClass} disabled={busy || !active} onClick={() => void startBuild()} type="button">{busy && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />} Queue APK build</button>
-          {build && <BuildStatusCard record={build} onLogs={() => void showLogs(build)} onDownload={() => void saveApk(build)} />}
-          {logs && <pre className="max-h-64 overflow-auto rounded-lg bg-stone-900 p-3 text-[11px] text-stone-100">{logs}</pre>}
-          <div>
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-stone-400">Recent builds</h2>
-            <div className="space-y-2">{history.map((record) => <BuildStatusCard key={record.id} record={record} onLogs={() => void showLogs(record)} onDownload={() => void saveApk(record)} />)}{history.length === 0 && <p className="text-xs text-stone-500">No builds yet.</p>}</div>
-          </div>
+
+          {tab === 'mobile' && (
+            <>
+              {!active && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">Open a cloud project first so the build is associated with your saved project.</p>}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="text-xs font-medium text-stone-600 sm:col-span-2">
+                  Target platform & format
+                  <select className={`${inputClass} mt-1`} value={target} onChange={(e) => setTarget(e.target.value as BuildTarget)}>
+                    <option value="android-apk">Android APK (Direct install)</option>
+                    <option value="android-aab">Android AAB (Google Play Store)</option>
+                    <option value="ios-ipa">iOS IPA (App Store / TestFlight)</option>
+                  </select>
+                </label>
+                <label className="text-xs font-medium text-stone-600">App name<input className={`${inputClass} mt-1`} value={appName} onChange={(event) => setAppName(event.target.value)} /></label>
+                <label className="text-xs font-medium text-stone-600">Package / Bundle ID<input className={`${inputClass} mt-1`} value={packageName} onChange={(event) => setPackageName(event.target.value)} /></label>
+                <label className="text-xs font-medium text-stone-600">Version name<input className={`${inputClass} mt-1`} value={versionName} onChange={(event) => setVersionName(event.target.value)} /></label>
+                <label className="text-xs font-medium text-stone-600">Version code<input className={`${inputClass} mt-1`} type="number" min="1" value={versionCode} onChange={(event) => setVersionCode(event.target.value)} /></label>
+                <label className="text-xs font-medium text-stone-600">Build type<select className={`${inputClass} mt-1`} value={buildType} onChange={(event) => setBuildType(event.target.value as 'debug' | 'release')}><option value="release">Release</option><option value="debug">Debug</option></select></label>
+              </div>
+              <button className={primaryClass} disabled={busy || !active} onClick={() => void startBuild()} type="button">
+                {busy && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}
+                Queue {target === 'android-aab' ? 'AAB' : target === 'ios-ipa' ? 'iOS' : 'APK'} build
+              </button>
+              {build && <BuildStatusCard record={build} onLogs={() => void showLogs(build)} onDownload={() => void saveApk(build)} />}
+              {logs && <pre className="max-h-64 overflow-auto rounded-lg bg-stone-900 p-3 text-[11px] text-stone-100">{logs}</pre>}
+              <div>
+                <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-stone-400">Recent builds</h2>
+                <div className="space-y-2">{history.map((record) => <BuildStatusCard key={record.id} record={record} onLogs={() => void showLogs(record)} onDownload={() => void saveApk(record)} />)}{history.length === 0 && <p className="text-xs text-stone-500">No builds yet.</p>}</div>
+              </div>
+            </>
+          )}
+
+          {tab === 'web' && (
+            <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
+              <div>
+                <h2 className="text-sm font-semibold text-stone-900">Static Web Deployment</h2>
+                <p className="mt-1 text-xs text-stone-500">
+                  Export your multi-file Expo project pre-configured with Metro Web bundler (`app.json`) for instant deployment to Vercel, Netlify, or Cloudflare Pages.
+                </p>
+              </div>
+              <div className="rounded-lg bg-stone-900 p-3 font-mono text-xs text-stone-100">
+                <div># 1. Unzip {slug}-expo.zip</div>
+                <div>npm install</div>
+                <div>npx expo export --platform web</div>
+              </div>
+              <button type="button" className={primaryClass} disabled={busy} onClick={() => void downloadWebBundle()}>
+                <Archive className="h-3.5 w-3.5" aria-hidden />
+                Download Web-Ready Expo ZIP
+              </button>
+            </div>
+          )}
+
+          {tab === 'expo-go' && (
+            <div className="flex flex-col items-center gap-4 rounded-xl border border-stone-200 bg-white p-5 text-center sm:flex-row sm:text-left">
+              <div className="shrink-0 rounded-xl border border-stone-200 bg-white p-3 shadow-sm">
+                <svg width="126" height="126" viewBox="0 0 21 21" aria-label="Expo Go QR code">
+                  {qrGrid.map((row, y) =>
+                    row.map((on, x) =>
+                      on ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#111827" /> : null,
+                    ),
+                  )}
+                </svg>
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <h2 className="text-sm font-semibold text-stone-900">Preview on Phone with Expo Go</h2>
+                <p className="text-xs text-stone-500">
+                  Download the Expo project ZIP, run <code className="font-mono text-stone-800">npx expo start</code>, and scan the terminal QR code with Expo Go on iOS or Android.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    className={primaryClass}
+                    onClick={() => void downloadWebBundle()}
+                    disabled={busy}
+                  >
+                    <Archive className="h-3.5 w-3.5" aria-hidden />
+                    Download Expo ZIP
+                  </button>
+                  <button
+                    type="button"
+                    className={buttonClass}
+                    onClick={() => {
+                      void navigator.clipboard?.writeText('npm install && npx expo start');
+                      setCopiedCmd(true);
+                      setTimeout(() => setCopiedCmd(false), 1500);
+                    }}
+                  >
+                    {copiedCmd ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedCmd ? 'Copied!' : 'Copy start command'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </main>
       </section>
     </div>
@@ -155,7 +333,7 @@ function BuildStatusCard({ record, onLogs, onDownload }: { record: BuildRecord; 
     <article className="rounded-xl border border-stone-200 bg-white p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><p className="text-sm font-medium capitalize">{record.status.replace('_', ' ')}</p><p className="text-xs text-stone-500">{record.stage} · {new Date(record.createdAt).toLocaleString()}</p></div>
-        <div className="flex gap-1.5">{record.status === 'succeeded' && record.artifactFilename && <button className={primaryClass} onClick={onDownload} type="button"><Download className="h-3.5 w-3.5" /> Download APK</button>}{record.status !== 'queued' && <button className={buttonClass} onClick={onLogs} type="button"><FileText className="h-3.5 w-3.5" /> Logs</button>}</div>
+        <div className="flex gap-1.5">{record.status === 'succeeded' && record.artifactFilename && <button className={primaryClass} onClick={onDownload} type="button"><Download className="h-3.5 w-3.5" /> Download</button>}{record.status !== 'queued' && <button className={buttonClass} onClick={onLogs} type="button"><FileText className="h-3.5 w-3.5" /> Logs</button>}</div>
       </div>
       {record.errorInfo && <p className="mt-2 text-xs text-red-700">{record.errorInfo}</p>}
     </article>

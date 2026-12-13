@@ -43,6 +43,12 @@ export class Build {
   @Prop({ type: String, enum: ['debug', 'release'], required: true })
   buildType!: 'debug' | 'release';
 
+  @Prop({ type: String, enum: ['android', 'ios', 'web'], default: 'android' })
+  platform!: 'android' | 'ios' | 'web';
+
+  @Prop({ type: String, enum: ['apk', 'aab', 'ipa', 'web'], default: 'apk' })
+  artifactFormat!: 'apk' | 'aab' | 'ipa' | 'web';
+
   @Prop({ type: String, enum: BUILD_STATUSES, default: 'queued', index: true })
   status!: BuildStatus;
 
