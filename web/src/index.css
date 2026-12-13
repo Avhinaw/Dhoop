@@ -227,3 +227,27 @@ textarea {
 ):not([data-mobile-preview] *):hover {
   color: #ffffff !important;
 }
+
+.glass-app :is(
+  .hover\:bg-stone-100, .hover\:bg-stone-50,
+  .hover\:bg-neutral-100, .hover\:bg-neutral-50,
+  .hover\:bg-slate-100, .hover\:bg-slate-50
+):not([data-mobile-preview] *):hover {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Ensure active/selected buttons and tabs on light-green (--pop) or light-tinted surfaces always use dark ink */
+.glass-app :is(
+  [role='tab'][aria-selected='true'],
+  [role='tab'][aria-selected='true'] *,
+  button[aria-pressed='true'],
+  button[aria-pressed='true'] *,
+  .glass-segmented-option[aria-checked='true'],
+  .glass-segmented-option[aria-checked='true'] *,
+  .bg-emerald-100,
+  .bg-emerald-100 *,
+  .bg-orange-100,
+  .bg-orange-100 *
+):not([data-mobile-preview] *) {
+  color: #17151c !important;
+}
