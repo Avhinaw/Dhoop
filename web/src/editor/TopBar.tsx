@@ -1,17 +1,21 @@
 
-import { Archive, Cloud, Download, Redo2, Sun, Undo2 } from 'lucide-react';
+import { useMemo } from 'react';
+import { AlertTriangle, Archive, CheckCircle2, Cloud, Download, Pencil, Play, Redo2, Sun, Undo2, XCircle } from 'lucide-react';
 import { generateExpoApp, generateExpoProject } from '@dhoop/codegen';
 import type { AppTheme } from '@dhoop/schema';
 import { CopyCodeButton } from '../CopyCodeButton';
 import { IconButton, Segmented, useCommitError } from '../ui/primitives';
+import { analyzeProjectDiagnostics } from './diagnostics';
 import { useEditorStore } from './store';
-import { useUiStore, type Mode } from './uiStore';
+import { useUiStore, type Mode, type PreviewMode } from './uiStore';
 import { exportActiveCloudProjectZip, saveActiveCloudProject, saveCurrentEditorAsCloudProject } from './CloudPanel';
 import { hasSavedSession } from './cloudApi';
 import { useCloudStore } from './cloudStore';
 
 export function TopBar({ onOpenThemes, onOpenFlow, onOpenCloud, onOpenBuild }: { onOpenThemes?: () => void; onOpenFlow?: () => void; onOpenCloud?: () => void; onOpenBuild?: () => void }) {
-  const name = useEditorStore((s) => s.project.name);
+  const project = useEditorStore((s) => s.project);
+  const name = project.name;
+  const activeScreenId = useEditorStore((s) => s.activeScreenId);
   const canUndo = useEditorStore((s) => s.past.length > 0);
   const canRedo = useEditorStore((s) => s.future.length > 0);
   const theme = useEditorStore((s) => s.project.theme ?? 'light');
@@ -24,8 +28,16 @@ export function TopBar({ onOpenThemes, onOpenFlow, onOpenCloud, onOpenBuild }: {
 
   const mode = useUiStore((s) => s.mode);
   const setMode = useUiStore((s) => s.setMode);
+  const previewMode = useUiStore((s) => s.previewMode);
+  const setPreviewMode = useUiStore((s) => s.setPreviewMode);
+  const diagnosticsOpen = useUiStore((s) => s.diagnosticsOpen);
+  const setDiagnosticsOpen = useUiStore((s) => s.setDiagnosticsOpen);
   const activeCloudProject = useCloudStore((s) => s.activeProject);
   const saveMessage = useCloudStore((s) => s.saveMessage);
+
+  const diagnostics = useMemo(() => analyzeProjectDiagnostics(project), [project]);
+  const errorCount = diagnostics.filter((d) => d.severity === 'error').length;
+  const warningCount = diagnostics.filter((d) => d.severity === 'warning').length;
 
   return (
     <header data-editor-theme={theme} className="glass-topbar relative flex min-h-11 shrink-0 items-center justify-between gap-3 border-b border-stone-200 bg-white px-3 py-1.5">
@@ -73,6 +85,36 @@ export function TopBar({ onOpenThemes, onOpenFlow, onOpenCloud, onOpenBuild }: {
               ]}
             />
           </div>
+
+          <div className="w-36">
+            <Segmented<PreviewMode>
+              label="Canvas mode"
+              value={previewMode}
+              onChange={(next) =>
+                setPreviewMode(next, project.navigation?.initialScreenId ?? activeScreenId)
+              }
+              options={[
+                {
+                  value: 'edit',
+                  title: 'Edit design',
+                  label: (
+                    <>
+                      <Pencil className="h-3 w-3" aria-hidden /> Edit
+                    </>
+                  ),
+                },
+                {
+                  value: 'play',
+                  title: 'Interactive Play preview',
+                  label: (
+                    <>
+                      <Play className="h-3 w-3" aria-hidden /> Play
+                    </>
+                  ),
+                },
+              ]}
+            />
+          </div>
         </div>
 
         {themeError && (
@@ -84,6 +126,28 @@ export function TopBar({ onOpenThemes, onOpenFlow, onOpenCloud, onOpenBuild }: {
 
       {/* Actions */}
       <div className="glass-topbar-actions flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setDiagnosticsOpen(!diagnosticsOpen)}
+          aria-pressed={diagnosticsOpen}
+          title="Toggle live project diagnostics"
+          className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition ${
+            errorCount > 0
+              ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+              : warningCount > 0
+                ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+          }`}
+        >
+          {errorCount > 0 ? (
+            <XCircle className="h-3.5 w-3.5" aria-hidden />
+          ) : warningCount > 0 ? (
+            <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+          ) : (
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+          )}
+          <span>{diagnostics.length}</span>
+        </button>
         <button type="button" onClick={onOpenThemes} className="inline-flex h-8 items-center rounded-lg px-2 text-xs font-medium">
           Themes
         </button>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type DragEvent, type PointerEvent } from 'react';
+import { ArrowLeft, Pencil, Play, RotateCcw, X } from 'lucide-react';
 import { NodeRenderer } from '@dhoop/renderer';
 import { actionConditionMatches, locateNode, type ApiDataBinding, type ApiRequest, type LogicAction } from '@dhoop/schema';
 import { PhoneFrame } from '../../PhoneFrame';
@@ -44,6 +45,11 @@ export function Canvas() {
   const deviceType = useUiStore((s) => s.deviceType);
   const viewportWidth = useUiStore((s) => s.viewportWidth);
   const viewportHeight = useUiStore((s) => s.viewportHeight);
+  const previewMode = useUiStore((s) => s.previewMode);
+  const playHistory = useUiStore((s) => s.playHistory);
+  const playEvents = useUiStore((s) => s.playEvents);
+  const playToast = useUiStore((s) => s.playToast);
+  const isPlay = previewMode === 'play';
 
   useEffect(() => {
     apiRequests
@@ -63,11 +69,27 @@ export function Canvas() {
       .forEach((request) => void runRequest(request));
   };
 
+  const navigateInPlay = (targetScreenId: string) => {
+    const state = useEditorStore.getState();
+    const targetScreen = state.project.screens.find((s) => s.id === targetScreenId);
+    if (!targetScreen) return;
+    state.setActiveScreen(targetScreenId);
+    const ui = useUiStore.getState();
+    ui.pushPlayHistory(targetScreenId);
+    ui.logPlayEvent(`Navigated to "${targetScreen.name}"`);
+  };
+
   const onNodePress = (nodeId: string) => {
     const state = useEditorStore.getState();
     const node = locateNode(state.project, nodeId)?.node;
     if (!node) return;
     const runtime = useApiRuntimeStore.getState();
+    const ui = useUiStore.getState();
+
+    if (typeof node.props.navigateTo === 'string' && node.props.navigateTo) {
+      navigateInPlay(node.props.navigateTo);
+    }
+
     const actions = [
       ...(node.actions ?? []).filter((action) => action.trigger === 'onPress'),
       ...(node.conditionalBehaviors ?? [])
@@ -79,23 +101,40 @@ export function Canvas() {
       return;
     }
     actions.forEach((action) => runLogicAction(action));
+    if (ui.previewMode === 'play' && typeof node.props.title === 'string') {
+      ui.logPlayEvent(`Tapped "${node.props.title}"`);
+    }
   };
 
   const runLogicAction = (action: LogicAction) => {
     const state = useEditorStore.getState();
     const runtime = useApiRuntimeStore.getState();
-    if (action.type === 'navigate' && action.screenId) state.setActiveScreen(action.screenId);
-    else if (action.type === 'apiRequest' && action.requestId) {
+    const ui = useUiStore.getState();
+    if (action.type === 'navigate' && action.screenId) {
+      navigateInPlay(action.screenId);
+    } else if (action.type === 'apiRequest' && action.requestId) {
       const request = state.project.apiRequests?.find((item) => item.id === action.requestId);
-      if (request)
+      if (request) {
+        ui.logPlayEvent(`API ${request.method} "${request.name}"`);
         void runRequest(request).then((ok) => {
-          if (ok && action.screenId) useEditorStore.getState().setActiveScreen(action.screenId);
-          else if (!ok && action.message) useApiRuntimeStore.getState().setBindingMessage(action.message);
+          if (ok && action.screenId) navigateInPlay(action.screenId);
+          else if (!ok && action.message) {
+            useApiRuntimeStore.getState().setBindingMessage(action.message);
+            if (ui.previewMode === 'play') ui.setPlayToast(action.message);
+          }
         });
+      }
     } else if (action.type === 'setVariable' && action.variableId) {
-      runtime.setInputValue(action.variableId, action.value === undefined ? '' : String(action.value));
+      const val = action.value === undefined ? '' : String(action.value);
+      runtime.setInputValue(action.variableId, val);
+      if (ui.previewMode === 'play') ui.logPlayEvent(`Set ${action.variableId} = "${val}"`);
     } else if (action.type === 'showMessage') {
-      runtime.setBindingMessage(action.message ?? 'Logic action completed');
+      const msg = action.message ?? 'Logic action completed';
+      runtime.setBindingMessage(msg);
+      if (ui.previewMode === 'play') {
+        ui.setPlayToast(msg);
+        ui.logPlayEvent(`Alert: "${msg}"`);
+      }
     }
   };
 
@@ -161,45 +200,112 @@ export function Canvas() {
     useUiStore.getState().setHovered(nodeIdFromTarget(e.target));
   };
 
+  const handlePlayBack = () => {
+    const prevId = useUiStore.getState().popPlayHistory();
+    if (prevId) {
+      useEditorStore.getState().setActiveScreen(prevId);
+      useUiStore.getState().logPlayEvent('Navigated back');
+    }
+  };
+
+  const handlePlayRestart = () => {
+    const state = useEditorStore.getState();
+    const startId = state.project.navigation?.initialScreenId ?? state.project.screens[0]?.id ?? '';
+    if (startId) state.setActiveScreen(startId);
+    useUiStore.getState().clearPlaySession(startId);
+  };
+
   return (
     <div data-editor-theme={editorTheme} className="relative flex min-h-0 flex-1 flex-col">
       <div className="z-10 shrink-0 border-b border-stone-200/70 bg-white/80 p-3">
-        <ViewportControls />
+        {isPlay ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                <Play className="h-3 w-3 fill-current" aria-hidden />
+                Interactive Play
+              </span>
+              <button
+                type="button"
+                onClick={handlePlayBack}
+                disabled={playHistory.length <= 1}
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={handlePlayRestart}
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
+                title="Restart from initial screen"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                Restart
+              </button>
+              <span className="ml-1 text-xs text-stone-500">
+                Screen: <strong className="font-medium text-stone-800">{screen?.name ?? 'None'}</strong>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => useUiStore.getState().setPreviewMode('edit')}
+              className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-stone-900 px-3 text-xs font-semibold text-white transition hover:bg-stone-800"
+            >
+              <Pencil className="h-3 w-3" aria-hidden />
+              Back to Edit
+            </button>
+          </div>
+        ) : (
+          <ViewportControls />
+        )}
       </div>
       <div
         className="canvas-bg relative min-h-0 flex-1 overflow-auto"
         // Clicking the backdrop (not the phone or its overlays) clears the selection.
         onPointerDown={(e) => {
+          if (isPlay) return;
           if (e.target instanceof Element && !e.target.closest('[data-keep-selection]')) {
             useEditorStore.getState().selectNode(null);
           }
         }}
       >
-        <div className="flex min-h-full min-w-full w-max items-start justify-center px-6 py-6">
+        <div className="flex min-h-full min-w-full w-max items-start justify-center gap-6 px-6 py-6">
           <div ref={frameRef} className="relative">
             <PhoneFrame width={viewportWidth} height={viewportHeight} deviceType={deviceType}>
               <div
                 data-keep-selection
-                className="canvas-surface flex flex-1 flex-col"
-                onPointerDownCapture={onSurfaceDown}
-                onDoubleClick={onSurfaceDoubleClick}
-                onPointerMove={onSurfaceMove}
-                onPointerLeave={() => useUiStore.getState().setHovered(null)}
-                onDragOver={(event) => {
-                  if (event.dataTransfer.types.includes('application/x-dhoop-api-binding')) event.preventDefault();
-                }}
-                onDrop={onBindingDrop}
+                className="canvas-surface relative flex flex-1 flex-col"
+                onPointerDownCapture={isPlay ? undefined : onSurfaceDown}
+                onDoubleClick={isPlay ? undefined : onSurfaceDoubleClick}
+                onPointerMove={isPlay ? undefined : onSurfaceMove}
+                onPointerLeave={isPlay ? undefined : () => useUiStore.getState().setHovered(null)}
+                onDragOver={
+                  isPlay
+                    ? undefined
+                    : (event) => {
+                        if (event.dataTransfer.types.includes('application/x-dhoop-api-binding')) event.preventDefault();
+                      }
+                }
+                onDrop={isPlay ? undefined : onBindingDrop}
               >
                 {screen ? (
                   <NodeRenderer
                     node={screen.root}
-                    editor={{ selectedId: null }}
-                    theme="light"
+                    editor={isPlay ? undefined : { selectedId: null }}
+                    theme={isPlay ? editorTheme : 'light'}
                     root
                     runtime={{
                       apiData,
                       inputValues,
-                      onInputChange: (nodeId, value) => useApiRuntimeStore.getState().setInputValue(nodeId, value),
+                      onInputChange: (nodeId, value) => {
+                        useApiRuntimeStore.getState().setInputValue(nodeId, value);
+                        if (isPlay) {
+                          const target = locateNode(useEditorStore.getState().project, nodeId)?.node;
+                          const label = String(target?.props.label ?? target?.props.placeholder ?? target?.type ?? nodeId);
+                          useUiStore.getState().logPlayEvent(`${label} → "${value}"`);
+                        }
+                      },
                       onApiPress,
                       onNodePress,
                     }}
@@ -207,10 +313,53 @@ export function Canvas() {
                 ) : (
                   <p>No screens</p>
                 )}
+                {isPlay && playToast && (
+                  <div
+                    role="status"
+                    className="absolute inset-x-4 bottom-4 z-50 flex items-center justify-between gap-2 rounded-xl bg-stone-900/95 px-3.5 py-2.5 text-xs text-white shadow-lg"
+                  >
+                    <span>{playToast}</span>
+                    <button
+                      type="button"
+                      aria-label="Dismiss toast"
+                      onClick={() => useUiStore.getState().setPlayToast(null)}
+                      className="rounded p-0.5 text-stone-300 hover:bg-white/10 hover:text-white"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                  </div>
+                )}
               </div>
             </PhoneFrame>
-            <Overlays frameRef={frameRef} />
+            {!isPlay && <Overlays frameRef={frameRef} />}
           </div>
+          {isPlay && (
+            <aside
+              aria-label="Play activity log"
+              className="w-64 shrink-0 rounded-2xl border border-stone-200 bg-white/95 p-3 shadow-sm"
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-semibold text-stone-800">Live Activity</span>
+                <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-medium text-stone-600">
+                  {playEvents.length}
+                </span>
+              </div>
+              {playEvents.length === 0 ? (
+                <p className="text-[11px] leading-relaxed text-stone-500">
+                  Interact with buttons, inputs, and switches on the phone to see live events.
+                </p>
+              ) : (
+                <ul className="max-h-96 space-y-1.5 overflow-y-auto">
+                  {playEvents.map((ev) => (
+                    <li key={ev.id} className="rounded-lg bg-stone-50 px-2.5 py-1.5 text-[11px]">
+                      <span className="mr-1.5 font-mono text-[10px] text-stone-400">{ev.time}</span>
+                      <span className="text-stone-700">{ev.message}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </aside>
+          )}
         </div>
       </div>
     </div>

@@ -19,6 +19,7 @@ import { DragGhost } from './editor/canvas/DragGhost';
 import { useShortcuts } from './editor/shortcuts';
 import { TopBar } from './editor/TopBar';
 import { CloudPanel } from './editor/CloudPanel';
+import { DiagnosticsDrawer } from './editor/DiagnosticsDrawer';
 import { FlowBuilder } from './editor/FlowBuilder';
 import { Templates } from './editor/Templates';
 import { BuildPanel } from './editor/BuildPanel';
@@ -52,6 +53,8 @@ export function App() {
   const [flowOpen, setFlowOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const mode = useUiStore((s) => s.mode);
+  const previewMode = useUiStore((s) => s.previewMode);
+  const diagnosticsOpen = useUiStore((s) => s.diagnosticsOpen);
   const theme = useEditorStore((s) => s.project.theme ?? 'light');
   const leftTab = useUiStore((s) => s.leftTab);
   const rightTab = useUiStore((s) => s.rightTab);
@@ -60,6 +63,7 @@ export function App() {
   const setRightTab = useUiStore((s) => s.setRightTab);
 
   const advanced = mode === 'advanced';
+  const isPlay = previewMode === 'play';
 
   return (
     <div
@@ -70,6 +74,7 @@ export function App() {
       <div className="flex min-h-0 flex-1 overflow-hidden">
 
         {/* Left Sidebar */}
+        {!isPlay && (
         <aside
           data-editor-theme={theme}
           className={`glass-sidebar relative flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-stone-200 bg-white transition-[width] duration-200 ease-in-out ${leftCollapsed ? 'w-11' : 'w-72'
@@ -121,13 +126,16 @@ export function App() {
             </>
           )}
         </aside>
+        )}
 
         {/* Main Canvas */}
         <main className="glass-workspace flex min-h-0 min-w-0 flex-1 flex-col">
           <Canvas />
+          {diagnosticsOpen && <DiagnosticsDrawer />}
         </main>
 
         {/* Right Inspector */}
+        {!isPlay && (
         <aside
           data-editor-theme={theme}
           className={`glass-sidebar glass-inspector flex shrink-0 flex-col bg-background transition-[width] duration-200 ease-in-out ${rightCollapsed ? 'w-11' : 'w-80'
@@ -188,6 +196,7 @@ export function App() {
             </>
           )}
         </aside>
+        )}
       </div>
 
       <DragGhost />

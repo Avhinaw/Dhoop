@@ -1,9 +1,16 @@
 import { create } from 'zustand';
 
 export type Mode = 'regular' | 'advanced';
+export type PreviewMode = 'edit' | 'play';
 export type LeftTab = 'add' | 'layers';
 export type RightTab = 'screens' | 'data' | 'properties' | 'foundation' | 'code' | 'json';
 export type DeviceType = 'mobile' | 'tablet';
+
+export interface PlayEvent {
+  id: string;
+  time: string;
+  message: string;
+}
 
 export const VIEWPORT_PRESETS = [
   { id: 'mobile-default', label: 'Default phone', type: 'mobile', width: 375, height: 812 },
@@ -29,8 +36,20 @@ interface UiState {
   hoveredId: string | null;
   /** Node whose text is being edited in place on the canvas. */
   editingId: string | null;
+  previewMode: PreviewMode;
+  diagnosticsOpen: boolean;
+  playHistory: string[];
+  playEvents: PlayEvent[];
+  playToast: string | null;
 
   setMode: (mode: Mode) => void;
+  setPreviewMode: (mode: PreviewMode, initialScreenId?: string) => void;
+  setDiagnosticsOpen: (open: boolean) => void;
+  pushPlayHistory: (screenId: string) => void;
+  popPlayHistory: () => string | undefined;
+  clearPlaySession: (initialScreenId?: string) => void;
+  logPlayEvent: (message: string) => void;
+  setPlayToast: (message: string | null) => void;
   setLeftTab: (tab: LeftTab) => void;
   setRightTab: (tab: RightTab) => void;
   setDeviceType: (type: DeviceType) => void;
@@ -50,9 +69,56 @@ export const useUiStore = create<UiState>()((set) => ({
   viewportHeight: 812,
   hoveredId: null,
   editingId: null,
+  previewMode: 'edit',
+  diagnosticsOpen: false,
+  playHistory: [],
+  playEvents: [],
+  playToast: null,
 
   // Switching modes returns the inspector to the default Properties tab.
   setMode: (mode) => set({ mode, leftTab: 'add', rightTab: 'properties' }),
+  setPreviewMode: (previewMode, initialScreenId) =>
+    set((s) => ({
+      previewMode,
+      hoveredId: null,
+      editingId: null,
+      playToast: null,
+      playHistory: previewMode === 'play' && initialScreenId ? [initialScreenId] : s.playHistory,
+      playEvents: previewMode === 'play' ? [] : s.playEvents,
+    })),
+  setDiagnosticsOpen: (diagnosticsOpen) => set({ diagnosticsOpen }),
+  pushPlayHistory: (screenId) =>
+    set((s) => ({
+      playHistory: s.playHistory[s.playHistory.length - 1] === screenId ? s.playHistory : [...s.playHistory, screenId],
+    })),
+  popPlayHistory: () => {
+    let target: string | undefined;
+    set((s) => {
+      if (s.playHistory.length <= 1) return s;
+      const next = s.playHistory.slice(0, -1);
+      target = next[next.length - 1];
+      return { playHistory: next };
+    });
+    return target;
+  },
+  clearPlaySession: (initialScreenId) =>
+    set({
+      playHistory: initialScreenId ? [initialScreenId] : [],
+      playEvents: [],
+      playToast: null,
+    }),
+  logPlayEvent: (message) =>
+    set((s) => ({
+      playEvents: [
+        {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          time: new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          message,
+        },
+        ...s.playEvents,
+      ].slice(0, 25),
+    })),
+  setPlayToast: (playToast) => set({ playToast }),
   setLeftTab: (leftTab) => set({ leftTab }),
   setRightTab: (rightTab) => set({ rightTab }),
   setDeviceType: (deviceType) => {
@@ -98,4 +164,9 @@ export const resetUiStore = (): void =>
     viewportHeight: 812,
     hoveredId: null,
     editingId: null,
+    previewMode: 'edit',
+    diagnosticsOpen: false,
+    playHistory: [],
+    playEvents: [],
+    playToast: null,
   });

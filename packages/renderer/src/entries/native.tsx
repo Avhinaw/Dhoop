@@ -83,12 +83,20 @@ export const pressableRenderer = defineRenderer(PressableComponent, ({ props, st
   </RNPressable>
 ));
 
-export const switchRenderer = defineRenderer(SwitchComponent, ({ props, style, theme }) => (
-  <RNView style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>
-    <RNText style={theme === 'dark' ? { color: '#fafaf9' } : undefined}>{props.label}</RNText>
-    <RNSwitch value={props.value} disabled={props.disabled} onValueChange={noop} />
-  </RNView>
-));
+export const switchRenderer = defineRenderer(SwitchComponent, ({ props, style, theme, nodeId, runtime }) => {
+  const stored = runtime.inputValues[nodeId];
+  const value = stored === undefined ? props.value : stored === 'true';
+  return (
+    <RNView style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>
+      <RNText style={theme === 'dark' ? { color: '#fafaf9' } : undefined}>{props.label}</RNText>
+      <RNSwitch
+        value={value}
+        disabled={props.disabled}
+        onValueChange={(next) => runtime.onInputChange(nodeId, String(next))}
+      />
+    </RNView>
+  );
+});
 
 export const flatListRenderer = defineRenderer(FlatListComponent, ({ props, style, theme }) => {
   const data = props.items.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
