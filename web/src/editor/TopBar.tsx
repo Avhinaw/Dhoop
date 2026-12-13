@@ -1,8 +1,9 @@
 
 import { useMemo } from 'react';
-import { AlertTriangle, CheckCircle2, Cloud, LayoutGrid, Pencil, Play, Redo2, Sun, Undo2, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Cloud, LayoutGrid, Pencil, Play, Redo2, Undo2, XCircle } from 'lucide-react';
 import { generateExpoApp } from '@dhoop/codegen';
 import type { AppTheme } from '@dhoop/schema';
+import dhoopLogo from '../assets/Dhoop_logo.webp';
 import { CopyCodeButton } from '../CopyCodeButton';
 import { IconButton, Segmented, useCommitError } from '../ui/primitives';
 import { analyzeProjectDiagnostics } from './diagnostics';
@@ -54,9 +55,11 @@ export function TopBar({
 
       {/* Branding */}
       <div className="flex min-w-0 items-center gap-2">
-        <div className="glass-brand-mark flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-600 text-white">
-          <Sun className="h-3.5 w-3.5" aria-hidden />
-        </div>
+        <img
+          src={dhoopLogo}
+          alt="Dhoop logo"
+          className="h-9 w-auto max-w-[140px] shrink-0 rounded-md object-contain"
+        />
 
         <span className="text-xs font-bold text-stone-900">
           Dhoop

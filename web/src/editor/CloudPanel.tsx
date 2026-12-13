@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Cloud, LoaderCircle, LogOut, RefreshCw, X } from 'lucide-react';
 import type { Project } from '@dhoop/schema';
+import dhoopLogo from '../assets/Dhoop_logo.webp';
 import {
   apiRequest,
   clearSession,
@@ -417,7 +418,7 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-[100] flex flex-col bg-stone-50 text-stone-900">
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-stone-200 bg-white px-5">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-white"><Cloud className="h-4 w-4" /></span>
+          <img src={dhoopLogo} alt="Dhoop logo" className="h-10 w-auto max-w-[160px] shrink-0 rounded-lg object-contain" />
           <div>
             <h1 className="text-sm font-semibold">Cloud projects</h1>
             <p className="text-[11px] text-stone-500">{health}</p>

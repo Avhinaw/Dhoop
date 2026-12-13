@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Archive, ArrowLeft, Download, FolderKanban, Hammer, Layers, LoaderCircle, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
+import dhoopLogo from '../assets/Dhoop_logo.webp';
 import {
   apiRequest,
   downloadBuild,
@@ -138,6 +139,7 @@ export function WorkspaceDashboard({
     <div className="flex h-full flex-col bg-stone-50 text-stone-900">
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-stone-200 bg-white px-6">
         <div className="flex items-center gap-4">
+          <img src={dhoopLogo} alt="Dhoop logo" className="h-9 w-auto max-w-[140px] shrink-0 rounded-md object-contain" />
           <button
             type="button"
             onClick={onBackToEditor}
