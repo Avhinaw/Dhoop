@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, Copy, GripVertical, Group, Move, Trash2, Undo2 } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowDown, ArrowUp, BookmarkPlus, Check, Copy, GripVertical, Group, Move, Trash2, Undo2 } from 'lucide-react';
 import { locateNode } from '@dhoop/schema';
 import { beginFreeMove, beginTargetDrag } from '../drag/actions';
 import { nodeRect } from '../drag/dom';
@@ -15,6 +16,7 @@ export function SelectionToolbar({ nodeId, rect }: { nodeId: string; rect: Rect 
   const project = useEditorStore((s) => s.project);
   const store = useEditorStore.getState;
   const mode = useUiStore((s) => s.mode);
+  const [savedSymbol, setSavedSymbol] = useState(false);
   const found = locateNode(project, nodeId);
   if (!found) return null;
 
@@ -104,6 +106,19 @@ export function SelectionToolbar({ nodeId, rect }: { nodeId: string; rect: Rect 
           </button>
         </>
       )}
+      <button
+        type="button"
+        aria-label="Save as reusable component"
+        title="Save as reusable component"
+        className={btn}
+        onClick={() => {
+          store().saveAsSymbol(nodeId);
+          setSavedSymbol(true);
+          window.setTimeout(() => setSavedSymbol(false), 1200);
+        }}
+      >
+        {savedSymbol ? <Check className="h-4 w-4 text-emerald-400" aria-hidden /> : <BookmarkPlus className="h-4 w-4" aria-hidden />}
+      </button>
     </div>
   );
 }

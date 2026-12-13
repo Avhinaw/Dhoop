@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BookmarkPlus } from 'lucide-react';
 import type { Node } from '@dhoop/schema';
 import { beginTargetDrag } from '../drag/actions';
 import { useDragStore } from '../drag/dragStore';
@@ -47,6 +48,7 @@ function Row({ node, depth }: { node: Node; depth: number }) {
   const selected = useEditorStore((s) => s.selectedNodeId === node.id);
   const selectNode = useEditorStore((s) => s.selectNode);
   const moveNode = useEditorStore((s) => s.moveNode);
+  const saveAsSymbol = useEditorStore((s) => s.saveAsSymbol);
   const [error, setError] = useState<string | null>(null);
   const { label, icon: Icon } = metaFor(node.type);
   const rootId = project.screens.find((screen) => screen.id === activeScreenId)?.root.id;
@@ -87,6 +89,15 @@ function Row({ node, depth }: { node: Node; depth: number }) {
           <Icon className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
           <span className="shrink-0">{label}</span>
           <span className="truncate font-mono text-[10px] text-stone-400">{node.id}</span>
+        </button>
+        <button
+          type="button"
+          aria-label={`Save ${label} ${node.id} as component`}
+          title="Save as reusable component"
+          onClick={() => saveAsSymbol(node.id)}
+          className="mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded text-stone-400 opacity-70 transition hover:bg-white/10 hover:text-orange-500 hover:opacity-100"
+        >
+          <BookmarkPlus className="h-3.5 w-3.5" aria-hidden />
         </button>
       </div>
 

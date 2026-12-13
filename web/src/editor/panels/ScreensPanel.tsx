@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { BookmarkPlus, Check, Plus, Trash2 } from 'lucide-react';
 import type { Screen } from '@dhoop/schema';
 import { NodeRenderer } from '@dhoop/renderer';
 import { useEditorStore } from '../store';
@@ -70,10 +70,12 @@ function ScreenRow({
   const setActiveScreen = useEditorStore((s) => s.setActiveScreen);
   const renameScreen = useEditorStore((s) => s.renameScreen);
   const deleteScreen = useEditorStore((s) => s.deleteScreen);
+  const saveAsSymbol = useEditorStore((s) => s.saveAsSymbol);
   const previewRef = useRef<HTMLDivElement>(null);
   const [previewScale, setPreviewScale] = useState(0.35);
   const [name, setName] = useState(screen.name);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     const preview = previewRef.current;
@@ -148,6 +150,19 @@ function ScreenRow({
           onClick={() => setActiveScreen(screen.id)}
           className="absolute inset-0 z-10 rounded-[22px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
         />
+        <button
+          type="button"
+          aria-label={`Save ${screen.name} as reusable component`}
+          title="Save page as reusable component"
+          onClick={() => {
+            saveAsSymbol(screen.root.id, `${screen.name} Page`);
+            setSaved(true);
+            window.setTimeout(() => setSaved(false), 1200);
+          }}
+          className="absolute right-10 top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full border border-stone-300 bg-white/90 text-stone-600 shadow-sm hover:bg-orange-50 hover:text-orange-700"
+        >
+          {saved ? <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> : <BookmarkPlus className="h-3.5 w-3.5" aria-hidden />}
+        </button>
         <button
           type="button"
           aria-label={`Delete ${screen.name} screen`}

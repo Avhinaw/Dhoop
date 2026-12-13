@@ -64,6 +64,8 @@ interface EditorState {
   updateProjectFoundation: (patch: Partial<Pick<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode' | 'flow' | 'components' | 'connectors'>>) => ActionResult;
   saveAsSymbol: (nodeId: string, name?: string) => ActionResult;
   insertSymbol: (symbolId: string, at?: DropPlacement) => ActionResult;
+  renameSymbol: (symbolId: string, name: string) => ActionResult;
+  deleteSymbol: (symbolId: string) => ActionResult;
   updateResponsiveStyle: (nodeId: string, target: 'tablet' | 'ios' | 'android' | 'web', patch: Record<string, unknown>) => ActionResult;
   deleteNode: (nodeId: string) => ActionResult;
   moveNode: (nodeId: string, newParentId: string, index?: number) => ActionResult;
@@ -256,13 +258,49 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const project = get().project;
       const found = locateNode(project, nodeId);
       if (!found) return { ok: false, error: `Node "${nodeId}" not found` };
-      const symbolName = (name ?? String(found.node.props.title ?? found.node.props.text ?? found.node.type)).trim() || found.node.type;
+      const ownerScreen = project.screens.find((s) => s.root.id === nodeId);
+      const defaultName = ownerScreen
+        ? `${ownerScreen.name} Page`
+        : String(found.node.props.title ?? found.node.props.text ?? found.node.type);
+      const symbolName = (name ?? defaultName).trim() || found.node.type;
+      const clonedRoot = cloneNode(found.node, newId);
+      // If saving a full screen root, keep its layout but drop flex:1 so it drops cleanly inside other screens.
+      if (ownerScreen && clonedRoot.style.flex === 1) {
+        const { flex: _flex, ...restStyle } = clonedRoot.style;
+        clonedRoot.style = restStyle;
+      }
       const symbol = {
-        id: `sym_${Date.now().toString(36)}`,
+        id: `sym_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
         name: symbolName.slice(0, 100),
-        root: cloneNode(found.node, newId),
+        root: clonedRoot,
       };
       return commit({ ok: true, project: { ...project, components: [...(project.components ?? []), symbol] } });
+    },
+
+    renameSymbol: (symbolId, name) => {
+      const trimmed = name.trim();
+      if (!trimmed) return { ok: false, error: 'Component name cannot be empty' };
+      const project = get().project;
+      return commit({
+        ok: true,
+        project: {
+          ...project,
+          components: (project.components ?? []).map((c) =>
+            c.id === symbolId ? { ...c, name: trimmed.slice(0, 100) } : c,
+          ),
+        },
+      });
+    },
+
+    deleteSymbol: (symbolId) => {
+      const project = get().project;
+      return commit({
+        ok: true,
+        project: {
+          ...project,
+          components: (project.components ?? []).filter((c) => c.id !== symbolId),
+        },
+      });
     },
 
     insertSymbol: (symbolId, at) => {

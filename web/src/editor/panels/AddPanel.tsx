@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { BookmarkPlus, Search, Trash2 } from 'lucide-react';
 import { blocks, listComponents, type ComponentCategory, type ComponentSymbol } from '@dhoop/schema';
 import { sectionTitle } from '../../ui/primitives';
 import { beginTargetDrag } from '../drag/actions';
@@ -17,6 +17,7 @@ export function AddPanel() {
   const addComponent = useEditorStore((s) => s.addComponent);
   const insertBlock = useEditorStore((s) => s.insertBlock);
   const insertSymbol = useEditorStore((s) => s.insertSymbol);
+  const deleteSymbol = useEditorStore((s) => s.deleteSymbol);
   const symbols = useEditorStore((s) => s.project.components ?? EMPTY_SYMBOLS);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ComponentCategory | 'All'>('All');
@@ -66,33 +67,52 @@ export function AddPanel() {
         {filtered.length === 0 && <p className="col-span-2 rounded-lg bg-stone-50 p-3 text-xs text-stone-500">No components match your search.</p>}
       </div>
 
-      {symbols.length > 0 && (
-        <>
-          <h2 className={`mt-6 ${sectionTitle}`}>Symbols</h2>
-          <div className="mb-6 grid gap-2">
+      <div className="mb-6">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className={sectionTitle}>Reusable Components</h2>
+          <span className="text-[10px] text-stone-400">{symbols.length}</span>
+        </div>
+        {symbols.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-stone-300 bg-stone-50/50 p-3 text-xs leading-relaxed text-stone-500">
+            Select any element, group, or page and click <BookmarkPlus className="inline h-3.5 w-3.5 text-orange-600" /> <strong>Save as reusable component</strong> to reuse it across any screen.
+          </p>
+        ) : (
+          <div className="grid gap-2">
             {symbols.map((sym) => (
-              <button
-                key={sym.id}
-                type="button"
-                aria-label={`Insert ${sym.name} symbol`}
-                className={card}
-                onPointerDown={(event) => {
-                  if (event.button !== 0) return;
-                  beginTargetDrag({ x: event.clientX, y: event.clientY }, {
-                    dragging: { kind: 'block' },
-                    label: sym.name,
-                    onDrop: (target) => insertSymbol(sym.id, { parentId: target.parentId, index: target.index }),
-                    onClick: () => insertSymbol(sym.id),
-                  });
-                }}
-              >
-                <div className="text-sm font-medium text-stone-800">{sym.name}</div>
-                <div className="mt-0.5 text-xs text-stone-500">Reusable {sym.root.type} component</div>
-              </button>
+              <div key={sym.id} className="group relative flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label={`Insert ${sym.name} symbol`}
+                  className={`${card} flex-1 pr-8`}
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    beginTargetDrag({ x: event.clientX, y: event.clientY }, {
+                      dragging: { kind: 'block' },
+                      label: sym.name,
+                      onDrop: (target) => insertSymbol(sym.id, { parentId: target.parentId, index: target.index }),
+                      onClick: () => insertSymbol(sym.id),
+                    });
+                  }}
+                >
+                  <div className="text-sm font-medium text-stone-800">{sym.name}</div>
+                  <div className="mt-0.5 text-xs text-stone-500">
+                    Reusable {sym.root.type} ({sym.root.children.length} items)
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Delete ${sym.name} symbol`}
+                  title="Delete reusable component"
+                  onClick={() => deleteSymbol(sym.id)}
+                  className="absolute right-2 top-2 rounded p-1 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              </div>
             ))}
           </div>
-        </>
-      )}
+        )}
+      </div>
 
       <h2 className={sectionTitle}>Blocks</h2>
       <div className="grid gap-2">
