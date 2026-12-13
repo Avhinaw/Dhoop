@@ -41,6 +41,11 @@ describe('Publish Studio & SaaS Workspace Dashboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dashboard' }));
     expect(screen.getByText('Your App Projects')).toBeTruthy();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Builds' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Build APK / Publish' }));
+    expect(screen.getByText('Publish & Build Studio')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
     fireEvent.click(screen.getByRole('button', { name: 'Templates' }));
     expect(screen.getByText('ShopWave Commerce')).toBeTruthy();
 

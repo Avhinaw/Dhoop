@@ -76,8 +76,10 @@ export function App() {
             setDashboardOpen(false);
             setCloudOpen(true);
           }}
+          onOpenBuild={() => setBuildOpen(true)}
         />
         {cloudOpen && <CloudPanel onClose={() => setCloudOpen(false)} />}
+        {buildOpen && <BuildPanel onClose={() => setBuildOpen(false)} />}
       </>
     );
   }
@@ -90,7 +92,6 @@ export function App() {
         onOpenThemes={() => setThemesOpen(true)}
         onOpenFlow={() => setFlowOpen(true)}
         onOpenCloud={() => setCloudOpen(true)}
-        onOpenBuild={() => setBuildOpen(true)}
         onOpenDashboard={() => setDashboardOpen(true)}
       />
 

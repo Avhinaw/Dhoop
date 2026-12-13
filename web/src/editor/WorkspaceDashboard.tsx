@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Archive, ArrowLeft, FolderKanban, Hammer, Layers, LoaderCircle, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, Download, FolderKanban, Hammer, Layers, LoaderCircle, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
 import {
   apiRequest,
   downloadBuild,
@@ -19,10 +19,12 @@ export function WorkspaceDashboard({
   initialTab = 'projects',
   onBackToEditor,
   onOpenAuth,
+  onOpenBuild,
 }: {
   initialTab?: DashboardTab;
   onBackToEditor: () => void;
   onOpenAuth: () => void;
+  onOpenBuild: () => void;
 }) {
   const user = useCloudStore((s) => s.user);
   const [tab, setTab] = useState<DashboardTab>(initialTab);
@@ -84,6 +86,15 @@ export function WorkspaceDashboard({
     } finally {
       setBusy(false);
     }
+  };
+
+  const buildProject = (summary: ProjectSummary) => {
+    useCloudStore.getState().setActiveProject({
+      id: summary.id,
+      name: summary.name,
+      revision: summary.revision,
+    });
+    onOpenBuild();
   };
 
   const exportZip = async (summary: ProjectSummary) => {
@@ -242,7 +253,14 @@ export function WorkspaceDashboard({
                           onClick={() => void exportZip(p)}
                           className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
                         >
-                          <Archive className="h-3 w-3" /> ZIP
+                          <Archive className="h-3 w-3" /> Export ZIP
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => buildProject(p)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-100"
+                        >
+                          <Download className="h-3 w-3" /> Build APK
                         </button>
                         <button
                           type="button"
@@ -292,9 +310,18 @@ export function WorkspaceDashboard({
 
           {tab === 'builds' && (
             <div className="space-y-4">
-              <div>
-                <h1 className="text-xl font-bold">Build History</h1>
-                <p className="text-xs text-stone-500">Android APK/AAB, iOS, and Web builds across your projects.</p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-xl font-bold">Build History</h1>
+                  <p className="text-xs text-stone-500">Android APK/AAB, iOS, and Web builds across your projects.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenBuild}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-700"
+                >
+                  <Download className="h-3.5 w-3.5" /> Build APK / Publish
+                </button>
               </div>
               {builds.length === 0 ? (
                 <p className="text-xs text-stone-500">No builds recorded yet.</p>
