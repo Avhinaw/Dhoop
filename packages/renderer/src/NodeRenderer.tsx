@@ -23,6 +23,7 @@ interface NodeRendererProps {
   node: Node;
   theme?: AppTheme;
   designTokens?: DesignTokens;
+  viewport?: 'mobile' | 'tablet';
   root?: boolean;
   parentFlexDirection?: NodeStyle['flexDirection'];
   /** Pass in the editor to make nodes addressable and outline the selected one. */
@@ -43,11 +44,12 @@ export function NodeRenderer({
   editor,
   theme = 'light',
   designTokens,
+  viewport = 'mobile',
   root = false,
   parentFlexDirection,
   runtime = EMPTY_RUNTIME,
 }: NodeRendererProps): ReactElement | null {
-  const element = renderNode(node, editor, theme, designTokens, root, runtime, parentFlexDirection);
+  const element = renderNode(node, editor, theme, designTokens, viewport, root, runtime, parentFlexDirection);
   const animated =
     !editor && node.animation && node.animation.preset !== 'none' ? (
       <AnimatedNode animation={node.animation}>{element}</AnimatedNode>
@@ -145,6 +147,7 @@ function renderNode(
   editor: EditorOptions | undefined,
   theme: AppTheme,
   designTokens: DesignTokens | undefined,
+  viewport: 'mobile' | 'tablet',
   root: boolean,
   runtime: RendererRuntime,
   parentFlexDirection?: NodeStyle['flexDirection'],
@@ -169,6 +172,7 @@ function renderNode(
       editor={editor}
       theme={theme}
       designTokens={designTokens}
+      viewport={viewport}
       runtime={runtime}
       parentFlexDirection={childFlexDirection}
     />
@@ -182,12 +186,17 @@ function renderNode(
         ? boundValue.map(displayValue).join('\n')
         : displayValue(boundValue);
   }
+  const mergedStyle: NodeStyle = {
+    ...node.style,
+    ...(node.responsiveStyles?.web ?? {}),
+    ...(viewport === 'tablet' ? (node.responsiveStyles?.tablet ?? {}) : {}),
+  };
   const {
     backgroundGradientStart,
     backgroundGradientEnd,
     backgroundGradientDirection,
     ...restStyle
-  } = constrainPercentageWidth(styleForTheme(node.style, theme), parentFlexDirection);
+  } = constrainPercentageWidth(styleForTheme(mergedStyle, theme), parentFlexDirection);
   const themedStyle: Record<string, unknown> = { ...restStyle };
   if (backgroundGradientStart && backgroundGradientEnd) {
     const angle =

@@ -55,6 +55,16 @@ export class Project {
   @Prop({ type: Object, default: {} })
   customCode!: Record<string, unknown>;
 
+  @Prop({ type: [Object], default: [] })
+  components!: Record<string, unknown>[];
+
+  @Prop({ type: [Object], default: [] })
+  connectors!: Record<string, unknown>[];
+
+  /** Server-only API secrets; never returned in project DTOs or exported code. */
+  @Prop({ type: Object, default: {} })
+  secrets!: Record<string, string>;
+
   createdAt!: Date;
   updatedAt!: Date;
 }

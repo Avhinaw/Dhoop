@@ -24,6 +24,8 @@ import {
   ProjectDto,
   ProjectExportDto,
   ProjectListDto,
+  ProjectSecretsDto,
+  ProxyResponseDto,
   VersionDto,
   VersionSummaryDto,
 } from './dto/project.dto';
@@ -208,5 +210,40 @@ export class ProjectsController {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Length', String(buffer.length));
     res.send(buffer);
+  }
+
+  // ---- secrets & proxy ----
+
+  @Get(':id/secrets')
+  @ApiOperation({ summary: 'List stored secret key names for this project (values are never returned)' })
+  @ApiOkResponse({ type: ProjectSecretsDto })
+  listSecrets(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseObjectIdPipe) id: string,
+  ): Promise<ProjectSecretsDto> {
+    return this.projects.listSecretKeys(user.id, id);
+  }
+
+  @Put(':id/secrets')
+  @ApiOperation({ summary: 'Set or remove server-side API secrets for this project' })
+  @ApiOkResponse({ type: ProjectSecretsDto })
+  updateSecrets(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() body: { secrets: Record<string, string | null> },
+  ): Promise<ProjectSecretsDto> {
+    return this.projects.updateSecrets(user.id, id, body?.secrets ?? {});
+  }
+
+  @Post(':id/proxy')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Execute an API request on the server with {{secret:KEY}} interpolation' })
+  @ApiOkResponse({ type: ProxyResponseDto })
+  proxyRequest(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() body: { url: string; method: string; headers?: Record<string, string>; body?: string },
+  ): Promise<ProxyResponseDto> {
+    return this.projects.proxyRequest(user.id, id, body);
   }
 }

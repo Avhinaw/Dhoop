@@ -60,11 +60,58 @@ function NodeInspector({ node, tab }: { node: Node; tab: InspectorTab }) {
 
 function LayoutTab({ node }: { node: Node }) {
   const updateStyle = useEditorStore((s) => s.updateStyle);
+  const updateResponsiveStyle = useEditorStore((s) => s.updateResponsiveStyle);
+  const saveAsSymbol = useEditorStore((s) => s.saveAsSymbol);
+  const [target, setTarget] = useState<'base' | 'tablet' | 'ios' | 'android' | 'web'>('base');
+  const [symbolMsg, setSymbolMsg] = useState<string | null>(null);
+
+  const activeStyle = target === 'base' ? node.style : (node.responsiveStyles?.[target] ?? {});
+  const commit = (key: string, value: unknown) =>
+    target === 'base'
+      ? updateStyle(node.id, { [key]: value })
+      : updateResponsiveStyle(node.id, target, { [key]: value });
+
   return (
     <div>
-      <SectionTitle title="Layout" detail="Tune responsive React Native layout values." />
+      <div className="mb-3 flex items-center justify-between">
+        <SectionTitle title="Layout" detail="Tune responsive and platform-specific layout values." />
+        <button
+          type="button"
+          onClick={() => {
+            const res = saveAsSymbol(node.id);
+            setSymbolMsg(res.ok ? 'Saved as reusable Symbol.' : res.error);
+          }}
+          className="shrink-0 rounded-lg border border-stone-300 bg-white px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-50"
+        >
+          Save as Symbol
+        </button>
+      </div>
+      {symbolMsg && <p className="mb-2 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-700">{symbolMsg}</p>}
+      <div className="mb-3 flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Style target">
+        {(['base', 'tablet', 'ios', 'android', 'web'] as const).map((item) => (
+          <button
+            key={item}
+            type="button"
+            role="tab"
+            aria-selected={target === item}
+            onClick={() => setTarget(item)}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-medium capitalize ${
+              target === item ? 'bg-orange-100 text-orange-800' : 'bg-stone-100 text-stone-600'
+            }`}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
       {layoutFields.map((field) => (
-        <FieldInput key={field.key} label={field.label} kind={field.kind} options={field.kind === 'select' ? field.options : undefined} value={node.style[field.key]} onCommit={(value) => updateStyle(node.id, { [field.key]: value })} />
+        <FieldInput
+          key={`${target}:${field.key}`}
+          label={field.label}
+          kind={field.kind}
+          options={field.kind === 'select' ? field.options : undefined}
+          value={activeStyle[field.key]}
+          onCommit={(value) => commit(field.key, value)}
+        />
       ))}
     </div>
   );

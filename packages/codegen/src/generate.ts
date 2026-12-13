@@ -85,7 +85,18 @@ export function generateScreen(
     if (Object.keys(rnStyle).length > 0) {
       const key = styleKeys.next(toCamelCase(node.id), 'node');
       styleLines.push(...printStyleEntry(key, rnStyle));
-      styleAttrs = [`style={${stylesVar}.${key}}`];
+      const resp = node.responsiveStyles;
+      if (resp && (resp.ios || resp.android || resp.web)) {
+        imports.add('Platform');
+        const platformParts = [
+          ...(resp.ios ? [`ios: ${JSON.stringify(resp.ios)}`] : []),
+          ...(resp.android ? [`android: ${JSON.stringify(resp.android)}`] : []),
+          ...(resp.web ? [`web: ${JSON.stringify(resp.web)}`] : []),
+        ];
+        styleAttrs = [`style={[${stylesVar}.${key}, Platform.select({ ${platformParts.join(', ')} })]}`];
+      } else {
+        styleAttrs = [`style={${stylesVar}.${key}}`];
+      }
     }
 
     const sourceBinding = node.bindings?.source;

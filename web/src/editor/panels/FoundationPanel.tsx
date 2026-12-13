@@ -1,6 +1,8 @@
-import { useState, type ChangeEvent } from 'react';
-import { Plus, Trash2, Upload } from 'lucide-react';
-import type { DesignTokens, Project, ProjectAsset, ProjectVariable } from '@dhoop/schema';
+import { useEffect, useState, type ChangeEvent } from 'react';
+import { KeyRound, Plus, Trash2, Upload } from 'lucide-react';
+import type { BaasConnector, DesignTokens, Project, ProjectAsset, ProjectVariable } from '@dhoop/schema';
+import { listProjectSecrets, updateProjectSecrets } from '../cloudApi';
+import { useCloudStore } from '../cloudStore';
 import { useEditorStore, type ActionResult } from '../store';
 import { Field, Segmented, TabBar, TextField } from '../../ui/primitives';
 
@@ -10,9 +12,9 @@ const smallBtn =
   'inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50';
 
 type FoundationPatch = Partial<
-  Pick<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode'>
+  Pick<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode' | 'connectors'>
 >;
-type SectionTab = 'meta' | 'nav' | 'tokens' | 'vars' | 'assets' | 'code';
+type SectionTab = 'meta' | 'nav' | 'tokens' | 'vars' | 'assets' | 'backend' | 'code';
 
 const SECTION_TABS: readonly { value: SectionTab; label: string }[] = [
   { value: 'meta', label: 'App' },
@@ -20,6 +22,7 @@ const SECTION_TABS: readonly { value: SectionTab; label: string }[] = [
   { value: 'tokens', label: 'Tokens' },
   { value: 'vars', label: 'Vars' },
   { value: 'assets', label: 'Assets' },
+  { value: 'backend', label: 'Backend' },
   { value: 'code', label: 'Custom' },
 ];
 
@@ -41,6 +44,7 @@ export function FoundationPanel() {
   };
   const variables = project.variables ?? [];
   const assets = project.assets ?? [];
+  const connectors = project.connectors ?? [];
   const customCode = project.customCode ?? { components: {}, actions: {}, dependencies: {} };
 
   const [tab, setTab] = useState<SectionTab>('meta');
@@ -203,6 +207,14 @@ export function FoundationPanel() {
 
       {tab === 'assets' && (
         <AssetsManager assets={assets} onChange={(next) => patch({ assets: next })} />
+      )}
+
+      {tab === 'backend' && (
+        <BackendStudio
+          connectors={connectors}
+          screens={project.screens}
+          onChangeConnectors={(next) => patch({ connectors: next })}
+        />
       )}
 
       {tab === 'code' && (
@@ -580,6 +592,168 @@ function AssetsManager({
           </button>
         </div>
       ))}
+    </section>
+  );
+}
+
+function BackendStudio({
+  connectors,
+  screens,
+  onChangeConnectors,
+}: {
+  connectors: BaasConnector[];
+  screens: Project['screens'];
+  onChangeConnectors: (next: BaasConnector[]) => void;
+}) {
+  const activeProject = useCloudStore((s) => s.activeProject);
+  const [secretKeys, setSecretKeys] = useState<string[]>([]);
+  const [secretKey, setSecretKey] = useState('');
+  const [secretVal, setSecretVal] = useState('');
+  const [secretError, setSecretError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeProject) {
+      setSecretKeys([]);
+      return;
+    }
+    void listProjectSecrets(activeProject.id)
+      .then((res) => setSecretKeys(res.keys))
+      .catch((err) => setSecretError(err instanceof Error ? err.message : 'Could not load secrets'));
+  }, [activeProject]);
+
+  const saveSecret = async () => {
+    if (!activeProject || !secretKey.trim() || !secretVal) return;
+    setSecretError(null);
+    try {
+      const res = await updateProjectSecrets(activeProject.id, { [secretKey.trim()]: secretVal });
+      setSecretKeys(res.keys);
+      setSecretKey('');
+      setSecretVal('');
+    } catch (err) {
+      setSecretError(err instanceof Error ? err.message : 'Could not save secret');
+    }
+  };
+
+  const removeSecret = async (key: string) => {
+    if (!activeProject) return;
+    setSecretError(null);
+    try {
+      const res = await updateProjectSecrets(activeProject.id, { [key]: null });
+      setSecretKeys(res.keys);
+    } catch (err) {
+      setSecretError(err instanceof Error ? err.message : 'Could not delete secret');
+    }
+  };
+
+  const addConnector = (provider: BaasConnector['provider']) => {
+    onChangeConnectors([
+      ...connectors,
+      {
+        id: `conn_${Date.now().toString(36)}`,
+        name: provider === 'supabase' ? 'Supabase' : provider === 'firebase' ? 'Firebase' : 'REST Auth',
+        provider,
+        baseUrl: '',
+        authEnabled: true,
+        loginScreenId: screens[0]?.id,
+      },
+    ]);
+  };
+
+  return (
+    <section className="space-y-4">
+      <div className="space-y-2">
+        <div className="flex items-center gap-1.5">
+          <KeyRound className="h-3.5 w-3.5 text-orange-600" aria-hidden />
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-500">Server-side API Secrets</h3>
+        </div>
+        <p className="text-[11px] text-stone-500">
+          Reference secrets in API headers or URLs as <code className="font-mono">{'{{secret:KEY}}'}</code>. Values stay on the server and are never exported to APKs.
+        </p>
+        {!activeProject ? (
+          <p className="rounded-lg bg-stone-50 p-2 text-xs text-stone-500">
+            Save or open a cloud project to manage server-side secrets.
+          </p>
+        ) : (
+          <>
+            {secretError && <p className="rounded-lg bg-red-50 p-2 text-xs text-red-700">{secretError}</p>}
+            <div className="flex gap-1.5">
+              <input
+                aria-label="Secret key"
+                placeholder="OPENAI_KEY"
+                className={inputClass}
+                value={secretKey}
+                onChange={(e) => setSecretKey(e.target.value)}
+              />
+              <input
+                aria-label="Secret value"
+                type="password"
+                placeholder="sk-..."
+                className={inputClass}
+                value={secretVal}
+                onChange={(e) => setSecretVal(e.target.value)}
+              />
+              <button type="button" className={smallBtn} onClick={() => void saveSecret()}>
+                Save
+              </button>
+            </div>
+            {secretKeys.map((key) => (
+              <div key={key} className="flex items-center justify-between rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs">
+                <span className="font-mono text-stone-800">{key}</span>
+                <button
+                  type="button"
+                  aria-label={`Delete secret ${key}`}
+                  onClick={() => void removeSecret(key)}
+                  className="text-stone-400 hover:text-red-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+
+      <div className="space-y-2 border-t border-stone-200 pt-3">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-500">Auth & BaaS Connectors</h3>
+        <div className="flex flex-wrap gap-1.5">
+          {(['supabase', 'firebase', 'rest'] as const).map((provider) => (
+            <button key={provider} type="button" className={smallBtn} onClick={() => addConnector(provider)}>
+              <Plus className="h-3 w-3" /> {provider}
+            </button>
+          ))}
+        </div>
+        {connectors.map((conn, index) => (
+          <div key={conn.id} className="space-y-1.5 rounded-xl border border-stone-200 bg-stone-50 p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <input
+                aria-label={`Connector name ${conn.id}`}
+                className={inputClass}
+                value={conn.name}
+                onChange={(e) =>
+                  onChangeConnectors(connectors.map((c, i) => (i === index ? { ...c, name: e.target.value } : c)))
+                }
+              />
+              <button
+                type="button"
+                aria-label={`Remove connector ${conn.name}`}
+                onClick={() => onChangeConnectors(connectors.filter((_, i) => i !== index))}
+                className="text-stone-400 hover:text-red-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+            <input
+              aria-label={`Connector URL ${conn.id}`}
+              placeholder="https://xyz.supabase.co"
+              className={inputClass}
+              value={conn.baseUrl}
+              onChange={(e) =>
+                onChangeConnectors(connectors.map((c, i) => (i === index ? { ...c, baseUrl: e.target.value } : c)))
+              }
+            />
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

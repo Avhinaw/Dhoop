@@ -61,7 +61,10 @@ interface EditorState {
   updateStyle: (nodeId: string, patch: Record<string, unknown>) => ActionResult;
   updateAnimation: (nodeId: string, animation: NodeAnimation | null) => ActionResult;
   updateLogic: (nodeId: string, actions: LogicAction[], conditionalBehaviors: ConditionalBehavior[]) => ActionResult;
-  updateProjectFoundation: (patch: Partial<Pick<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode' | 'flow'>>) => ActionResult;
+  updateProjectFoundation: (patch: Partial<Pick<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode' | 'flow' | 'components' | 'connectors'>>) => ActionResult;
+  saveAsSymbol: (nodeId: string, name?: string) => ActionResult;
+  insertSymbol: (symbolId: string, at?: DropPlacement) => ActionResult;
+  updateResponsiveStyle: (nodeId: string, target: 'tablet' | 'ios' | 'android' | 'web', patch: Record<string, unknown>) => ActionResult;
   deleteNode: (nodeId: string) => ActionResult;
   moveNode: (nodeId: string, newParentId: string, index?: number) => ActionResult;
 
@@ -248,6 +251,50 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     updateProjectFoundation: (patch) =>
       commit({ ok: true, project: { ...get().project, ...patch } }),
+
+    saveAsSymbol: (nodeId, name) => {
+      const project = get().project;
+      const found = locateNode(project, nodeId);
+      if (!found) return { ok: false, error: `Node "${nodeId}" not found` };
+      const symbolName = (name ?? String(found.node.props.title ?? found.node.props.text ?? found.node.type)).trim() || found.node.type;
+      const symbol = {
+        id: `sym_${Date.now().toString(36)}`,
+        name: symbolName.slice(0, 100),
+        root: cloneNode(found.node, newId),
+      };
+      return commit({ ok: true, project: { ...project, components: [...(project.components ?? []), symbol] } });
+    },
+
+    insertSymbol: (symbolId, at) => {
+      const project = get().project;
+      const symbol = (project.components ?? []).find((c) => c.id === symbolId);
+      if (!symbol) return { ok: false, error: `Symbol "${symbolId}" not found` };
+      const target = at ?? defaultPlacement();
+      if (!target) return { ok: false, error: 'The project has no screens' };
+      const node = cloneNode(symbol.root, newId);
+      return commit(ops.insertNode(project, target.parentId, node, target.index), {
+        after: () => ({ selectedNodeId: node.id }),
+      });
+    },
+
+    updateResponsiveStyle: (nodeId, target, patch) => {
+      const project = get().project;
+      const found = locateNode(project, nodeId);
+      if (!found) return { ok: false, error: `Node "${nodeId}" not found` };
+      const currentResp = found.node.responsiveStyles ?? {};
+      const nextTarget = { ...(currentResp[target] ?? {}), ...patch };
+      const cleaned = Object.fromEntries(Object.entries(nextTarget).filter(([, v]) => v !== undefined));
+      const nextResp = { ...currentResp, [target]: cleaned };
+      const mapTree = (n: typeof found.node): typeof found.node =>
+        n.id === nodeId ? { ...n, responsiveStyles: nextResp } : { ...n, children: n.children.map(mapTree) };
+      return commit({
+        ok: true,
+        project: {
+          ...project,
+          screens: project.screens.map((s) => ({ ...s, root: mapTree(s.root) })),
+        },
+      });
+    },
 
     updateAnimation: (nodeId, animation) => commit(ops.updateAnimation(get().project, nodeId, animation)),
 

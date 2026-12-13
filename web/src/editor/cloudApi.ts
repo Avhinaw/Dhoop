@@ -250,6 +250,30 @@ export function downloadProjectZip(projectId: string): Promise<Blob> {
   );
 }
 
+export function listProjectSecrets(projectId: string): Promise<{ keys: string[] }> {
+  return apiRequest<{ keys: string[] }>(`${projectPath(projectId)}/secrets`);
+}
+
+export function updateProjectSecrets(
+  projectId: string,
+  secrets: Record<string, string | null>,
+): Promise<{ keys: string[] }> {
+  return apiRequest<{ keys: string[] }>(`${projectPath(projectId)}/secrets`, {
+    method: 'PUT',
+    body: { secrets },
+  });
+}
+
+export function proxyProjectRequest(
+  projectId: string,
+  payload: { url: string; method: string; headers?: Record<string, string>; body?: string },
+): Promise<{ ok: boolean; status: number; statusText: string; data: unknown }> {
+  return apiRequest<{ ok: boolean; status: number; statusText: string; data: unknown }>(
+    `${projectPath(projectId)}/proxy`,
+    { method: 'POST', body: payload },
+  );
+}
+
 export function buildPath(buildId?: string): string {
   return buildId ? `/builds/${encodeURIComponent(buildId)}` : '/builds';
 }

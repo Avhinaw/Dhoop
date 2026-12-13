@@ -93,3 +93,14 @@ export class ProjectExportDto {
   @ApiProperty({ example: 'my-app' }) slug: string;
   @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } }) files: Record<string, string>;
 }
+
+export class ProjectSecretsDto {
+  @ApiProperty({ type: [String], example: ['STRIPE_KEY', 'OPENAI_KEY'] }) keys: string[];
+}
+
+export class ProxyResponseDto {
+  @ApiProperty() ok: boolean;
+  @ApiProperty() status: number;
+  @ApiProperty() statusText: string;
+  @ApiProperty({ nullable: true }) data: unknown;
+}

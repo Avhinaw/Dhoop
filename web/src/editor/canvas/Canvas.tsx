@@ -308,6 +308,7 @@ export function Canvas() {
                     editor={isPlay ? undefined : { selectedId: null }}
                     theme={isPlay ? editorTheme : 'light'}
                     designTokens={designTokens}
+                    viewport={deviceType}
                     root
                     runtime={{
                       apiData,

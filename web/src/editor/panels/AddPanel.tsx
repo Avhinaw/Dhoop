@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { blocks, listComponents, type ComponentCategory } from '@dhoop/schema';
+import { blocks, listComponents, type ComponentCategory, type ComponentSymbol } from '@dhoop/schema';
 import { sectionTitle } from '../../ui/primitives';
 import { beginTargetDrag } from '../drag/actions';
 import { metaFor } from '../componentMeta';
 import { useEditorStore } from '../store';
+
+const EMPTY_SYMBOLS: readonly ComponentSymbol[] = [];
 
 const card = 'cursor-grab touch-none select-none rounded-xl border border-stone-200 bg-white p-3 text-left transition hover:border-orange-300 hover:shadow-sm active:cursor-grabbing';
 const categories: readonly ComponentCategory[] = ['Basic', 'Layout', 'Form', 'Navigation', 'Media', 'Advanced'];
@@ -14,6 +16,8 @@ export function AddPanel() {
   const addNode = useEditorStore((s) => s.addNode);
   const addComponent = useEditorStore((s) => s.addComponent);
   const insertBlock = useEditorStore((s) => s.insertBlock);
+  const insertSymbol = useEditorStore((s) => s.insertSymbol);
+  const symbols = useEditorStore((s) => s.project.components ?? EMPTY_SYMBOLS);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ComponentCategory | 'All'>('All');
   const normalizedQuery = query.trim().toLowerCase();
@@ -61,6 +65,34 @@ export function AddPanel() {
         })}
         {filtered.length === 0 && <p className="col-span-2 rounded-lg bg-stone-50 p-3 text-xs text-stone-500">No components match your search.</p>}
       </div>
+
+      {symbols.length > 0 && (
+        <>
+          <h2 className={`mt-6 ${sectionTitle}`}>Symbols</h2>
+          <div className="mb-6 grid gap-2">
+            {symbols.map((sym) => (
+              <button
+                key={sym.id}
+                type="button"
+                aria-label={`Insert ${sym.name} symbol`}
+                className={card}
+                onPointerDown={(event) => {
+                  if (event.button !== 0) return;
+                  beginTargetDrag({ x: event.clientX, y: event.clientY }, {
+                    dragging: { kind: 'block' },
+                    label: sym.name,
+                    onDrop: (target) => insertSymbol(sym.id, { parentId: target.parentId, index: target.index }),
+                    onClick: () => insertSymbol(sym.id),
+                  });
+                }}
+              >
+                <div className="text-sm font-medium text-stone-800">{sym.name}</div>
+                <div className="mt-0.5 text-xs text-stone-500">Reusable {sym.root.type} component</div>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <h2 className={sectionTitle}>Blocks</h2>
       <div className="grid gap-2">

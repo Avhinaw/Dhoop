@@ -1,6 +1,9 @@
 import type { ApiRequest } from '@dhoop/schema';
+import { proxyProjectRequest } from './cloudApi';
+import { useCloudStore } from './cloudStore';
 
 const INPUT_TOKEN = /\{\{input:([^}]+)\}\}/g;
+const SECRET_TOKEN = /\{\{secret:([A-Za-z_][A-Za-z0-9_]*)\}\}/;
 
 function interpolate(value: string, inputs: Record<string, string>, encode: boolean): string {
   return value.replace(INPUT_TOKEN, (_match, id: string) => {
@@ -51,6 +54,28 @@ export async function executeApiRequest(request: ApiRequest, inputs: Record<stri
       headers['Content-Type'] = 'application/json';
     }
     body = JSON.stringify(resolveBody(parsedBody, inputs));
+  }
+
+  const usesSecret =
+    SECRET_TOKEN.test(url) ||
+    Object.values(headers).some((v) => SECRET_TOKEN.test(v)) ||
+    (body !== undefined && SECRET_TOKEN.test(body));
+
+  if (usesSecret) {
+    const activeProject = useCloudStore.getState().activeProject;
+    if (!activeProject) {
+      throw new Error('Open or save a cloud project to use {{secret:...}} variables.');
+    }
+    const proxied = await proxyProjectRequest(activeProject.id, {
+      url,
+      method: request.method,
+      headers,
+      ...(body === undefined ? {} : { body }),
+    });
+    if (!proxied.ok) {
+      throw new Error(`API returned HTTP ${proxied.status} ${proxied.statusText}`.trim());
+    }
+    return proxied.data;
   }
 
   let response: Response;

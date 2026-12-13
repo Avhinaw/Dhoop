@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { nodeSchema } from './node';
 
 const identifier = z.string().min(1).max(100).regex(/^[A-Za-z][A-Za-z0-9_-]*$/);
 const safeName = z.string().min(1).max(100);
@@ -55,6 +56,21 @@ export const customCodeSchema = z.object({
   dependencies: z.record(z.string().min(1).max(200), z.string().min(1).max(100)).default({}),
 }).strict();
 
+export const baasConnectorSchema = z.object({
+  id: identifier,
+  name: safeName,
+  provider: z.enum(['rest', 'supabase', 'firebase']),
+  baseUrl: z.string().max(500).default(''),
+  authEnabled: z.boolean().default(false),
+  loginScreenId: identifier.optional(),
+}).strict();
+
+export const componentSymbolSchema = z.object({
+  id: identifier,
+  name: safeName,
+  root: nodeSchema,
+}).strict();
+
 export type ProjectMetadata = z.infer<typeof projectMetadataSchema>;
 export type DesignTokens = z.infer<typeof designTokensSchema>;
 export type ProjectVariable = z.infer<typeof projectVariableSchema>;
@@ -62,6 +78,8 @@ export type NavigationRoute = z.infer<typeof navigationRouteSchema>;
 export type NavigationConfig = z.infer<typeof navigationSchema>;
 export type ProjectAsset = z.infer<typeof assetSchema>;
 export type CustomCode = z.infer<typeof customCodeSchema>;
+export type BaasConnector = z.infer<typeof baasConnectorSchema>;
+export type ComponentSymbol = z.infer<typeof componentSymbolSchema>;
 
 export const defaultProjectIr = {
   metadata: projectMetadataSchema.parse({}),

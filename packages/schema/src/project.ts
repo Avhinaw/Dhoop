@@ -3,6 +3,8 @@ import { nodeSchema, type ApiDataBinding, type Node } from './node';
 import { getComponent } from './registry';
 import {
   assetSchema,
+  baasConnectorSchema,
+  componentSymbolSchema,
   customCodeSchema,
   designTokensSchema,
   navigationSchema,
@@ -45,6 +47,8 @@ const baseProjectSchema = z.object({
   navigation: navigationSchema.optional(),
   assets: z.array(assetSchema).optional(),
   customCode: customCodeSchema.optional(),
+  components: z.array(componentSymbolSchema).optional(),
+  connectors: z.array(baasConnectorSchema).optional(),
   screens: z.array(screenSchema),
   apiRequests: z.array(apiRequestSchema).optional(),
   /** Editor-only logic diagram; the runnable form lives in node actions. */

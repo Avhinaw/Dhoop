@@ -9,6 +9,8 @@ import type {
   ProjectDto,
   ProjectExportDto,
   ProjectListDto,
+  ProjectSecretsDto,
+  ProxyResponseDto,
   VersionDto,
   VersionSummaryDto,
 } from './dto/project.dto';
@@ -295,6 +297,88 @@ export class ProjectsService {
     const exported = await this.exportProject(ownerId, id);
     const buffer = await zipFiles(exported.files);
     return { filename: `${exported.slug}-expo.zip`, buffer };
+  }
+
+  // ---- secrets & server-side proxy ----
+
+  async listSecretKeys(ownerId: string, id: string): Promise<ProjectSecretsDto> {
+    const project = await this.require(ownerId, id);
+    return { keys: Object.keys(project.secrets ?? {}).sort() };
+  }
+
+  async updateSecrets(
+    ownerId: string,
+    id: string,
+    secretsPatch: Record<string, string | null>,
+  ): Promise<ProjectSecretsDto> {
+    const project = await this.require(ownerId, id);
+    const next: Record<string, string> = { ...(project.secrets ?? {}) };
+    for (const [key, value] of Object.entries(secretsPatch)) {
+      const cleanKey = key.trim();
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(cleanKey)) {
+        throw new BadRequestException(`Invalid secret name "${key}"`);
+      }
+      if (value === null || value === '') {
+        delete next[cleanKey];
+      } else {
+        next[cleanKey] = value;
+      }
+    }
+    await this.projects.updateOne({ _id: project._id }, { $set: { secrets: next } }).exec();
+    return { keys: Object.keys(next).sort() };
+  }
+
+  async proxyRequest(
+    ownerId: string,
+    id: string,
+    input: { url: string; method: string; headers?: Record<string, string>; body?: string },
+  ): Promise<ProxyResponseDto> {
+    const project = await this.require(ownerId, id);
+    const secrets = project.secrets ?? {};
+    const replaceSecrets = (text: string): string =>
+      text.replace(/\{\{secret:([A-Za-z_][A-Za-z0-9_]*)\}\}/g, (_m, key: string) => secrets[key] ?? '');
+
+    const resolvedUrl = replaceSecrets(input.url.trim());
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(resolvedUrl);
+    } catch {
+      throw new BadRequestException('Proxy URL must be a valid http(s) URL');
+    }
+    if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+      throw new BadRequestException('Proxy URL must use http:// or https://');
+    }
+
+    const headers: Record<string, string> = {};
+    for (const [k, v] of Object.entries(input.headers ?? {})) {
+      headers[k] = replaceSecrets(v);
+    }
+    const method = (input.method || 'GET').toUpperCase();
+    const body = method !== 'GET' && input.body !== undefined ? replaceSecrets(input.body) : undefined;
+    if (body && !Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    const response = await fetch(parsedUrl.toString(), {
+      method,
+      headers,
+      ...(body === undefined ? {} : { body }),
+    });
+    const text = await response.text();
+    let data: unknown = null;
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = text;
+      }
+    }
+    return {
+      ok: response.ok,
+      status: response.status,
+      statusText: response.statusText,
+      data,
+    };
   }
 
   // ---- helpers ----

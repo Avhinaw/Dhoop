@@ -66,11 +66,20 @@ export function evaluateApiCondition(condition: ApiVisibilityCondition, actual: 
   return false;
 }
 
+export const responsiveStylesSchema = z.object({
+  tablet: styleSchema.optional(),
+  ios: styleSchema.optional(),
+  android: styleSchema.optional(),
+  web: styleSchema.optional(),
+}).strict();
+export type ResponsiveStyles = z.infer<typeof responsiveStylesSchema>;
+
 export interface Node {
   id: string;
   type: string;
   props: Record<string, unknown>;
   style: NodeStyle;
+  responsiveStyles?: ResponsiveStyles;
   children: Node[];
   bindings?: Record<string, ApiDataBinding>;
   visibilityCondition?: ApiVisibilityCondition;
@@ -90,6 +99,7 @@ export const nodeSchema: z.ZodType<Node> = z.lazy(() =>
     type: z.string().min(1),
     props: z.record(z.string(), z.unknown()),
     style: styleSchema,
+    responsiveStyles: responsiveStylesSchema.optional(),
     children: z.array(nodeSchema),
     bindings: z.record(z.string(), apiDataBindingSchema).optional(),
     visibilityCondition: apiVisibilityConditionSchema.optional(),

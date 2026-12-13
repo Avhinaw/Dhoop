@@ -1,10 +1,12 @@
 export { styleSchema, constrainPercentageWidth, type NodeStyle } from './style';
 export {
   nodeSchema,
+  responsiveStylesSchema,
   apiConditionOperatorSchema,
   apiVisibilityConditionSchema,
   evaluateApiCondition,
   type Node,
+  type ResponsiveStyles,
   animationSchema,
   type NodeAnimation,
   type ApiVisibilityCondition,
@@ -39,6 +41,8 @@ export {
 export { styleForTheme } from './theme';
 export {
   assetSchema,
+  baasConnectorSchema,
+  componentSymbolSchema,
   customCodeSchema,
   defaultProjectIr,
   designTokensSchema,
@@ -46,6 +50,8 @@ export {
   navigationSchema,
   projectMetadataSchema,
   projectVariableSchema,
+  type BaasConnector,
+  type ComponentSymbol,
   type CustomCode,
   type DesignTokens,
   type NavigationConfig,
