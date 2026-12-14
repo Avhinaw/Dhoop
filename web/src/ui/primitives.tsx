@@ -52,8 +52,8 @@ export function Segmented<T extends string>({
             aria-label={o.title}
             title={o.title}
             onClick={() => onChange(o.value)}
-            className={`glass-segmented-option flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition ${
-              active ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-800'
+            className={`glass-segmented-option flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition-transform duration-200 ease-out hover:scale-[1.03] active:scale-[0.97] ${
+              active ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500'
             }`}
           >
             {o.label}
@@ -80,7 +80,7 @@ export function SliderField({
   onChange: (value: number) => void;
 }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="group/slider flex items-center gap-3">
       <input
         type="range"
         aria-label={label}
@@ -89,9 +89,9 @@ export function SliderField({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-1.5 flex-1 cursor-pointer accent-orange-600"
+        className="h-1.5 flex-1 cursor-pointer accent-orange-600 transition-transform duration-200 ease-out hover:scale-[1.02]"
       />
-      <span className="w-7 text-right text-xs tabular-nums text-stone-500">{value}</span>
+      <span className="w-7 text-right text-xs tabular-nums text-stone-500 transition-transform duration-200 ease-out group-hover/slider:scale-110">{value}</span>
     </div>
   );
 }
@@ -129,7 +129,7 @@ export function ColorField({
         aria-label={`${label} none`}
         title="None"
         onClick={() => onChange(undefined)}
-        className={`h-6 w-6 rounded-full border text-[10px] leading-none text-stone-400 ${
+        className={`h-6 w-6 cursor-pointer rounded-full border text-[10px] leading-none text-stone-400 transition-transform duration-200 ease-out hover:scale-115 active:scale-95 ${
           value === undefined ? 'border-orange-500 ring-2 ring-orange-200' : 'border-stone-300'
         }`}
       >
@@ -143,7 +143,7 @@ export function ColorField({
           title={c}
           onClick={() => onChange(c)}
           style={{ backgroundColor: c }}
-          className={`h-6 w-6 rounded-full border ${
+          className={`h-6 w-6 cursor-pointer rounded-full border transition-transform duration-200 ease-out hover:scale-120 hover:shadow-md active:scale-95 ${
             value?.toLowerCase() === c ? 'border-orange-500 ring-2 ring-orange-200' : 'border-stone-300'
           }`}
         />
@@ -154,14 +154,14 @@ export function ColorField({
         title="Custom color"
         value={hex}
         onChange={(e) => onChange(e.target.value)}
-        className="h-6 w-8 cursor-pointer rounded border border-stone-300 bg-white p-0"
+        className="h-6 w-8 cursor-pointer rounded border border-stone-300 bg-white p-0 transition-transform duration-200 ease-out hover:scale-110 active:scale-95"
       />
     </div>
   );
 }
 
 const inputClass =
-  'w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100';
+  'w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900 placeholder:text-stone-400 transition-all duration-200 ease-out hover:scale-[1.01] focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100';
 
 export function TextField({
   label,
@@ -216,7 +216,7 @@ export function IconButton({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-8 w-8 items-center justify-center rounded-lg transition enabled:hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-35 ${
+      className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-transform duration-200 ease-out enabled:hover:scale-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 ${
         active ? 'bg-orange-100 text-orange-700' : 'text-stone-600'
       }`}
     >
@@ -245,8 +245,8 @@ export function TabBar<T extends string>({
           role="tab"
           aria-selected={t.value === value}
           onClick={() => onChange(t.value)}
-          className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-medium ${
-            t.value === value ? 'border-orange-600 text-stone-900' : 'border-transparent text-stone-500 hover:text-stone-800'
+          className={`-mb-px cursor-pointer border-b-2 px-3 py-2.5 text-sm font-medium transition-transform duration-200 ease-out hover:scale-[1.03] active:scale-95 ${
+            t.value === value ? 'border-orange-600 text-stone-900' : 'border-transparent text-stone-500'
           }`}
         >
           {t.label}

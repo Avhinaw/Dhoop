@@ -14,7 +14,7 @@ interface FieldInputProps {
 }
 
 const inputClass =
-  'w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm focus:border-blue-500 focus:outline-none';
+  'w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm transition-all duration-200 ease-out hover:scale-[1.01] focus:border-blue-500 focus:outline-none';
 
 /** Turns the text a person typed into the value to store, or an error message. */
 function parseDraft(kind: FieldKind, draft: string): { value: unknown } | { error: string } {
@@ -39,7 +39,7 @@ function rangeFor(label: string): [number, number, number, number] {
   return [0, 64, 1, 0];
 }
 
-const chip = 'rounded-full px-2.5 py-1 text-[11px] font-medium';
+const chip = 'cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-transform duration-200 ease-out hover:scale-105 active:scale-95';
 
 export function FieldInput({ label, kind, value, options, onCommit }: FieldInputProps) {
   const id = useId();
@@ -78,6 +78,7 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
       <input
         id={id}
         type="checkbox"
+        className="cursor-pointer transition-transform duration-200 ease-out hover:scale-115"
         checked={value === true}
         onChange={(e) => commit(e.target.checked ? true : undefined)}
       />
@@ -115,13 +116,13 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
         <div className="flex w-full justify-between">
           {SWATCHES.map((c) => (
             <button key={c} type="button" aria-label={`${label} ${c}`} aria-pressed={draft === c} onClick={() => pick(c)}
-              className={`h-6 w-6 rounded-full border border-white/40 ${draft === c ? 'ring-2 ring-white' : ''}`} style={{ backgroundColor: c }} />
+              className={`h-6 w-6 cursor-pointer rounded-full border border-white/40 transition-transform duration-200 ease-out hover:scale-120 hover:shadow-md active:scale-95 ${draft === c ? 'ring-2 ring-white' : ''}`} style={{ backgroundColor: c }} />
           ))}
         </div>
         <input
           type="color"
           aria-label={`${label} picker`}
-          className="h-8 w-10 shrink-0 cursor-pointer rounded border border-neutral-300"
+          className="h-8 w-10 shrink-0 cursor-pointer rounded border border-neutral-300 transition-transform duration-200 ease-out hover:scale-110 active:scale-95"
           value={HEX6.test(draft) ? draft : '#000000'}
           onChange={(e) => {
             setDraft(e.target.value);
@@ -145,7 +146,7 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
     const [min, max, step, rest] = rangeFor(label);
     control = (
       <div className="flex items-center gap-2">
-        <input type="range" aria-label={`${label} slider`} className="min-w-0 flex-1 cursor-pointer" min={min} max={max} step={step}
+        <input type="range" aria-label={`${label} slider`} className="min-w-0 flex-1 cursor-pointer transition-transform duration-200 ease-out hover:scale-[1.02]" min={min} max={max} step={step}
           value={draft === '' ? rest : Number(draft)} onChange={(e) => pick(e.target.value)} />
         <input id={id} type="number" step="any" className={`${inputClass} !w-16`} value={draft} placeholder="Auto" onChange={(e) => onText(e.target.value)} />
       </div>
@@ -189,7 +190,7 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
               setDraft('');
               commit(undefined);
             }}
-            className="text-[11px] font-medium text-stone-400 hover:text-stone-800"
+            className="cursor-pointer text-[11px] font-medium text-stone-400 transition-transform duration-200 ease-out hover:scale-105 active:scale-95"
           >
             Clear
           </button>

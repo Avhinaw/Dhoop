@@ -68,7 +68,7 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
             const result = deleteNode(node.id);
             setDeleteError(result.ok ? null : result.error);
           }}
-          className="rounded border border-red-300 px-2 py-1 text-xs font-medium text-red-700 enabled:hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="cursor-pointer rounded border border-red-300 px-2 py-1 text-xs font-medium text-red-700 transition-transform duration-200 ease-out enabled:hover:scale-105 enabled:hover:shadow-sm active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Delete
         </button>
@@ -94,7 +94,7 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
           Show when API data matches
           <select
             aria-label="Visibility API request"
-            className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm"
+            className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm transition-all duration-200 ease-out hover:scale-[1.01]"
             value={condition?.requestId ?? ''}
             onChange={(event) => {
               const requestId = event.target.value;
@@ -117,7 +117,7 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
               Response path
               <input
                 aria-label="Visibility API path"
-                className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 font-mono text-sm"
+                className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 font-mono text-sm transition-all duration-200 ease-out hover:scale-[1.01]"
                 value={condition.path}
                 onChange={(event) => updateCondition({ path: event.target.value })}
                 placeholder="$.user.active"
@@ -127,7 +127,7 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
               Condition
               <select
                 aria-label="Visibility condition"
-                className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm"
+                className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm transition-all duration-200 ease-out hover:scale-[1.01]"
                 value={condition.operator}
                 onChange={(event) =>
                   updateCondition({ operator: event.target.value as ApiVisibilityCondition['operator'] })
@@ -149,7 +149,7 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
                 Compare to
                 <input
                   aria-label="Visibility comparison value"
-                  className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm"
+                  className="mt-1 w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm transition-all duration-200 ease-out hover:scale-[1.01]"
                   value={condition.value ?? ''}
                   onChange={(event) => updateCondition({ value: event.target.value })}
                 />
@@ -169,8 +169,8 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
         const fields = styleFields.filter((f) => f.group === group);
         const hasValues = fields.some((f) => node.style[f.key] !== undefined);
         return (
-          <details key={group} open={hasValues} className="mb-2 rounded border border-neutral-200 p-2">
-            <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          <details key={group} open={hasValues} className="mb-2 rounded border border-neutral-200 p-2 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm">
+            <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-neutral-500 transition-transform duration-200 ease-out hover:translate-x-1">
               {group}
             </summary>
             <div className="mt-2">

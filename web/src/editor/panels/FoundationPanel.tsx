@@ -7,9 +7,9 @@ import { useEditorStore, type ActionResult } from '../store';
 import { Field, Segmented, TabBar, TextField } from '../../ui/primitives';
 
 const inputClass =
-  'w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100';
+  'w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900 transition-all duration-200 ease-out hover:scale-[1.01] focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100';
 const smallBtn =
-  'inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-50';
+  'inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-medium text-stone-700 transition-transform duration-200 ease-out hover:scale-[1.03] active:scale-95';
 
 type FoundationPatch = Partial<
   Pick<Project, 'metadata' | 'designTokens' | 'variables' | 'navigation' | 'assets' | 'customCode' | 'connectors'>

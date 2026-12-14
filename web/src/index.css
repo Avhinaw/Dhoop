@@ -94,12 +94,54 @@ textarea {
 .glass-app .glass-topbar-actions button { border-radius: 999px; color: #fff !important; }
 .glass-app .glass-topbar-actions button:hover { background-color: rgba(255,255,255,.16) !important; }
 
+.glass-app {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
 .glass-app :is(input:not([type='color'], [type='range'], [type='checkbox'], [type='radio']), select, textarea):not([data-mobile-preview] *) {
   border-color: var(--glass-border) !important; border-radius: 12px; background-color: rgba(0,0,0,.22) !important; color: #fff !important;
+  transition: transform .22s var(--ease-spring), border-color .2s, box-shadow .22s var(--ease-spring);
+}
+.glass-app :is(input:not([type='color'], [type='range'], [type='checkbox'], [type='radio']), select, textarea):not([data-mobile-preview] *):hover {
+  transform: scale(1.012); border-color: rgba(255,255,255,.32) !important; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+}
+.glass-app :is(input[type='color'], input[type='checkbox']):not([data-mobile-preview] *) {
+  cursor: pointer; transition: transform .2s var(--ease-spring), box-shadow .2s var(--ease-spring);
+}
+.glass-app input[type='color']:not([data-mobile-preview] *):hover {
+  transform: scale(1.12); box-shadow: 0 4px 12px rgba(0,0,0,.28);
+}
+.glass-app input[type='checkbox']:not([data-mobile-preview] *):hover {
+  transform: scale(1.15);
+}
+.glass-app input[type='range']:not([data-mobile-preview] *) {
+  accent-color: var(--accent); transition: transform .2s var(--ease-spring);
+}
+.glass-app input[type='range']:not([data-mobile-preview] *):hover {
+  transform: scale(1.018);
+}
+.glass-app details:not([data-mobile-preview] *) {
+  transition: transform .22s var(--ease-spring), box-shadow .22s var(--ease-spring), border-color .2s;
+}
+.glass-app details:not([data-mobile-preview] *):hover {
+  transform: translateY(-1px); border-color: rgba(255,255,255,.24) !important; box-shadow: 0 8px 20px rgba(0,0,0,.18);
+}
+.glass-app details > summary:not([data-mobile-preview] *) {
+  transition: transform .2s var(--ease-spring);
+}
+.glass-app details > summary:not([data-mobile-preview] *):hover {
+  transform: translateX(3px);
+}
+.glass-app :is([role='radio'], [role='tab']):not([data-mobile-preview] *) {
+  transition: transform .2s var(--ease-spring), box-shadow .2s var(--ease-spring);
+}
+.glass-app :is([role='radio'], [role='tab']):not([data-mobile-preview] *):hover {
+  transform: scale(1.035);
+}
+.glass-app :is([role='radio'], [role='tab']):not([data-mobile-preview] *):active {
+  transform: scale(0.97);
 }
 .glass-app option { background: #1d1b20; color: #fff; }
 .glass-app input::placeholder, .glass-app textarea::placeholder { color: rgba(255,255,255,.5); }
-.glass-app input[type='range'] { accent-color: var(--accent); }
 .glass-app :is(.bg-orange-600, .bg-orange-700, .glass-brand-mark) { background: var(--accent) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 18px rgba(124,92,255,.4); }
 .glass-app :is(.text-orange-600, .text-orange-700) { color: #d3c8ff !important; }
 .glass-app :is(button, input, select, textarea):focus-visible { outline: 2px solid #b7a6ff; outline-offset: 2px; }
@@ -224,14 +266,21 @@ textarea {
   .hover\:text-stone-900, .hover\:text-stone-800, .hover\:text-stone-700,
   .hover\:text-neutral-900, .hover\:text-neutral-800, .hover\:text-neutral-700,
   .hover\:text-slate-900, .hover\:text-slate-800, .hover\:text-slate-700
-):not([data-mobile-preview] *):hover {
+):not([data-mobile-preview] *):hover,
+.glass-app .group:hover :is(
+  .group-hover\:text-stone-900, .group-hover\:text-stone-800,
+  .group-hover\:text-neutral-900, .group-hover\:text-neutral-800
+):not([data-mobile-preview] *),
+.glass-app .group\/slider:hover .group-hover\/slider\:text-stone-800:not([data-mobile-preview] *) {
   color: #ffffff !important;
 }
 
 .glass-app :is(
-  .hover\:bg-stone-100, .hover\:bg-stone-50,
-  .hover\:bg-neutral-100, .hover\:bg-neutral-50,
-  .hover\:bg-slate-100, .hover\:bg-slate-50
+  .hover\:bg-stone-200, .hover\:bg-stone-200\/70,
+  .hover\:bg-stone-100, .hover\:bg-stone-100\/70, .hover\:bg-stone-50,
+  .hover\:bg-neutral-100, .hover\:bg-neutral-50, .hover\:bg-neutral-50\/50,
+  .hover\:bg-slate-100, .hover\:bg-slate-50,
+  .hover\:bg-white\/60
 ):not([data-mobile-preview] *):hover {
   background-color: rgba(255, 255, 255, 0.14) !important;
 }

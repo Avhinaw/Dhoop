@@ -228,7 +228,7 @@ function NodeDesign({
                 title={preset.name}
                 aria-label={`Apply ${preset.name} gradient`}
                 onClick={() => updateProps(node.id, { startColor: preset.startColor, endColor: preset.endColor })}
-                className="h-7 w-7 rounded-lg border border-stone-200 shadow-sm transition hover:scale-105"
+                className="h-7 w-7 cursor-pointer rounded-lg border border-stone-200 shadow-sm transition-transform duration-200 ease-out hover:scale-115 hover:shadow-md active:scale-95"
                 style={{ background: `linear-gradient(135deg, ${preset.startColor}, ${preset.endColor})` }}
               />
             ))}
@@ -242,7 +242,7 @@ function NodeDesign({
           </label>
           <select
             id="design-asset-picker"
-            className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900"
+            className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900 transition-all duration-200 ease-out hover:scale-[1.01]"
             value=""
             onChange={(e) => {
               if (e.target.value) updateProps(node.id, { source: e.target.value });
@@ -281,8 +281,8 @@ function NodeDesign({
           </p>
         </div>
       )}
-      <details className="mt-4 rounded-xl border border-stone-200 p-3">
-        <summary className="cursor-pointer text-xs font-semibold text-stone-700">Size & appearance</summary>
+      <details className="mt-4 rounded-xl border border-stone-200 p-3 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm">
+        <summary className="cursor-pointer text-xs font-semibold text-stone-700 transition-transform duration-200 ease-out hover:translate-x-1">Size & appearance</summary>
         <div className="mt-3" />
         <div className="mb-3">
           <div className="mb-1.5 flex items-center justify-between">
@@ -297,7 +297,7 @@ function NodeDesign({
                     backgroundGradientDirection: undefined,
                   })
                 }
-                className="text-[11px] font-medium text-stone-500 hover:text-stone-800"
+                className="cursor-pointer text-[11px] font-medium text-stone-500 transition-transform duration-200 ease-out hover:scale-105 active:scale-95"
               >
                 Clear
               </button>
@@ -317,7 +317,7 @@ function NodeDesign({
                     backgroundGradientDirection: node.style.backgroundGradientDirection ?? 'diagonal',
                   })
                 }
-                className="h-7 w-7 rounded-lg border border-stone-200 shadow-sm transition hover:scale-105"
+                className="h-7 w-7 cursor-pointer rounded-lg border border-stone-200 shadow-sm transition-transform duration-200 ease-out hover:scale-115 hover:shadow-md active:scale-95"
                 style={{ background: `linear-gradient(135deg, ${preset.startColor}, ${preset.endColor})` }}
               />
             ))}
@@ -355,7 +355,7 @@ function NavigationField({
     <Field label="Navigate to" error={error}>
       <select
         aria-label="Navigate to"
-        className="w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900"
+        className="w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 transition-all duration-200 ease-out hover:scale-[1.01]"
         value={value}
         onChange={(event) => report(updateProps(node.id, { navigateTo: event.target.value || undefined }))}
       >
@@ -432,7 +432,7 @@ function ControlView({
             type="button"
             aria-label={`Clear ${spec.label}`}
             onClick={() => set(undefined)}
-            className="text-[11px] font-medium text-stone-400 hover:text-stone-800"
+            className="cursor-pointer text-[11px] font-medium text-stone-400 transition-transform duration-200 ease-out hover:scale-105 active:scale-95"
           >
             Clear
           </button>

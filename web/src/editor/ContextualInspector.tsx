@@ -81,7 +81,7 @@ function LayoutTab({ node }: { node: Node }) {
             const res = saveAsSymbol(node.id);
             setSymbolMsg(res.ok ? 'Saved as reusable Symbol.' : res.error);
           }}
-          className="shrink-0 rounded-lg border border-stone-300 bg-white px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-50"
+          className="shrink-0 cursor-pointer rounded-lg border border-stone-300 bg-white px-2 py-1 text-[11px] font-medium text-stone-700 transition-transform duration-200 ease-out hover:scale-[1.03] active:scale-95"
         >
           Save as Symbol
         </button>
@@ -95,7 +95,7 @@ function LayoutTab({ node }: { node: Node }) {
             role="tab"
             aria-selected={target === item}
             onClick={() => setTarget(item)}
-            className={`rounded-full px-2.5 py-1 text-[11px] font-medium capitalize ${
+            className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium capitalize transition-transform duration-200 ease-out hover:scale-105 active:scale-95 ${
               target === item ? 'bg-orange-100 text-orange-800' : 'bg-stone-100 text-stone-600'
             }`}
           >
@@ -212,7 +212,7 @@ function AnimationTab({ node }: { node: Node }) {
       <NumberField label="Delay (ms)" value={animation.delay} onChange={(value) => set('delay', value)} />
       <NumberField label="Repeat" value={animation.repeat} onChange={(value) => set('repeat', value)} />
       <Field label="Easing"><select aria-label="Animation easing" className={selectClass} value={animation.easing} onChange={(event) => set('easing', event.target.value as NodeAnimation['easing'])}><option value="linear">Linear</option><option value="easeIn">Ease in</option><option value="easeOut">Ease out</option><option value="easeInOut">Ease in-out</option></select></Field>
-      {animation.preset !== 'none' && <button type="button" className="mt-1 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100" onClick={() => updateAnimation(node.id, null)}>Clear animation</button>}
+      {animation.preset !== 'none' && <button type="button" className="mt-1 cursor-pointer rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 transition-transform duration-200 ease-out hover:scale-[1.03] active:scale-95" onClick={() => updateAnimation(node.id, null)}>Clear animation</button>}
     </div>
   );
 }
@@ -225,5 +225,5 @@ function SectionTitle({ title, detail }: { title: string; detail: string }) {
   return <div className="mb-4"><h2 className="text-sm font-semibold text-stone-900">{title}</h2><p className="mt-1 text-xs leading-relaxed text-stone-500">{detail}</p></div>;
 }
 
-const inputClass = 'w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100';
+const inputClass = 'w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900 transition-all duration-200 ease-out hover:scale-[1.01] focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100';
 const selectClass = inputClass;
