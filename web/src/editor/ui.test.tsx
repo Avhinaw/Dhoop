@@ -431,6 +431,29 @@ describe('simple design controls', () => {
     expect(node('title')?.style).not.toHaveProperty('color');
   });
 
+  it('opens the custom color selector and applies theme accent or hex color', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Color custom' }));
+    expect(screen.getByRole('dialog', { name: 'Color color selector' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Color theme #8b5cf6' }));
+    expect(node('title')?.style.color).toBe('#8b5cf6');
+    fireEvent.change(screen.getByLabelText('Color hex'), { target: { value: '#12ab34' } });
+    expect(node('title')?.style.color).toBe('#12ab34');
+  });
+
+  it('saves a custom app palette color and reuses it across components', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Color custom' }));
+    fireEvent.change(screen.getByLabelText('Color hex'), { target: { value: '#ff55aa' } });
+    fireEvent.change(screen.getByLabelText('Color palette name'), { target: { value: 'brand-pink' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Color to app palette' }));
+    expect(state().project.designTokens?.colors['brand-pink']).toBe('#ff55aa');
+
+    // Switch to another node and apply the saved palette color inline.
+    clickNode(nodeEl('Get started'), 100, 400);
+    expect(state().selectedNodeId).toBe('cta');
+    fireEvent.click(screen.getByRole('button', { name: 'Color app palette brand-pink' }));
+    expect(node('cta')?.props.color).toBe('#ff55aa');
+  });
+
   it('shows container controls for the screen', () => {
     clickNode(document.getElementById('dhoop-node:root')?.firstElementChild as Element, 5, 5);
     expect(state().selectedNodeId).toBe('root');

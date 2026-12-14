@@ -78,7 +78,7 @@ textarea {
 .glass-app .uppercase { text-transform: none; letter-spacing: 0; font-size: 13px; }
 
 /* Widget tiles */
-.glass-app :is(.rounded-xl, .rounded-lg.border, details):not([data-mobile-preview] *) {
+.glass-app :is(.rounded-xl, .rounded-lg.border, details):not([data-mobile-preview] *, .glass-color-pad, .glass-color-preview, .glass-color-swatch) {
   border-color: var(--glass-border) !important;
   border-radius: 18px;
   background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.045)) !important;
@@ -139,6 +139,27 @@ textarea {
 }
 .glass-app :is([role='radio'], [role='tab']):not([data-mobile-preview] *):active {
   transform: scale(0.97);
+}
+.glass-app .glass-color-trigger {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: var(--glass-border) !important;
+  color: #f8fafc !important;
+}
+.glass-app .glass-color-trigger:hover {
+  border-color: rgba(255, 255, 255, 0.34) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+}
+.glass-app .glass-color-popover {
+  background: rgba(16, 15, 24, 0.92) !important;
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  box-shadow: var(--rim), 0 20px 50px rgba(0, 0, 0, 0.45) !important;
+  animation: glassColorPop .18s var(--ease-spring);
+}
+@keyframes glassColorPop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .glass-app option { background: #1d1b20; color: #fff; }
 .glass-app input::placeholder, .glass-app textarea::placeholder { color: rgba(255,255,255,.5); }

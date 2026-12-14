@@ -5,6 +5,7 @@ import { listProjectSecrets, updateProjectSecrets } from '../cloudApi';
 import { useCloudStore } from '../cloudStore';
 import { useEditorStore, type ActionResult } from '../store';
 import { Field, Segmented, TabBar, TextField } from '../../ui/primitives';
+import { CustomColorPicker } from '../../ui/CustomColorPicker';
 
 const inputClass =
   'w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm text-stone-900 transition-all duration-200 ease-out hover:scale-[1.01] focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100';
@@ -248,13 +249,14 @@ function TokensEditor({
             value={colorKey}
             onChange={(e) => setColorKey(e.target.value)}
           />
-          <input
-            aria-label="New color token value"
-            type="color"
-            value={colorVal}
-            onChange={(e) => setColorVal(e.target.value)}
-            className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border border-stone-300 bg-white p-0.5"
-          />
+          <div className="flex items-center">
+            <CustomColorPicker
+              label="Token color"
+              value={colorVal}
+              ariaLabel="New color token value"
+              onChange={setColorVal}
+            />
+          </div>
           <button
             type="button"
             className={smallBtn}

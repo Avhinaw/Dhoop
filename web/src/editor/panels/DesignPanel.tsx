@@ -228,7 +228,7 @@ function NodeDesign({
                 title={preset.name}
                 aria-label={`Apply ${preset.name} gradient`}
                 onClick={() => updateProps(node.id, { startColor: preset.startColor, endColor: preset.endColor })}
-                className="h-7 w-7 cursor-pointer rounded-lg border border-stone-200 shadow-sm transition-transform duration-200 ease-out hover:scale-115 hover:shadow-md active:scale-95"
+                className="glass-color-swatch h-7 w-7 cursor-pointer rounded-lg border border-stone-200 shadow-sm transition-transform duration-200 ease-out hover:scale-115 hover:shadow-md active:scale-95"
                 style={{ background: `linear-gradient(135deg, ${preset.startColor}, ${preset.endColor})` }}
               />
             ))}
@@ -317,7 +317,7 @@ function NodeDesign({
                     backgroundGradientDirection: node.style.backgroundGradientDirection ?? 'diagonal',
                   })
                 }
-                className="h-7 w-7 cursor-pointer rounded-lg border border-stone-200 shadow-sm transition-transform duration-200 ease-out hover:scale-115 hover:shadow-md active:scale-95"
+                className="glass-color-swatch h-7 w-7 cursor-pointer rounded-lg border border-stone-200 shadow-sm transition-transform duration-200 ease-out hover:scale-115 hover:shadow-md active:scale-95"
                 style={{ background: `linear-gradient(135deg, ${preset.startColor}, ${preset.endColor})` }}
               />
             ))}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ActionResult } from '../editor/store';
+import { useEditorStore, type ActionResult } from '../editor/store';
+import { CustomColorPicker } from './CustomColorPicker';
 
 /** Tracks the error of the last commit so a control can show it under itself. */
 export function useCommitError(): [string | null, (result: ActionResult) => void] {
@@ -121,41 +122,54 @@ export function ColorField({
   /** `undefined` clears the color. */
   onChange: (value: string | undefined) => void;
 }) {
-  const hex = value && /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#000000';
+  const paletteEntries = Object.entries(useEditorStore((s) => s.project.designTokens?.colors) ?? {});
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <button
-        type="button"
-        aria-label={`${label} none`}
-        title="None"
-        onClick={() => onChange(undefined)}
-        className={`h-6 w-6 cursor-pointer rounded-full border text-[10px] leading-none text-stone-400 transition-transform duration-200 ease-out hover:scale-115 active:scale-95 ${
-          value === undefined ? 'border-orange-500 ring-2 ring-orange-200' : 'border-stone-300'
-        }`}
-      >
-        ⌀
-      </button>
-      {SWATCHES.map((c) => (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <button
-          key={c}
           type="button"
-          aria-label={`${label} ${c}`}
-          title={c}
-          onClick={() => onChange(c)}
-          style={{ backgroundColor: c }}
-          className={`h-6 w-6 cursor-pointer rounded-full border transition-transform duration-200 ease-out hover:scale-120 hover:shadow-md active:scale-95 ${
-            value?.toLowerCase() === c ? 'border-orange-500 ring-2 ring-orange-200' : 'border-stone-300'
+          aria-label={`${label} none`}
+          title="None"
+          onClick={() => onChange(undefined)}
+          className={`h-6 w-6 cursor-pointer rounded-full border text-[10px] leading-none text-stone-400 transition-transform duration-200 ease-out hover:scale-115 active:scale-95 ${
+            value === undefined ? 'border-orange-500 ring-2 ring-orange-200' : 'border-stone-300'
           }`}
-        />
-      ))}
-      <input
-        type="color"
-        aria-label={`${label} custom`}
-        title="Custom color"
-        value={hex}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-6 w-8 cursor-pointer rounded border border-stone-300 bg-white p-0 transition-transform duration-200 ease-out hover:scale-110 active:scale-95"
-      />
+        >
+          ⌀
+        </button>
+        {SWATCHES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-label={`${label} ${c}`}
+            title={c}
+            onClick={() => onChange(c)}
+            style={{ backgroundColor: c }}
+            className={`h-6 w-6 cursor-pointer rounded-full border transition-transform duration-200 ease-out hover:scale-120 hover:shadow-md active:scale-95 ${
+              value?.toLowerCase() === c ? 'border-orange-500 ring-2 ring-orange-200' : 'border-stone-300'
+            }`}
+          />
+        ))}
+        <CustomColorPicker label={label} value={value} ariaLabel={`${label} custom`} onChange={(hex) => onChange(hex)} />
+      </div>
+      {paletteEntries.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+          <span className="text-[10px] font-medium text-stone-400">Palette</span>
+          {paletteEntries.map(([name, hex]) => (
+            <button
+              key={name}
+              type="button"
+              aria-label={`${label} app palette ${name}`}
+              title={`${name} · ${hex}`}
+              onClick={() => onChange(hex)}
+              style={{ backgroundColor: hex }}
+              className={`h-5 w-5 cursor-pointer rounded-full border transition-transform duration-200 ease-out hover:scale-120 hover:shadow-md active:scale-95 ${
+                value?.toLowerCase() === hex.toLowerCase() ? 'border-orange-500 ring-2 ring-orange-200' : 'border-stone-300'
+              }`}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

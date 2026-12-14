@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ActionResult } from './store';
+import { CustomColorPicker } from '../ui/CustomColorPicker';
+import { useEditorStore, type ActionResult } from './store';
 
 export type FieldKind = 'text' | 'multiline' | 'number' | 'size' | 'color' | 'boolean' | 'select';
 
@@ -27,7 +28,6 @@ function parseDraft(kind: FieldKind, draft: string): { value: unknown } | { erro
   return Number.isNaN(n) ? { error: kind === 'size' ? 'Enter a number or a percentage' : 'Enter a number' } : { value: n };
 }
 
-const HEX6 = /^#[0-9a-fA-F]{6}$/;
 const SWATCHES = ['#ffffff', '#111827', '#8b5cf6', '#ec4899', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6'];
 
 /** Slider range for a numeric field, guessed from its label: [min, max, step, resting value]. */
@@ -43,6 +43,7 @@ const chip = 'cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium tr
 
 export function FieldInput({ label, kind, value, options, onCommit }: FieldInputProps) {
   const id = useId();
+  const paletteEntries = Object.entries(useEditorStore((s) => s.project.designTokens?.colors) ?? {});
   const [draft, setDraft] = useState(value === undefined ? '' : String(value));
   const [error, setError] = useState<string | null>(null);
   // Last value this field itself wrote, so only outside changes (e.g. undo) reset the draft.
@@ -112,24 +113,41 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
     );
   } else if (kind === 'color') {
     control = (
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="flex w-full justify-between">
           {SWATCHES.map((c) => (
             <button key={c} type="button" aria-label={`${label} ${c}`} aria-pressed={draft === c} onClick={() => pick(c)}
               className={`h-6 w-6 cursor-pointer rounded-full border border-white/40 transition-transform duration-200 ease-out hover:scale-120 hover:shadow-md active:scale-95 ${draft === c ? 'ring-2 ring-white' : ''}`} style={{ backgroundColor: c }} />
           ))}
         </div>
-        <input
-          type="color"
-          aria-label={`${label} picker`}
-          className="h-8 w-10 shrink-0 cursor-pointer rounded border border-neutral-300 transition-transform duration-200 ease-out hover:scale-110 active:scale-95"
-          value={HEX6.test(draft) ? draft : '#000000'}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            commit(e.target.value);
+        <CustomColorPicker
+          label={label}
+          value={draft}
+          ariaLabel={`${label} picker`}
+          onChange={(hex) => {
+            setDraft(hex);
+            commit(hex);
           }}
         />
         <input id={id} className={`${inputClass} !w-28`} value={draft} onChange={(e) => onText(e.target.value)} />
+        {paletteEntries.length > 0 && (
+          <div className="flex w-full flex-wrap items-center gap-1.5 pt-0.5">
+            <span className="text-[10px] font-medium text-stone-400">Palette</span>
+            {paletteEntries.map(([name, hex]) => (
+              <button
+                key={name}
+                type="button"
+                aria-label={`${label} app palette ${name}`}
+                title={`${name} · ${hex}`}
+                onClick={() => pick(hex)}
+                className={`h-5 w-5 cursor-pointer rounded-full border border-white/40 transition-transform duration-200 ease-out hover:scale-120 hover:shadow-md active:scale-95 ${
+                  draft.toLowerCase() === hex.toLowerCase() ? 'ring-2 ring-white' : ''
+                }`}
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </div>
+        )}
       </div>
     );
   } else if (kind === 'multiline') {
