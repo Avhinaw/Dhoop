@@ -439,9 +439,6 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
               setProfileName(currentUser.name);
               setError(null);
             }} />
-            <p className="mx-auto mt-4 max-w-md text-center text-[11px] text-stone-500">
-              API: {import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api'}. Configure <code>VITE_API_BASE_URL</code> if your API runs elsewhere.
-            </p>
           </div>
         ) : (
           <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">

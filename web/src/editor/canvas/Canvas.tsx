@@ -395,7 +395,7 @@ export function Canvas() {
                   <NodeRenderer
                     node={screen.root}
                     editor={isPlay ? undefined : { selectedId: null }}
-                    theme={isPlay ? editorTheme : 'light'}
+                    theme="light"
                     designTokens={designTokens}
                     viewport={deviceType}
                     root
