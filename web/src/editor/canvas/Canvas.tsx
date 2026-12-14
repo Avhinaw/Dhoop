@@ -269,7 +269,7 @@ export function Canvas() {
 
   return (
     <div data-editor-theme={editorTheme} className="relative flex min-h-0 flex-1 flex-col">
-      <div className="z-10 shrink-0 border-b border-stone-200/70 bg-white/80 p-3">
+      <div data-entrance="structure" className="z-10 shrink-0 border-b border-stone-200/70 bg-white/80 p-3">
         {isPlay ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -361,18 +361,19 @@ export function Canvas() {
         }}
       >
         <div className="flex min-h-full min-w-full w-max items-start justify-center gap-6 px-6 py-6">
-          <div
-            ref={frameRef}
-            className="relative"
-            style={
-              canvasZoom === 1
-                ? undefined
-                : {
-                  transform: `scale(${canvasZoom})`,
-                  transformOrigin: 'top center',
-                }
-            }
-          >
+          <div data-entrance="phone">
+            <div
+              ref={frameRef}
+              className="relative"
+              style={
+                canvasZoom === 1
+                  ? undefined
+                  : {
+                    transform: `scale(${canvasZoom})`,
+                    transformOrigin: 'top center',
+                  }
+              }
+            >
             <PhoneFrame width={viewportWidth} height={viewportHeight} deviceType={deviceType}>
               <div
                 data-keep-selection
@@ -457,6 +458,7 @@ export function Canvas() {
               </div>
             </PhoneFrame>
             {!isPlay && <Overlays frameRef={frameRef} />}
+            </div>
           </div>
           {isPlay && (
             <aside

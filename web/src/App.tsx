@@ -1,5 +1,6 @@
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import {
   PanelLeftClose,
   PanelLeftOpen,
@@ -55,6 +56,7 @@ export function App() {
   const [flowOpen, setFlowOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [dashboardOpen, setDashboardOpen] = useState(false);
+  const appRef = useRef<HTMLDivElement>(null);
   const mode = useUiStore((s) => s.mode);
   const previewMode = useUiStore((s) => s.previewMode);
   const diagnosticsOpen = useUiStore((s) => s.diagnosticsOpen);
@@ -67,6 +69,49 @@ export function App() {
 
   const advanced = mode === 'advanced';
   const isPlay = previewMode === 'play';
+
+  useLayoutEffect(() => {
+    const root = appRef.current;
+    if (!root) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        defaults: { overwrite: 'auto' },
+      });
+
+      // 1. Sidebars and editor structure rise smoothly from the bottom first
+      tl.from('.glass-topbar, .glass-sidebar, [data-entrance="structure"]', {
+        y: 48,
+        opacity: 0,
+        duration: 0.75,
+        stagger: 0.07,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      });
+
+      // 2. Phone glides up from the bottom with a subtle 3D turn and silky deceleration
+      tl.from(
+        '[data-entrance="phone"]',
+        {
+          y: 90,
+          scale: 0.94,
+          rotation: -2.5,
+          rotationY: -8,
+          rotationX: 6,
+          transformPerspective: 1200,
+          transformOrigin: 'center center',
+          opacity: 0,
+          duration: 1.05,
+          ease: 'expo.out',
+          clearProps: 'transform,opacity',
+        },
+        '-=0.2',
+      );
+    }, appRef);
+
+    return () => ctx.revert();
+  }, []);
 
   if (dashboardOpen) {
     return (
@@ -87,6 +132,7 @@ export function App() {
 
   return (
     <div
+      ref={appRef}
       className="glass-app flex h-full flex-col bg-white text-stone-900"
     >
       <TopBar
