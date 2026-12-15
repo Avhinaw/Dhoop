@@ -281,9 +281,9 @@ function NodeDesign({
           </p>
         </div>
       )}
-      <details className="mt-4 rounded-xl border border-stone-200 p-3 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm">
-        <summary className="cursor-pointer text-xs font-semibold text-stone-700 transition-transform duration-200 ease-out hover:translate-x-1">Size & appearance</summary>
-        <div className="mt-3" />
+      <details className="mt-4 overflow-hidden rounded-xl border border-stone-200 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm">
+        <summary className="w-full cursor-pointer select-none p-3 text-xs font-semibold text-stone-700 transition-transform duration-200 ease-out hover:translate-x-1">Size & appearance</summary>
+        <div className="px-3 pb-3">
         <div className="mb-3">
           <div className="mb-1.5 flex items-center justify-between">
             <span className="text-xs font-medium text-stone-600">Gradient presets</span>
@@ -333,6 +333,7 @@ function NodeDesign({
             onCommit={(value) => updateStyle(node.id, { [field.key]: value })}
           />
         ))}
+        </div>
       </details>
     </div>
   );

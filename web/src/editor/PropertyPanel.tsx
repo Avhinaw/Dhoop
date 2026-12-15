@@ -169,11 +169,11 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
         const fields = styleFields.filter((f) => f.group === group);
         const hasValues = fields.some((f) => node.style[f.key] !== undefined);
         return (
-          <details key={group} open={hasValues} className="mb-2 rounded border border-neutral-200 p-2 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm">
-            <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-neutral-500 transition-transform duration-200 ease-out hover:translate-x-1">
+          <details key={group} open={hasValues} className="mb-2 overflow-hidden rounded border border-neutral-200 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm">
+            <summary className="w-full cursor-pointer select-none p-2 text-xs font-semibold uppercase tracking-wide text-neutral-500 transition-transform duration-200 ease-out hover:translate-x-1">
               {group}
             </summary>
-            <div className="mt-2">
+            <div className="px-2 pb-2">
               {fields.map((field) => (
                 <FieldInput
                   key={field.key}
