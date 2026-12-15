@@ -195,7 +195,7 @@ textarea {
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.glass-app :is(input:not([type='color'], [type='range'], [type='checkbox'], [type='radio']), select, textarea):not([data-mobile-preview] *) {
+.glass-app :is(input:not([type='color'], [type='range'], [type='checkbox'], [type='radio'], .glass-box-input), select, textarea):not([data-mobile-preview] *) {
   border-color: var(--glass-border) !important;
   border-radius: 12px;
   background-color: rgba(0, 0, 0, .22) !important;
@@ -203,10 +203,42 @@ textarea {
   transition: transform .22s var(--ease-spring), border-color .2s, box-shadow .22s var(--ease-spring);
 }
 
-.glass-app :is(input:not([type='color'], [type='range'], [type='checkbox'], [type='radio']), select, textarea):not([data-mobile-preview] *):hover {
+.glass-app :is(input:not([type='color'], [type='range'], [type='checkbox'], [type='radio'], .glass-box-input), select, textarea):not([data-mobile-preview] *):hover {
   transform: scale(1.012);
   border-color: rgba(255, 255, 255, .32) !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+}
+
+/* Theme all editor dropdowns & their popup options to match the glass UI */
+.glass-app select:not([data-mobile-preview] *) {
+  color-scheme: dark;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px !important;
+  background-color: rgba(18, 20, 32, 0.56) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.75)' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 14px 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.glass-app select:not([data-mobile-preview] *):focus {
+  outline: none;
+  border-color: var(--pop, #d9ff5c) !important;
+  box-shadow: 0 0 0 2px rgba(217, 255, 92, 0.22), 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.glass-app select:not([data-mobile-preview] *) :is(option, optgroup) {
+  background-color: #161824 !important;
+  color: #f8fafc !important;
+}
+
+.glass-app select:not([data-mobile-preview] *) option:checked {
+  background-color: #282b3f !important;
+  color: var(--pop, #d9ff5c) !important;
+  font-weight: 600;
 }
 
 .glass-app :is(input[type='color'], input[type='checkbox']):not([data-mobile-preview] *) {
