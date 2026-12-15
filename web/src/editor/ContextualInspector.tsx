@@ -1,25 +1,29 @@
 import { useMemo, useState } from 'react';
-import { locateNode, styleFields, type ApiRequest, type ApiVisibilityCondition, type Node, type NodeAnimation } from '@dhoop/schema';
+import { locateNode, styleFields, type ApiRequest, type Node, type NodeAnimation } from '@dhoop/schema';
 import { TabBar, Field, TextField, useCommitError } from '../ui/primitives';
 import { FieldInput } from './FieldInput';
-import { DesignPanel } from './panels/DesignPanel';
 import { PropertyPanel } from './PropertyPanel';
+import { BoxSpacingControl } from './SidesControl';
 import { LogicPanel } from './panels/LogicPanel';
 import { useEditorStore } from './store';
 
-type InspectorTab = 'design' | 'layout' | 'logic' | 'actions' | 'conditions' | 'data' | 'animation' | 'advanced';
+type InspectorTab = 'advanced' | 'layout' | 'actions' | 'logic' | 'data' | 'animation';
 const TABS: readonly { value: InspectorTab; label: string }[] = [
-  { value: 'design', label: 'Design' },
+  { value: 'advanced', label: 'Advanced' },
   { value: 'layout', label: 'Layout' },
-  { value: 'logic', label: 'Logic' },
   { value: 'actions', label: 'Actions' },
-  { value: 'conditions', label: 'Conditions' },
+  { value: 'logic', label: 'Logic' },
   { value: 'data', label: 'Data' },
   { value: 'animation', label: 'Animation' },
-  { value: 'advanced', label: 'Advanced' },
 ];
 
-const layoutFields = styleFields.filter((field) => ['Layout', 'Position', 'Spacing'].includes(field.group));
+const POSITION_OFFSET_KEYS = new Set(['top', 'right', 'bottom', 'left']);
+const layoutFields = styleFields.filter(
+  (field) =>
+    (field.group === 'Layout' || field.group === 'Position') &&
+    !POSITION_OFFSET_KEYS.has(field.key),
+);
+const offsetFields = styleFields.filter((field) => POSITION_OFFSET_KEYS.has(field.key));
 const EMPTY_REQUESTS: readonly ApiRequest[] = [];
 
 export function ContextualInspector() {
@@ -47,14 +51,12 @@ function EmptyInspector() {
 
 function NodeInspector({ node, tab }: { node: Node; tab: InspectorTab }) {
   switch (tab) {
-    case 'design': return <DesignPanel />;
+    case 'advanced': return <PropertyPanel />;
     case 'layout': return <LayoutTab node={node} />;
-    case 'logic': return <LogicPanel node={node} />;
     case 'actions': return <ActionsTab node={node} />;
-    case 'conditions': return <ConditionsTab node={node} />;
+    case 'logic': return <LogicPanel node={node} />;
     case 'data': return <DataTab node={node} />;
     case 'animation': return <AnimationTab node={node} />;
-    case 'advanced': return <PropertyPanel />;
   }
 }
 
@@ -70,6 +72,10 @@ function LayoutTab({ node }: { node: Node }) {
     target === 'base'
       ? updateStyle(node.id, { [key]: value })
       : updateResponsiveStyle(node.id, target, { [key]: value });
+  const commitPatch = (patch: Record<string, unknown>) =>
+    target === 'base'
+      ? updateStyle(node.id, patch)
+      : updateResponsiveStyle(node.id, target, patch);
 
   return (
     <div>
@@ -113,6 +119,24 @@ function LayoutTab({ node }: { node: Node }) {
           onCommit={(value) => commit(field.key, value)}
         />
       ))}
+      {activeStyle.position === 'absolute' && (
+        <div className="mb-3 grid grid-cols-2 gap-1.5">
+          {offsetFields.map((field) => (
+            <FieldInput
+              key={`${target}:${field.key}`}
+              label={field.label}
+              kind={field.kind}
+              value={activeStyle[field.key]}
+              onCommit={(value) => commit(field.key, value)}
+            />
+          ))}
+        </div>
+      )}
+      <BoxSpacingControl
+        key={`${target}:spacing`}
+        style={activeStyle}
+        onCommit={commitPatch}
+      />
     </div>
   );
 }
@@ -146,33 +170,6 @@ function ActionsTab({ node }: { node: Node }) {
           </select>
         </Field>
       ) : <p className="text-xs text-stone-500">Actions are available for Button and Pressable components.</p>}
-    </div>
-  );
-}
-
-function ConditionsTab({ node }: { node: Node }) {
-  const requests = useEditorStore((s) => s.project.apiRequests ?? EMPTY_REQUESTS);
-  const setVisibilityCondition = useEditorStore((s) => s.setVisibilityCondition);
-  const [error, report] = useCommitError();
-  const condition = node.visibilityCondition;
-  const patch = (next: ApiVisibilityCondition) => report(setVisibilityCondition(node.id, next));
-  return (
-    <div>
-      <SectionTitle title="Conditional visibility" detail="Show this component only when API data matches." />
-      <Field label="Request" error={error}>
-        <select aria-label="Condition API request" className={selectClass} value={condition?.requestId ?? ''} onChange={(event) => {
-          const requestId = event.target.value;
-          report(setVisibilityCondition(node.id, requestId ? { requestId, path: '$', operator: 'exists' } : null));
-        }}>
-          <option value="">Always visible</option>
-          {requests.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </Field>
-      {condition && <>
-        <Field label="Response path"><TextField label="Response path" value={condition.path} onChange={(value) => patch({ ...condition, path: value })} /></Field>
-        <Field label="Operator"><select aria-label="Condition operator" className={selectClass} value={condition.operator} onChange={(event) => patch({ ...condition, operator: event.target.value as ApiVisibilityCondition['operator'] })}><option value="exists">Has a value</option><option value="notExists">Has no value</option><option value="isEmpty">Is empty</option><option value="isNotEmpty">Is not empty</option><option value="equals">Equals</option><option value="notEquals">Does not equal</option><option value="contains">Contains</option><option value="greaterThan">Greater than</option><option value="lessThan">Less than</option></select></Field>
-        {['equals', 'notEquals', 'contains', 'greaterThan', 'lessThan'].includes(condition.operator) && <Field label="Compare to"><TextField label="Compare to" value={condition.value ?? ''} onChange={(value) => patch({ ...condition, value })} /></Field>}
-      </>}
     </div>
   );
 }

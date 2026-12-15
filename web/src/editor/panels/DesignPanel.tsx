@@ -11,6 +11,8 @@ import {
   type SegmentedOption,
 } from '../../ui/primitives';
 import { FieldInput } from '../FieldInput';
+import { BorderControl } from '../BorderControl';
+import { BoxSpacingControl } from '../SidesControl';
 import { metaFor } from '../componentMeta';
 import { useEditorStore, type ActionResult } from '../store';
 
@@ -206,6 +208,22 @@ function NodeDesign({
   const updateStyle = useEditorStore((s) => s.updateStyle);
   const { label } = metaFor(node.type, getComponent(node.type)?.label);
   const specs = controls[node.type];
+  const specStyleKeys = new Set(
+    (specs ?? []).filter((spec) => spec.target === 'style').map((spec) => spec.key),
+  );
+  const remainingStyleFields = COMMON_STYLE_FIELDS.filter((field) => !specStyleKeys.has(field.key));
+  const hasSpacingFields = remainingStyleFields.some((f) => f.key === 'padding' || f.key === 'margin');
+  const hasBorderFields = remainingStyleFields.some(
+    (f) => f.key === 'borderRadius' || f.key === 'borderWidth' || f.key === 'borderColor',
+  );
+  const nonGroupedStyleFields = remainingStyleFields.filter(
+    (f) =>
+      f.key !== 'padding' &&
+      f.key !== 'margin' &&
+      f.key !== 'borderRadius' &&
+      f.key !== 'borderWidth' &&
+      f.key !== 'borderColor',
+  );
   const imageAssets = (project.assets ?? []).filter((a) => a.kind === 'image' || a.kind === 'icon');
 
   const commit = (target: Target, key: string, value: unknown): ActionResult =>
@@ -323,7 +341,7 @@ function NodeDesign({
             ))}
           </div>
         </div>
-        {COMMON_STYLE_FIELDS.map((field) => (
+        {nonGroupedStyleFields.map((field) => (
           <FieldInput
             key={field.key}
             label={field.label}
@@ -333,6 +351,19 @@ function NodeDesign({
             onCommit={(value) => updateStyle(node.id, { [field.key]: value })}
           />
         ))}
+        {hasSpacingFields && (
+          <BoxSpacingControl
+            style={node.style}
+            onCommit={(patch) => updateStyle(node.id, patch)}
+          />
+        )}
+        {hasBorderFields && (
+          <BorderControl
+            style={node.style}
+            showRadius={!specStyleKeys.has('borderRadius')}
+            onCommit={(patch) => updateStyle(node.id, patch)}
+          />
+        )}
         </div>
       </details>
     </div>

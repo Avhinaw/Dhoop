@@ -73,7 +73,15 @@ export const styleSchema = z
     backgroundGradientDirection: z.enum(['vertical', 'horizontal', 'diagonal', 'diagonalReverse']),
     opacity: z.number().min(0).max(1),
     borderRadius: space,
+    borderTopLeftRadius: space,
+    borderTopRightRadius: space,
+    borderBottomRightRadius: space,
+    borderBottomLeftRadius: space,
     borderWidth: space,
+    borderTopWidth: space,
+    borderRightWidth: space,
+    borderBottomWidth: space,
+    borderLeftWidth: space,
     borderColor: color,
 
     // Text

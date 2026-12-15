@@ -9,6 +9,7 @@ import {
   type PropertyField,
 } from '@dhoop/schema';
 import { FieldInput } from './FieldInput';
+import { BorderControl } from './BorderControl';
 import { useEditorStore } from './store';
 
 const EMPTY_API_REQUESTS: NonNullable<ReturnType<typeof useEditorStore.getState>['project']['apiRequests']> = [];
@@ -165,7 +166,9 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
         {conditionError && <p role="alert" className="mt-2 text-xs text-red-600">{conditionError}</p>}
       </section>
 
-      {styleGroups.map((group) => {
+      {styleGroups
+        .filter((group) => group === 'Appearance' || group === 'Text')
+        .map((group) => {
         const fields = styleFields.filter((f) => f.group === group);
         const hasValues = fields.some((f) => node.style[f.key] !== undefined);
         return (
@@ -174,16 +177,38 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
               {group}
             </summary>
             <div className="px-2 pb-2">
-              {fields.map((field) => (
-                <FieldInput
-                  key={field.key}
-                  label={field.label}
-                  kind={field.kind}
-                  options={field.kind === 'select' ? field.options : undefined}
-                  value={node.style[field.key]}
-                  onCommit={(value) => updateStyle(node.id, { [field.key]: value })}
+              {fields
+                .filter(
+                  (field) =>
+                    group !== 'Appearance' ||
+                    (field.key !== 'borderRadius' &&
+                      field.key !== 'borderTopLeftRadius' &&
+                      field.key !== 'borderTopRightRadius' &&
+                      field.key !== 'borderBottomRightRadius' &&
+                      field.key !== 'borderBottomLeftRadius' &&
+                      field.key !== 'borderWidth' &&
+                      field.key !== 'borderTopWidth' &&
+                      field.key !== 'borderRightWidth' &&
+                      field.key !== 'borderBottomWidth' &&
+                      field.key !== 'borderLeftWidth' &&
+                      field.key !== 'borderColor'),
+                )
+                .map((field) => (
+                  <FieldInput
+                    key={field.key}
+                    label={field.label}
+                    kind={field.kind}
+                    options={field.kind === 'select' ? field.options : undefined}
+                    value={node.style[field.key]}
+                    onCommit={(value) => updateStyle(node.id, { [field.key]: value })}
+                  />
+                ))}
+              {group === 'Appearance' && (
+                <BorderControl
+                  style={node.style}
+                  onCommit={(patch) => updateStyle(node.id, patch)}
                 />
-              ))}
+              )}
             </div>
           </details>
         );
