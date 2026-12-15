@@ -7,11 +7,10 @@ import { BoxSpacingControl } from './SidesControl';
 import { LogicPanel } from './panels/LogicPanel';
 import { useEditorStore } from './store';
 
-type InspectorTab = 'advanced' | 'layout' | 'actions' | 'logic' | 'data' | 'animation';
+type InspectorTab = 'advanced' | 'layout' | 'logic' | 'data' | 'animation';
 const TABS: readonly { value: InspectorTab; label: string }[] = [
   { value: 'advanced', label: 'Advanced' },
   { value: 'layout', label: 'Layout' },
-  { value: 'actions', label: 'Actions' },
   { value: 'logic', label: 'Logic' },
   { value: 'data', label: 'Data' },
   { value: 'animation', label: 'Animation' },
@@ -53,8 +52,15 @@ function NodeInspector({ node, tab }: { node: Node; tab: InspectorTab }) {
   switch (tab) {
     case 'advanced': return <PropertyPanel />;
     case 'layout': return <LayoutTab node={node} />;
-    case 'actions': return <ActionsTab node={node} />;
-    case 'logic': return <LogicPanel node={node} />;
+    case 'logic':
+      return (
+        <div className="space-y-4">
+          <ActionsTab node={node} />
+          <div className="border-t border-white/15 pt-4">
+            <LogicPanel node={node} />
+          </div>
+        </div>
+      );
     case 'data': return <DataTab node={node} />;
     case 'animation': return <AnimationTab node={node} />;
   }

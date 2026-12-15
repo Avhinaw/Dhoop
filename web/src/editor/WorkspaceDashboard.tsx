@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Archive, ArrowLeft, Download, FolderKanban, Hammer, Layers, LoaderCircle, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, Download, FolderKanban, Hammer, Layers, LoaderCircle, Plus, Search, Settings, Sparkles, Trash2 } from 'lucide-react';
 import dhoopLogo from '../assets/Dhoop_logo.webp';
+import { FoundationPanel } from './panels/FoundationPanel';
 import {
   apiRequest,
   downloadBuild,
@@ -14,7 +15,7 @@ import { useCloudStore } from './cloudStore';
 import { useEditorStore } from './store';
 import { buildCommerceTemplate } from './templates/commerceApp';
 
-export type DashboardTab = 'projects' | 'templates' | 'builds';
+export type DashboardTab = 'projects' | 'templates' | 'builds' | 'project';
 
 export function WorkspaceDashboard({
   initialTab = 'projects',
@@ -154,6 +155,7 @@ export function WorkspaceDashboard({
                 { id: 'projects', label: 'Projects', icon: FolderKanban },
                 { id: 'templates', label: 'Templates', icon: Layers },
                 { id: 'builds', label: 'Builds', icon: Hammer },
+                { id: 'project', label: 'Project Settings', icon: Settings },
               ] as const
             ).map(({ id, label, icon: Icon }) => (
               <button
@@ -350,6 +352,12 @@ export function WorkspaceDashboard({
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {tab === 'project' && (
+            <div className="rounded-2xl border border-stone-200 bg-white p-2 shadow-sm">
+              <FoundationPanel />
             </div>
           )}
         </div>

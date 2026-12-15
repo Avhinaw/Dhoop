@@ -3,7 +3,7 @@ import { create } from 'zustand';
 export type Mode = 'regular' | 'advanced';
 export type PreviewMode = 'edit' | 'play';
 export type LeftTab = 'add' | 'layers';
-export type RightTab = 'screens' | 'data' | 'properties' | 'foundation' | 'code' | 'json';
+export type RightTab = 'screens' | 'data' | 'properties' | 'code' | 'json';
 export type DeviceType = 'mobile' | 'tablet';
 
 export interface PlayEvent {
