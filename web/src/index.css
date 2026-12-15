@@ -241,6 +241,34 @@ textarea {
   font-weight: 600;
 }
 
+/* Minimal glass scrollbars for sidebars and canvas area (never inside the mobile preview) */
+.glass-app :is(.glass-sidebar, .glass-sidebar *, .canvas-bg):not([data-mobile-preview], [data-mobile-preview] *) {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.glass-app :is(.glass-sidebar, .glass-sidebar *, .canvas-bg):not([data-mobile-preview], [data-mobile-preview] *)::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.glass-app :is(.glass-sidebar, .glass-sidebar *, .canvas-bg):not([data-mobile-preview], [data-mobile-preview] *)::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.glass-app :is(.glass-sidebar, .glass-sidebar *, .canvas-bg):not([data-mobile-preview], [data-mobile-preview] *)::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.glass-app :is(.glass-sidebar, .glass-sidebar *, .canvas-bg):not([data-mobile-preview], [data-mobile-preview] *)::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.36);
+}
+
+.glass-app :is(.glass-sidebar, .glass-sidebar *, .canvas-bg):not([data-mobile-preview], [data-mobile-preview] *)::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 .glass-app :is(input[type='color'], input[type='checkbox']):not([data-mobile-preview] *) {
   cursor: pointer;
   transition: transform .2s var(--ease-spring), box-shadow .2s var(--ease-spring);
