@@ -106,6 +106,65 @@ export function App() {
         },
         '-=0.2',
       );
+
+      // 3. Subtle pointer parallax between background pattern and mobile phone
+      let parallaxReady = false;
+      const phoneEl = root.querySelector<HTMLElement>('[data-entrance="phone"]');
+      tl.eventCallback('onComplete', () => {
+        parallaxReady = true;
+        if (phoneEl) {
+          gsap.set(phoneEl, { transformPerspective: 1400, transformOrigin: 'center center' });
+        }
+      });
+
+      const phoneX = phoneEl ? gsap.quickTo(phoneEl, 'x', { duration: 0.7, ease: 'power3.out' }) : null;
+      const phoneY = phoneEl ? gsap.quickTo(phoneEl, 'y', { duration: 0.7, ease: 'power3.out' }) : null;
+      const phoneRotY = phoneEl ? gsap.quickTo(phoneEl, 'rotationY', { duration: 0.8, ease: 'power3.out' }) : null;
+      const phoneRotX = phoneEl ? gsap.quickTo(phoneEl, 'rotationX', { duration: 0.8, ease: 'power3.out' }) : null;
+
+      const handlePointerMove = (e: PointerEvent) => {
+        if (!parallaxReady || e.buttons !== 0) return;
+        const rect = root.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+
+        gsap.to(root, {
+          '--bg-px': `${(-nx * 18).toFixed(2)}px`,
+          '--bg-py': `${(-ny * 14).toFixed(2)}px`,
+          duration: 0.85,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        });
+
+        phoneX?.(nx * 10);
+        phoneY?.(ny * 8);
+        phoneRotY?.(nx * 3.5);
+        phoneRotX?.(-ny * 3.5);
+      };
+
+      const handlePointerLeave = () => {
+        if (!parallaxReady) return;
+        gsap.to(root, {
+          '--bg-px': '0px',
+          '--bg-py': '0px',
+          duration: 0.9,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        });
+        phoneX?.(0);
+        phoneY?.(0);
+        phoneRotY?.(0);
+        phoneRotX?.(0);
+      };
+
+      root.addEventListener('pointermove', handlePointerMove);
+      root.addEventListener('pointerleave', handlePointerLeave);
+
+      return () => {
+        root.removeEventListener('pointermove', handlePointerMove);
+        root.removeEventListener('pointerleave', handlePointerLeave);
+      };
     }, appRef);
 
     return () => ctx.revert();

@@ -38,20 +38,35 @@ textarea {
 /* Glass shell: one wallpaper, translucent materials floating above it. The phone preview is left alone. */
 .glass-app {
   --material: linear-gradient(145deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .045) 45%, rgba(255, 255, 255, .08)), rgba(24, 20, 22, .38);
-  --blur: blur(32px) saturate(170%);
+  --blur: blur(40px) saturate(175%);
   --rim: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .11), 0 18px 48px rgba(0, 0, 0, .3);
   --accent: #7c5cff;
   --glass-muted: rgba(255, 255, 255, .66);
   --glass-border: rgba(255, 255, 255, .14);
+  position: relative;
+  overflow: hidden;
   isolation: isolate;
   --veil: rgba(40, 28, 22, .18);
-  --dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='2' cy='2' r='1' fill='white' fill-opacity='.14'/%3E%3C/svg%3E");
+  --dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='2' cy='2' r='1.35' fill='white' fill-opacity='.22'/%3E%3C/svg%3E");
+  --bg-px: 0px;
+  --bg-py: 0px;
   background-color: #2b211e !important;
-  background-image: var(--dots), linear-gradient(var(--veil), var(--veil)), url('./assets/Golden Mountain Lake at Sunset.png') !important;
-  background-size: 22px 22px, cover, cover !important;
-  background-position: 0 0, center, center !important;
   color: #fff !important;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif;
+}
+
+.glass-app::before {
+  content: '';
+  position: absolute;
+  inset: -28px;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--dots), linear-gradient(var(--veil), var(--veil)), url('./assets/Moody Alpine Lake Sunset.png');
+  background-size: 22px 22px, cover, cover;
+  background-position: 0 0, center, center;
+  filter: blur(3.5px);
+  transform: translate3d(var(--bg-px), var(--bg-py), 0) scale(1.04);
+  will-change: transform;
 }
 
 .glass-app:has(> header[data-editor-theme='light']) {
