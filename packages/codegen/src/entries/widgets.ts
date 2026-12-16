@@ -8,20 +8,103 @@ import {
 import { defineCodegen } from '../define';
 import { jsString } from '../jsx';
 
+function parseJsonArray<T>(raw: string | undefined): T[] {
+  if (!raw?.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export const mapViewCodegen = defineCodegen(
   MapViewComponent,
-  ['View', 'Text'],
+  [],
   ({ props, styleAttrs }) => {
-    const lat = props.latitude.toFixed(4);
-    const lon = props.longitude.toFixed(4);
-    const title = props.markerTitle || 'Map Location';
+    const latDelta = props.latitudeDelta ?? 0.04;
+    const lonDelta = props.longitudeDelta ?? 0.04;
+    const attrs: string[] = [
+      `initialRegion={{ latitude: ${props.latitude}, longitude: ${props.longitude}, latitudeDelta: ${latDelta}, longitudeDelta: ${lonDelta} }}`,
+    ];
+
+    if (props.mapType && props.mapType !== 'standard') {
+      attrs.push(`mapType=${jsString(props.mapType)}`);
+    }
+    if (props.customMapStyle?.trim()) {
+      try {
+        const parsedStyle = JSON.parse(props.customMapStyle);
+        attrs.push(`customMapStyle={${JSON.stringify(parsedStyle)}}`);
+      } catch {
+        // Skip invalid JSON so generated TypeScript remains valid.
+      }
+    }
+
+    const boolProps: [keyof typeof props, boolean | undefined][] = [
+      ['showsUserLocation', props.showsUserLocation],
+      ['showsMyLocationButton', props.showsMyLocationButton],
+      ['showsCompass', props.showsCompass],
+      ['showsScale', props.showsScale],
+      ['showsTraffic', props.showsTraffic],
+      ['showsBuildings', props.showsBuildings],
+      ['zoomEnabled', props.zoomEnabled],
+      ['scrollEnabled', props.scrollEnabled],
+      ['rotateEnabled', props.rotateEnabled],
+      ['pitchEnabled', props.pitchEnabled],
+    ];
+    for (const [key, val] of boolProps) {
+      if (typeof val === 'boolean') {
+        attrs.push(`${String(key)}={${val}}`);
+      }
+    }
+    attrs.push(...styleAttrs);
+
+    const children: string[] = [];
+    if (props.showMarker ?? true) {
+      const markerAttrs = [`coordinate={{ latitude: ${props.latitude}, longitude: ${props.longitude} }}`];
+      if (props.markerTitle) markerAttrs.push(`title=${jsString(props.markerTitle)}`);
+      if (props.markerDescription) markerAttrs.push(`description=${jsString(props.markerDescription)}`);
+      if (props.markerColor) markerAttrs.push(`pinColor=${jsString(props.markerColor)}`);
+      children.push(`<Marker ${markerAttrs.join(' ')} />`);
+    }
+
+    const extraMarkers = parseJsonArray<{
+      latitude?: number;
+      longitude?: number;
+      title?: string;
+      description?: string;
+      pinColor?: string;
+    }>(props.markersJson);
+    for (const m of extraMarkers) {
+      if (typeof m.latitude !== 'number' || typeof m.longitude !== 'number') continue;
+      const mAttrs = [`coordinate={{ latitude: ${m.latitude}, longitude: ${m.longitude} }}`];
+      if (m.title) mAttrs.push(`title=${jsString(m.title)}`);
+      if (m.description) mAttrs.push(`description=${jsString(m.description)}`);
+      if (m.pinColor) mAttrs.push(`pinColor=${jsString(m.pinColor)}`);
+      children.push(`<Marker ${mAttrs.join(' ')} />`);
+    }
+
+    if (typeof props.circleRadius === 'number' && props.circleRadius > 0) {
+      const fill = props.circleColor || 'rgba(79, 70, 229, 0.2)';
+      children.push(
+        `<Circle center={{ latitude: ${props.latitude}, longitude: ${props.longitude} }} radius={${props.circleRadius}} fillColor=${jsString(fill)} strokeColor=${jsString(props.polylineColor || '#4f46e5')} strokeWidth={2} />`,
+      );
+    }
+
+    const polylineCoords = parseJsonArray<{ latitude?: number; longitude?: number }>(props.polylineJson).filter(
+      (pt): pt is { latitude: number; longitude: number } =>
+        typeof pt.latitude === 'number' && typeof pt.longitude === 'number',
+    );
+    if (polylineCoords.length > 1) {
+      children.push(
+        `<Polyline coordinates={${JSON.stringify(polylineCoords)}} strokeColor=${jsString(props.polylineColor || '#4f46e5')} strokeWidth={3} />`,
+      );
+    }
+
     return {
-      tag: 'View',
-      attrs: styleAttrs,
-      children: [
-        `<Text style={{ fontSize: 14, fontWeight: '600', color: '#0c4a6e' }}>${title}</Text>`,
-        `<Text style={{ fontSize: 12, color: '#0369a1' }}>${lat}, ${lon} (Zoom ${props.zoom ?? 12})</Text>`,
-      ],
+      tag: 'MapView',
+      attrs,
+      children,
     };
   },
 );

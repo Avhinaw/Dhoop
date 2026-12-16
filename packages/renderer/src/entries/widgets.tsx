@@ -28,9 +28,39 @@ function parseChartData(raw: string): ChartDatum[] {
     });
 }
 
+function parseJsonArray<T>(raw: string | undefined): T[] {
+  if (!raw?.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export const mapViewRenderer = defineRenderer(MapViewComponent, ({ props, style }) => {
-  const lat = props.latitude.toFixed(4);
-  const lon = props.longitude.toFixed(4);
+  const lat = props.latitude;
+  const lon = props.longitude;
+  const zoom = props.zoom ?? 12;
+  const halfLat = props.latitudeDelta ? props.latitudeDelta / 2 : 180 / Math.pow(2, zoom);
+  const halfLon = props.longitudeDelta ? props.longitudeDelta / 2 : 360 / Math.pow(2, zoom);
+  const bbox = [lon - halfLon, lat - halfLat, lon + halfLon, lat + halfLat].join(',');
+  const showMarker = props.showMarker ?? true;
+  const markerParam = showMarker ? `&marker=${lat},${lon}` : '';
+  const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik${markerParam}`;
+
+  const extraMarkers = parseJsonArray<{ latitude: number; longitude: number }>(props.markersJson);
+  const polylinePts = parseJsonArray<{ latitude: number; longitude: number }>(props.polylineJson);
+  const mapType = props.mapType ?? 'standard';
+  const hasCustomStyle = Boolean(props.customMapStyle?.trim());
+
+  const mapFilter =
+    mapType === 'satellite' || mapType === 'hybrid'
+      ? 'saturate(1.25) contrast(1.08)'
+      : hasCustomStyle
+        ? 'invert(0.88) hue-rotate(180deg) contrast(0.95)'
+        : undefined;
+
   return (
     <RNView
       style={[
@@ -40,23 +70,121 @@ export const mapViewRenderer = defineRenderer(MapViewComponent, ({ props, style 
           borderWidth: 1,
           borderColor: '#bae6fd',
           overflow: 'hidden',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 16,
-          gap: 6,
+          position: 'relative',
+          minHeight: 180,
         },
         style,
       ]}
     >
-      <RNText style={{ fontSize: 24 }}>📍</RNText>
-      <RNText style={{ fontSize: 14, fontWeight: '600', color: '#0c4a6e' }}>
-        {props.markerTitle || 'Map Location'}
-      </RNText>
-      <RNText style={{ fontSize: 12, color: '#0369a1' }}>
-        {`${lat}, ${lon} · Zoom ${props.zoom ?? 12}`}
-      </RNText>
-      {props.showsUserLocation ? (
-        <RNText style={{ fontSize: 11, color: '#0284c7' }}>User location enabled</RNText>
+      <iframe
+        src={mapUrl}
+        title={props.markerTitle || 'Map'}
+        style={{
+          width: '100%',
+          height: '100%',
+          minHeight: 180,
+          border: 'none',
+          display: 'block',
+          pointerEvents: props.scrollEnabled === false && props.zoomEnabled === false ? 'none' : 'auto',
+          filter: mapFilter,
+        }}
+      />
+
+      {/* Top HUD: mapType + overlays */}
+      <RNView
+        style={{
+          position: 'absolute',
+          top: 8,
+          left: 8,
+          right: 8,
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          pointerEvents: 'none',
+        }}
+      >
+        <RNView
+          style={{
+            backgroundColor: 'rgba(15, 23, 42, 0.78)',
+            paddingHorizontal: 8,
+            paddingVertical: 4,
+            borderRadius: 6,
+            flexDirection: 'row',
+            gap: 6,
+          }}
+        >
+          <RNText style={{ fontSize: 11, fontWeight: '600', color: '#ffffff' }}>
+            {mapType.toUpperCase()}
+          </RNText>
+          {props.showsTraffic ? (
+            <RNText style={{ fontSize: 11, color: '#fbbf24' }}>· Traffic</RNText>
+          ) : null}
+          {extraMarkers.length > 0 ? (
+            <RNText style={{ fontSize: 11, color: '#93c5fd' }}>{`· +${extraMarkers.length} pins`}</RNText>
+          ) : null}
+          {props.circleRadius ? (
+            <RNText style={{ fontSize: 11, color: '#a5b4fc' }}>{`· ${props.circleRadius}m`}</RNText>
+          ) : null}
+          {polylinePts.length > 1 ? (
+            <RNText style={{ fontSize: 11, color: '#6ee7b7' }}>{`· Route (${polylinePts.length})`}</RNText>
+          ) : null}
+        </RNView>
+
+        <RNView style={{ flexDirection: 'row', gap: 4 }}>
+          {props.showsCompass !== false ? (
+            <RNView
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.9)',
+                borderRadius: 6,
+                paddingHorizontal: 6,
+                paddingVertical: 3,
+              }}
+            >
+              <RNText style={{ fontSize: 11, color: '#0f172a' }}>🧭</RNText>
+            </RNView>
+          ) : null}
+          {props.showsMyLocationButton || props.showsUserLocation ? (
+            <RNView
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.9)',
+                borderRadius: 6,
+                paddingHorizontal: 6,
+                paddingVertical: 3,
+              }}
+            >
+              <RNText style={{ fontSize: 11, color: '#0284c7' }}>◎</RNText>
+            </RNView>
+          ) : null}
+        </RNView>
+      </RNView>
+
+      {/* Bottom marker callout */}
+      {showMarker && (props.markerTitle || props.markerDescription) ? (
+        <RNView
+          style={{
+            position: 'absolute',
+            bottom: 8,
+            left: 8,
+            backgroundColor: 'rgba(255, 255, 255, 0.94)',
+            paddingHorizontal: 10,
+            paddingVertical: 6,
+            borderRadius: 8,
+            borderLeftWidth: 3,
+            borderColor: props.markerColor || '#ef4444',
+            maxWidth: '80%',
+          }}
+        >
+          {props.markerTitle ? (
+            <RNText style={{ fontSize: 12, fontWeight: '600', color: '#0f172a' }} numberOfLines={1}>
+              {props.markerTitle}
+            </RNText>
+          ) : null}
+          {props.markerDescription ? (
+            <RNText style={{ fontSize: 11, color: '#475569' }} numberOfLines={1}>
+              {props.markerDescription}
+            </RNText>
+          ) : null}
+        </RNView>
       ) : null}
     </RNView>
   );

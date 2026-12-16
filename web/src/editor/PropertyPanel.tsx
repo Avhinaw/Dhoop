@@ -80,12 +80,48 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
         </p>
       )}
 
-      {def && def.fields.length > 0 && (
-        <section className="mb-3">
-          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">Props</h3>
-          {def.fields.map(propField)}
-        </section>
-      )}
+      {def && def.fields.length > 0 && (() => {
+        const regularFields = def.fields.filter((f) => f.kind !== 'boolean');
+        const booleanFields = def.fields.filter((f) => f.kind === 'boolean');
+        return (
+          <section className="mb-3">
+            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500">Props</h3>
+            {regularFields.map(propField)}
+            {booleanFields.length === 1 && propField(booleanFields[0])}
+            {booleanFields.length > 1 && (
+              <div className="mt-2">
+                <div className="mb-1 text-[11px] font-medium text-neutral-500">Options</div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {booleanFields.map((field) => {
+                    const active = node.props[field.key] === true;
+                    return (
+                      <button
+                        key={field.key}
+                        type="button"
+                        role="switch"
+                        aria-checked={active}
+                        onClick={() => updateProps(node.id, { [field.key]: !active })}
+                        className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-[11px] font-medium transition-all duration-150 ${
+                          active
+                            ? 'border-orange-500 bg-orange-50 text-orange-800 shadow-xs'
+                            : 'border-stone-200 bg-white text-stone-600 hover:border-stone-300 hover:bg-stone-50'
+                        }`}
+                      >
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full transition-colors ${
+                            active ? 'bg-orange-500' : 'bg-stone-300'
+                          }`}
+                        />
+                        <span className="truncate">{field.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       <section className="mb-3 rounded border border-neutral-200 p-2">
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">

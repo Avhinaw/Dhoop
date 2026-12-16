@@ -59,6 +59,14 @@ function formatScreenFile(screen: ScreenOutput): string {
   if (screen.source.includes('<Ionicons')) {
     imports.push("import { Ionicons } from '@expo/vector-icons';");
   }
+  if (screen.source.includes('<MapView')) {
+    const mapNamed = ['Marker', 'Circle', 'Polyline'].filter((name) => screen.source.includes(`<${name}`));
+    imports.push(
+      mapNamed.length > 0
+        ? `import MapView, { ${mapNamed.join(', ')} } from 'react-native-maps';`
+        : "import MapView from 'react-native-maps';",
+    );
+  }
   if (screen.source.includes('<AnimatedNode')) {
     imports.push("import { AnimatedNode } from '../components/AnimatedNode';");
   }
@@ -383,6 +391,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
         Boolean(node.style.backgroundGradientStart && node.style.backgroundGradientEnd),
     ),
   );
+  const hasMapView = project.screens.some((screen) => hasNode(screen.root, (node) => node.type === 'MapView'));
 
   const navDeps: Record<string, string> = supportsNavigation
     ? {
@@ -412,6 +421,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
       dependencies: {
         expo: '~52.0.0',
         ...(hasGradient ? { 'expo-linear-gradient': '~14.0.0' } : {}),
+        ...(hasMapView ? { 'react-native-maps': '1.18.0' } : {}),
         ...(hasPersistentVars ? { '@react-native-async-storage/async-storage': '1.23.1' } : {}),
         ...navDeps,
         'expo-status-bar': '~2.0.0',

@@ -422,6 +422,16 @@ export function generateExpoApp(input: Project): string {
     ),
   );
   const hasIcon = project.screens.some((screen) => hasNode(screen.root, (node) => node.type === 'Icon'));
+  const hasMapView = project.screens.some((screen) => hasNode(screen.root, (node) => node.type === 'MapView'));
+  const mapSource = screens.map((s) => s.source).join('\n');
+  const mapNamed = hasMapView ? ['Marker', 'Circle', 'Polyline'].filter((name) => mapSource.includes(`<${name}`)) : [];
+  const mapImport = hasMapView
+    ? [
+        mapNamed.length > 0
+          ? `import MapView, { ${mapNamed.join(', ')} } from 'react-native-maps';`
+          : "import MapView from 'react-native-maps';",
+      ]
+    : [];
   const top = [
     HEADER,
     ...(needsUseState || needsUseEffect
@@ -430,6 +440,7 @@ export function generateExpoApp(input: Project): string {
     ...(rnImports.length > 0 ? [`import { ${rnImports.join(', ')} } from 'react-native';`] : []),
     ...(hasGradient ? ["import { LinearGradient } from 'expo-linear-gradient';"] : []),
     ...(hasIcon ? ["import { Ionicons } from '@expo/vector-icons';"] : []),
+    ...mapImport,
   ].join('\n');
   const hasBindings = project.screens.some((screen) =>
     hasNode(screen.root, (node) => Object.keys(node.bindings ?? {}).length > 0),

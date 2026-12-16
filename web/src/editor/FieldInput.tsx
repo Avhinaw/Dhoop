@@ -75,14 +75,30 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
 
   let control;
   if (kind === 'boolean') {
-    control = (
-      <input
-        id={id}
-        type="checkbox"
-        className="cursor-pointer transition-transform duration-200 ease-out hover:scale-115"
-        checked={value === true}
-        onChange={(e) => commit(e.target.checked ? true : undefined)}
-      />
+    const isOn = value === true;
+    return (
+      <div className="mb-2 flex items-center justify-between gap-2 text-xs text-neutral-600">
+        <label htmlFor={id} className="cursor-pointer select-none">
+          {label}
+        </label>
+        <button
+          id={id}
+          type="button"
+          role="switch"
+          aria-checked={isOn}
+          aria-label={label}
+          onClick={() => commit(isOn ? false : true)}
+          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ${
+            isOn ? 'bg-orange-600' : 'bg-stone-300'
+          }`}
+        >
+          <span
+            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform duration-200 ${
+              isOn ? 'translate-x-4.5' : 'translate-x-0.5'
+            }`}
+          />
+        </button>
+      </div>
     );
   } else if (kind === 'select' && options && options.length <= 5) {
     control = (
