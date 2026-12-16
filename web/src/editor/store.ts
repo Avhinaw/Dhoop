@@ -40,6 +40,7 @@ interface EditorState {
   lastEdit: { key: string; time: number } | null;
 
   selectNode: (id: string | null) => void;
+  setProjectName: (name: string) => ActionResult;
   setTheme: (theme: AppTheme) => ActionResult;
   setActiveScreen: (id: string) => void;
   addScreen: () => ActionResult;
@@ -155,6 +156,16 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     selectNode: (id) => {
       if (id === null || locateNode(get().project, id)) set({ selectedNodeId: id });
+    },
+
+    setProjectName: (name) => {
+      const trimmed = name.trim().slice(0, 100);
+      if (!trimmed) return { ok: false, error: 'Project name cannot be empty' };
+      if (get().project.name === trimmed) return { ok: true };
+      return commit(
+        { ok: true, project: { ...get().project, name: trimmed } },
+        { coalesceKey: 'project:name' },
+      );
     },
 
     setTheme: (theme) => {

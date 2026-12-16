@@ -1,10 +1,8 @@
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Cloud, LayoutGrid, Pencil, Play, Redo2, Undo2, XCircle } from 'lucide-react';
-import { generateExpoApp } from '@dhoop/codegen';
 import type { AppTheme } from '@dhoop/schema';
-import dhoopLogo from '../assets/Dhoop_logo.webp';
-import { CopyCodeButton } from '../CopyCodeButton';
+import dhoopLogo from '../assets/Dhoop Builder Sunset Logo_withou.webp';
 import { IconButton, Segmented, useCommitError } from '../ui/primitives';
 import { analyzeProjectDiagnostics } from './diagnostics';
 import { useEditorStore } from './store';
@@ -33,7 +31,14 @@ export function TopBar({
 
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
+  const setProjectName = useEditorStore((s) => s.setProjectName);
   const setTheme = useEditorStore((s) => s.setTheme);
+
+  const isFocusedRef = useRef(false);
+  const [draftName, setDraftName] = useState(name);
+  useEffect(() => {
+    if (!isFocusedRef.current) setDraftName(name);
+  }, [name]);
 
   const [themeError, reportTheme] = useCommitError();
 
@@ -61,15 +66,52 @@ export function TopBar({
           className="h-9 w-auto max-w-[140px] shrink-0 rounded-md object-contain"
         />
 
-        <span className="text-xs font-bold text-stone-900">
-          Dhoop
-        </span>
+        <span className="text-xs font-medium text-amber-500/75">/</span>
 
-        <span className="text-stone-300">/</span>
-
-        <span className="truncate text-xs text-stone-600">
-          {name}
-        </span>
+        <div
+          title="Click to rename project"
+          className="relative inline-grid max-w-[200px] items-center overflow-hidden rounded transition-colors hover:bg-orange-500/10 focus-within:bg-orange-500/10 focus-within:ring-1 focus-within:ring-orange-400/70"
+        >
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none col-start-1 row-start-1 whitespace-pre px-1.5 py-0.5 text-xs font-semibold ${
+              draftName
+                ? 'bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 bg-clip-text text-transparent'
+                : 'text-amber-500/50'
+            }`}
+          >
+            {draftName || 'Project name'}
+          </span>
+          <input
+            type="text"
+            aria-label="Project name"
+            value={draftName}
+            maxLength={100}
+            onFocus={() => {
+              isFocusedRef.current = true;
+            }}
+            onChange={(e) => setDraftName(e.target.value)}
+            onBlur={() => {
+              isFocusedRef.current = false;
+              const trimmed = draftName.trim();
+              if (trimmed) {
+                setProjectName(trimmed);
+                setDraftName(trimmed);
+              } else {
+                setDraftName(name);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.currentTarget.blur();
+              } else if (e.key === 'Escape') {
+                setDraftName(name);
+                e.currentTarget.blur();
+              }
+            }}
+            className="glass-box-input col-start-1 row-start-1 w-full min-w-0 bg-transparent px-1.5 py-0.5 text-xs font-semibold text-transparent caret-orange-500 selection:bg-orange-500/20 selection:text-orange-600 focus:outline-none"
+          />
+        </div>
       </div>
 
       {/* Theme and Builder Mode */}
@@ -215,14 +257,6 @@ export function TopBar({
         <IconButton label="Redo" onClick={redo} disabled={!canRedo}>
           <Redo2 className="h-3.5 w-3.5" aria-hidden />
         </IconButton>
-
-        <div className="ml-1">
-          <CopyCodeButton
-            getCode={() =>
-              generateExpoApp(useEditorStore.getState().project)
-            }
-          />
-        </div>
       </div>
       {saveMessage && (
         <span role="status" className={`absolute right-20 top-11 z-40 max-w-sm rounded-lg border px-3 py-2 text-[11px] shadow ${

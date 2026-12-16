@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Cloud, LoaderCircle, LogOut, RefreshCw, X } from 'lucide-react';
 import type { Project } from '@dhoop/schema';
-import dhoopLogo from '../assets/Dhoop_logo.webp';
+import dhoopLogo from '../assets/Dhoop Builder Sunset Logo_withou.webp';
 import {
   apiRequest,
   clearSession,

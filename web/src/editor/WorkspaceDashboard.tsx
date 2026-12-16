@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Archive, ArrowLeft, Download, FolderKanban, Hammer, Layers, LoaderCircle, Plus, Search, Settings, Sparkles, Trash2 } from 'lucide-react';
-import dhoopLogo from '../assets/Dhoop_logo.webp';
+import dhoopLogo from '../assets/Dhoop Builder Sunset Logo_withou.webp';
 import { FoundationPanel } from './panels/FoundationPanel';
 import {
   apiRequest,
