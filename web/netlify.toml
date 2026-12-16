@@ -1,0 +1,7 @@
+[build]
+  # Run pnpm through Corepack so the build works even when pnpm isn't already on PATH.
+  # The version comes from "packageManager" in the root package.json.
+  command = "corepack pnpm install --frozen-lockfile && corepack pnpm --filter @dhoop/web... run build"
+
+[build.environment]
+  COREPACK_ENABLE_DOWNLOAD_PROMPT = "0"

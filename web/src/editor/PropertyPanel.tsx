@@ -87,7 +87,7 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
           <section className="mb-3">
             <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500">Props</h3>
             {regularFields.map(propField)}
-            {booleanFields.length === 1 && propField(booleanFields[0])}
+            {booleanFields.length === 1 && booleanFields[0] && propField(booleanFields[0])}
             {booleanFields.length > 1 && (
               <div className="mt-2">
                 <div className="mb-1 text-[11px] font-medium text-neutral-500">Options</div>
