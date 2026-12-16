@@ -4,9 +4,10 @@
   "private": true,
   "description": "Dhoop REST API: auth, users and projects (NestJS + MongoDB)",
   "scripts": {
-    "build": "nest build && pnpm run build:codegen",
+    "build": "nest build && pnpm run build:codegen && pnpm run build:schema",
     "build:codegen": "esbuild ../packages/codegen/src/index.ts --bundle --platform=node --format=cjs --outfile=dist/builds/codegen.bundle.cjs",
-    "prestart:dev": "pnpm run build:codegen",
+    "build:schema": "esbuild ../packages/schema/src/index.ts --bundle --platform=node --format=cjs --outfile=dist/ai/schema.bundle.cjs",
+    "prestart:dev": "pnpm run build:codegen && pnpm run build:schema",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
@@ -15,6 +16,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json --runInBand"
   },
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "@nestjs/common": "^10.4.0",
     "@nestjs/config": "^3.2.0",
     "@nestjs/core": "^10.4.0",
@@ -28,9 +30,9 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "helmet": "^8.0.0",
-    "multer": "^2.0.2",
     "mongodb": "^6.20.0",
     "mongoose": "^8.5.0",
+    "multer": "^2.0.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "yauzl": "^3.2.0"
@@ -39,8 +41,8 @@
     "@dhoop/codegen": "workspace:*",
     "@nestjs/cli": "^10.4.0",
     "@nestjs/testing": "^10.4.0",
-    "@types/bcryptjs": "^2.4.6",
     "@types/archiver": "^6.0.3",
+    "@types/bcryptjs": "^2.4.6",
     "@types/express": "^4.17.21",
     "@types/jest": "^29.5.12",
     "@types/multer": "^2.0.0",
@@ -54,10 +56,16 @@
     "typescript": "^5.5.0"
   },
   "jest": {
-    "moduleFileExtensions": ["js", "json", "ts"],
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
-    "transform": { "^.+\\.ts$": "ts-jest" },
+    "transform": {
+      "^.+\\.ts$": "ts-jest"
+    },
     "testEnvironment": "node"
   }
 }

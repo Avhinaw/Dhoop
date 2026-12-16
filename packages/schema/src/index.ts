@@ -88,6 +88,13 @@ export {
   LinearGradient as LinearGradientComponent,
   ProgressBar as ProgressBarComponent,
 } from './components/modern';
+export {
+  Audio as AudioComponent,
+  Chart as ChartComponent,
+  MapView as MapViewComponent,
+  Video as VideoComponent,
+  WebView as WebViewComponent,
+} from './components/widgets';
 export { sampleProject } from './sample';
 export { locateNode, isSelfOrDescendant, createNode, type NodeLocation } from './tree';
 export { styleFields, styleGroups, type StyleField, type StyleGroup } from './style-fields';

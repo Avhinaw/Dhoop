@@ -23,6 +23,13 @@ import {
   LinearGradient,
   ProgressBar,
 } from './components/modern';
+import {
+  Audio,
+  Chart,
+  MapView,
+  Video,
+  WebView,
+} from './components/widgets';
 
 // To add a component: create its module in ./components and add it here.
 const components: ComponentDefinition[] = [
@@ -46,6 +53,11 @@ const components: ComponentDefinition[] = [
   Divider,
   ProgressBar,
   Icon,
+  MapView,
+  Chart,
+  Video,
+  Audio,
+  WebView,
 ];
 
 const categoryByType: Record<string, ComponentCategory> = {

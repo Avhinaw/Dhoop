@@ -112,6 +112,18 @@ export class EnvVars {
 
   @IsString() @MinLength(3)
   BUILD_REACT_NATIVE_VERSION: string = '0.76.9';
+
+  @IsOptional() @IsString()
+  GEMINI_API_KEY?: string;
+
+  @IsString() @MinLength(1)
+  AI_MODEL: string = 'gemini-2.5-flash';
+
+  @IsInt() @Min(256) @Max(65536)
+  AI_MAX_OUTPUT_TOKENS: number = 8192;
+
+  @IsInt() @Min(1) @Max(200)
+  AI_THROTTLE_LIMIT: number = 20;
 }
 
 /** Used by ConfigModule: fails fast at startup with a readable list of problems. */

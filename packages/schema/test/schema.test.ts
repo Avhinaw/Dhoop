@@ -292,6 +292,11 @@ describe('registry', () => {
       'Divider',
       'ProgressBar',
       'Icon',
+      'MapView',
+      'Chart',
+      'Video',
+      'Audio',
+      'WebView',
     ]);
     expect(getComponent('Nope')).toBeUndefined();
   });

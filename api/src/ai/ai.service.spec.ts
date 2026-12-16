@@ -1,0 +1,170 @@
+import { BadGatewayException, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { AiService } from './ai.service';
+
+function makeConfig(values: Record<string, unknown>): ConfigService {
+  return {
+    get: <T>(key: string) => values[key] as T,
+  } as ConfigService;
+}
+
+describe('AiService', () => {
+  it('reports disabled when GEMINI_API_KEY is missing', async () => {
+    const service = new AiService(makeConfig({ AI_MODEL: 'gemini-2.5-flash' }));
+    expect(service.getStatus()).toEqual({ enabled: false, model: 'gemini-2.5-flash' });
+
+    await expect(service.generate({ prompt: 'Create a button' })).rejects.toThrow(
+      ServiceUnavailableException,
+    );
+  });
+
+  it('reports enabled when GEMINI_API_KEY is set', () => {
+    const service = new AiService(
+      makeConfig({ GEMINI_API_KEY: 'test-key', AI_MODEL: 'gemini-2.5-flash' }),
+    );
+    expect(service.getStatus()).toEqual({ enabled: true, model: 'gemini-2.5-flash' });
+  });
+
+  it('validates generated node trees against @dhoop/schema and assigns fresh IDs', async () => {
+    const service = new AiService(
+      makeConfig({ GEMINI_API_KEY: 'test-key', AI_MODEL: 'gemini-2.5-flash' }),
+    );
+
+    const mockGenerateContent = jest.fn().mockResolvedValue({
+      text: JSON.stringify({
+        summary: 'Created a primary sign-in button',
+        node: {
+          id: 'btn-1',
+          type: 'View',
+          props: {},
+          style: { padding: 16, gap: 12 },
+          children: [
+            {
+              id: 'title-1',
+              type: 'Text',
+              props: { text: 'Welcome' },
+              style: { fontSize: 20 },
+              children: [],
+            },
+            {
+              id: 'submit-1',
+              type: 'Button',
+              props: { title: 'Sign In' },
+              style: { borderRadius: 8 },
+              children: [],
+            },
+          ],
+        },
+      }),
+    });
+
+    (service as unknown as { client: unknown }).client = {
+      models: { generateContent: mockGenerateContent },
+    };
+
+    const res = await service.generate({ prompt: 'Create a welcome card with a sign in button' });
+    expect(res.mode).toBe('generate');
+    expect(res.summary).toBe('Created a primary sign-in button');
+    expect(res.model).toBe('gemini-2.5-flash');
+    expect(res.node).toBeDefined();
+    expect(String(res.node?.id)).toMatch(/^ai_view_/);
+    const children = res.node?.children as { id: string; type: string }[];
+    expect(children).toHaveLength(2);
+    expect(children[0].id).toMatch(/^ai_text_/);
+    expect(children[1].id).toMatch(/^ai_button_/);
+  });
+
+  it('retries once when the first response fails schema validation', async () => {
+    const service = new AiService(
+      makeConfig({ GEMINI_API_KEY: 'test-key', AI_MODEL: 'gemini-2.5-flash' }),
+    );
+
+    const mockGenerateContent = jest
+      .fn()
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          summary: 'Invalid component',
+          node: {
+            id: 'bad-1',
+            type: 'NonExistentWidget',
+            props: {},
+            style: {},
+            children: [],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          summary: 'Fixed to Text component',
+          node: {
+            id: 'ok-1',
+            type: 'Text',
+            props: { text: 'Hello' },
+            style: {},
+            children: [],
+          },
+        }),
+      });
+
+    (service as unknown as { client: unknown }).client = {
+      models: { generateContent: mockGenerateContent },
+    };
+
+    const res = await service.generate({ prompt: 'Create hello text' });
+    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
+    expect(res.node?.type).toBe('Text');
+  });
+
+  it('throws BadGatewayException if both attempts fail validation', async () => {
+    const service = new AiService(
+      makeConfig({ GEMINI_API_KEY: 'test-key', AI_MODEL: 'gemini-2.5-flash' }),
+    );
+
+    const mockGenerateContent = jest.fn().mockResolvedValue({
+      text: '{not valid json',
+    });
+
+    (service as unknown as { client: unknown }).client = {
+      models: { generateContent: mockGenerateContent },
+    };
+
+    await expect(service.generate({ prompt: 'Create hello text' })).rejects.toThrow(
+      BadGatewayException,
+    );
+    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it('validates edit mode operations', async () => {
+    const service = new AiService(
+      makeConfig({ GEMINI_API_KEY: 'test-key', AI_MODEL: 'gemini-2.5-flash' }),
+    );
+
+    const mockGenerateContent = jest.fn().mockResolvedValue({
+      text: JSON.stringify({
+        summary: 'Rounded the button and updated its label',
+        operations: [
+          { type: 'updateProps', targetId: 'btn-1', patch: { title: 'Continue' } },
+          { type: 'updateStyle', targetId: 'btn-1', patch: { borderRadius: 12 } },
+        ],
+      }),
+    });
+
+    (service as unknown as { client: unknown }).client = {
+      models: { generateContent: mockGenerateContent },
+    };
+
+    const res = await service.generate({
+      mode: 'edit',
+      prompt: 'Make the button say Continue and round its corners',
+      selectedNode: { id: 'btn-1', type: 'Button', props: { title: 'Submit' }, style: {}, children: [] },
+    });
+
+    expect(res.mode).toBe('edit');
+    expect(res.operations).toHaveLength(2);
+    expect(res.operations?.[0]).toEqual({
+      type: 'updateProps',
+      targetId: 'btn-1',
+      patch: { title: 'Continue' },
+    });
+  });
+});

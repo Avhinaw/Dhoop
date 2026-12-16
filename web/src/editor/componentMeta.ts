@@ -1,10 +1,15 @@
 import {
+  BarChart3,
   Box,
   CreditCard,
   Gauge,
+  Globe,
+  MapPin,
   Minus,
   MousePointerClick,
+  Music,
   Palette,
+  PlayCircle,
   Sparkles,
   Square,
   Tag,
@@ -42,6 +47,11 @@ const meta: Record<string, ComponentMeta> = {
   Divider: { label: 'Divider', hint: 'Horizontal section separator', icon: Minus },
   ProgressBar: { label: 'Progress bar', hint: 'Horizontal progress indicator', icon: Gauge },
   Icon: { label: 'Icon', hint: 'Crisp vector icon symbol', icon: Sparkles },
+  MapView: { label: 'Map', hint: 'Interactive map with coordinates', icon: MapPin },
+  Chart: { label: 'Chart', hint: 'Bar, line, or pie data chart', icon: BarChart3 },
+  Video: { label: 'Video', hint: 'Video player with playback controls', icon: PlayCircle },
+  Audio: { label: 'Audio', hint: 'Audio player with track info', icon: Music },
+  WebView: { label: 'WebView', hint: 'Embedded external web page', icon: Globe },
 };
 
 export function metaFor(type: string, registryLabel: string = type): ComponentMeta {

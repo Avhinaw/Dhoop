@@ -21,6 +21,13 @@ import {
   linearGradientRenderer,
   progressBarRenderer,
 } from './entries/modern';
+import {
+  audioRenderer,
+  chartRenderer,
+  mapViewRenderer,
+  videoRenderer,
+  webViewRenderer,
+} from './entries/widgets';
 import { textRenderer } from './entries/text';
 import { viewRenderer } from './entries/view';
 
@@ -46,6 +53,11 @@ const entries: RendererEntry[] = [
   dividerRenderer,
   progressBarRenderer,
   iconRenderer,
+  mapViewRenderer,
+  chartRenderer,
+  videoRenderer,
+  audioRenderer,
+  webViewRenderer,
 ];
 
 const byType = new Map(entries.map((e) => [e.type, e]));

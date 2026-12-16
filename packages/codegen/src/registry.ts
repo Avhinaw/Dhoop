@@ -21,6 +21,13 @@ import {
   linearGradientCodegen,
   progressBarCodegen,
 } from './entries/modern';
+import {
+  audioCodegen,
+  chartCodegen,
+  mapViewCodegen,
+  videoCodegen,
+  webViewCodegen,
+} from './entries/widgets';
 import { textCodegen } from './entries/text';
 import { viewCodegen } from './entries/view';
 
@@ -46,6 +53,11 @@ const entries: CodegenEntry[] = [
   dividerCodegen,
   progressBarCodegen,
   iconCodegen,
+  mapViewCodegen,
+  chartCodegen,
+  videoCodegen,
+  audioCodegen,
+  webViewCodegen,
 ];
 
 const byType = new Map(entries.map((e) => [e.type, e]));
