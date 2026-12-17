@@ -86,10 +86,15 @@ export const styleSchema = z
 
     // Text
     color,
+    fontFamily: z.string().trim().min(1),
     fontSize: z.number().positive(),
     fontWeight: z.enum(['normal', 'bold', '100', '200', '300', '400', '500', '600', '700', '800', '900']),
+    fontStyle: z.enum(['normal', 'italic']),
     textAlign: z.enum(['auto', 'left', 'right', 'center', 'justify']),
     lineHeight: z.number().positive(),
+    letterSpacing: z.number(),
+    textDecorationLine: z.enum(['none', 'underline', 'line-through', 'underline line-through']),
+    textTransform: z.enum(['none', 'uppercase', 'lowercase', 'capitalize']),
   })
   .partial()
   .strict();

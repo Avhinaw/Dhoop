@@ -426,6 +426,30 @@ describe('simple design controls', () => {
     });
   });
 
+  it('changes font family (preset and custom) and typography options', () => {
+    fireEvent.change(screen.getByLabelText('Font'), { target: { value: 'Inter' } });
+    expect(node('title')?.style.fontFamily).toBe('Inter');
+
+    fireEvent.change(screen.getByLabelText('Font'), { target: { value: '__custom__' } });
+    fireEvent.change(screen.getByLabelText('Font custom'), { target: { value: 'Poppins' } });
+    expect(node('title')?.style.fontFamily).toBe('Poppins');
+
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Style' })).getByRole('radio', { name: 'Italic' }));
+    fireEvent.change(screen.getByLabelText('Line height slider'), { target: { value: '28' } });
+    fireEvent.change(screen.getByLabelText('Letter spacing slider'), { target: { value: '1.5' } });
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Decoration' })).getByRole('radio', { name: 'underline' }));
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Transform' })).getByRole('radio', { name: 'uppercase' }));
+
+    expect(node('title')?.style).toMatchObject({
+      fontFamily: 'Poppins',
+      fontStyle: 'italic',
+      lineHeight: 28,
+      letterSpacing: 1.5,
+      textDecorationLine: 'underline',
+      textTransform: 'uppercase',
+    });
+  });
+
   it('clears a color with the none swatch', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Color none' }));
     expect(node('title')?.style).not.toHaveProperty('color');

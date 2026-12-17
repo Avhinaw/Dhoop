@@ -5,7 +5,7 @@ export type StyleGroup = 'Layout' | 'Position' | 'Spacing' | 'Appearance' | 'Tex
 
 /** One editable style key in the property panel. `size` accepts a number or "50%". */
 export type StyleField = { key: keyof NodeStyle; label: string; group: StyleGroup } & (
-  | { kind: 'number' | 'size' | 'color' }
+  | { kind: 'number' | 'size' | 'color' | 'font' }
   | { kind: 'select'; options: readonly string[] }
 );
 
@@ -14,6 +14,7 @@ const s = styleSchema.shape;
 const number = (key: keyof NodeStyle, label: string, group: StyleGroup): StyleField => ({ key, label, group, kind: 'number' });
 const size = (key: keyof NodeStyle, label: string, group: StyleGroup): StyleField => ({ key, label, group, kind: 'size' });
 const color = (key: keyof NodeStyle, label: string, group: StyleGroup): StyleField => ({ key, label, group, kind: 'color' });
+const font = (key: keyof NodeStyle, label: string, group: StyleGroup): StyleField => ({ key, label, group, kind: 'font' });
 const select = (key: keyof NodeStyle, label: string, group: StyleGroup, options: readonly string[]): StyleField => ({
   key,
   label,
@@ -76,10 +77,15 @@ export const styleFields: readonly StyleField[] = [
   color('borderColor', 'Border color', 'Appearance'),
 
   color('color', 'Text color', 'Text'),
+  font('fontFamily', 'Font family', 'Text'),
   number('fontSize', 'Font size', 'Text'),
   select('fontWeight', 'Font weight', 'Text', s.fontWeight.unwrap().options),
+  select('fontStyle', 'Font style', 'Text', s.fontStyle.unwrap().options),
   select('textAlign', 'Text align', 'Text', s.textAlign.unwrap().options),
   number('lineHeight', 'Line height', 'Text'),
+  number('letterSpacing', 'Letter spacing', 'Text'),
+  select('textDecorationLine', 'Decoration', 'Text', s.textDecorationLine.unwrap().options),
+  select('textTransform', 'Transform', 'Text', s.textTransform.unwrap().options),
 ];
 
 export const styleGroups: readonly StyleGroup[] = ['Layout', 'Position', 'Spacing', 'Appearance', 'Text'];

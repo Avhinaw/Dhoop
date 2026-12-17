@@ -50,9 +50,13 @@ export function InlineEditor({ nodeId, rect }: { nodeId: string; rect: Rect }) {
     top: rect.y,
     width: Math.max(rect.width, 80),
     minHeight: Math.max(rect.height, 28),
+    fontFamily: computed?.fontFamily,
     fontSize: computed?.fontSize,
     fontWeight: computed?.fontWeight,
+    fontStyle: computed?.fontStyle,
+    letterSpacing: computed?.letterSpacing,
     textAlign: computed?.textAlign as 'left' | 'center' | 'right' | undefined,
+    textTransform: computed?.textTransform as 'none' | 'uppercase' | 'lowercase' | 'capitalize' | undefined,
     lineHeight: computed?.lineHeight,
   };
   const className = `pointer-events-auto absolute resize-none rounded-sm bg-white/95 px-1 text-stone-900 outline-none ring-2 ${

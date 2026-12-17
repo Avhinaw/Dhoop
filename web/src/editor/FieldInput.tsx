@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CustomColorPicker } from '../ui/CustomColorPicker';
+import { FontFamilyPicker } from './FontFamilyPicker';
 import { useEditorStore, type ActionResult } from './store';
 
-export type FieldKind = 'text' | 'multiline' | 'number' | 'size' | 'color' | 'boolean' | 'select';
+export type FieldKind = 'text' | 'multiline' | 'number' | 'size' | 'color' | 'boolean' | 'select' | 'font';
 
 interface FieldInputProps {
   label: string;
@@ -22,7 +23,7 @@ function parseDraft(kind: FieldKind, draft: string): { value: unknown } | { erro
   if (kind === 'text' || kind === 'multiline') return { value: draft };
   const trimmed = draft.trim();
   if (trimmed === '') return { value: undefined };
-  if (kind === 'color') return { value: trimmed };
+  if (kind === 'color' || kind === 'font') return { value: trimmed };
   if (kind === 'size' && trimmed.endsWith('%')) return { value: trimmed };
   const n = Number(trimmed);
   return Number.isNaN(n) ? { error: kind === 'size' ? 'Enter a number or a percentage' : 'Enter a number' } : { value: n };
@@ -36,6 +37,8 @@ function rangeFor(label: string): [number, number, number, number] {
   if (/border width/i.test(label)) return [0, 12, 1, 0];
   if (/flex/i.test(label)) return [0, 5, 1, 0];
   if (/font size/i.test(label)) return [8, 72, 1, 16];
+  if (/line height/i.test(label)) return [12, 96, 1, 22];
+  if (/letter spacing/i.test(label)) return [-4, 16, 0.5, 0];
   return [0, 64, 1, 0];
 }
 
@@ -126,6 +129,18 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
           </option>
         ))}
       </select>
+    );
+  } else if (kind === 'font') {
+    control = (
+      <FontFamilyPicker
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : undefined}
+        onChange={(next) => {
+          setDraft(next ?? '');
+          commit(next);
+        }}
+      />
     );
   } else if (kind === 'color') {
     control = (

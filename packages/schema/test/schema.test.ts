@@ -252,7 +252,13 @@ describe('style schema', () => {
         width: '50%',
         maxWidth: '100%',
         color: 'rgba(0,0,0,0.5)',
+        fontFamily: 'Inter',
         fontWeight: '600',
+        fontStyle: 'italic',
+        lineHeight: 24,
+        letterSpacing: 0.5,
+        textDecorationLine: 'underline',
+        textTransform: 'uppercase',
       })
         .success,
     ).toBe(true);
@@ -264,6 +270,8 @@ describe('style schema', () => {
     { width: 'abc' },
     { flexDirection: 'diagonal' },
     { color: 'red' },
+    { fontFamily: '   ' },
+    { fontStyle: 'oblique' },
   ])('rejects %o', (bad) => {
     expect(styleSchema.safeParse(bad).success).toBe(false);
   });

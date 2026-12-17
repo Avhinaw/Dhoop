@@ -110,4 +110,35 @@ describe('renderer styles', () => {
     expect(alert.style.backgroundColor).toBe('rgb(18, 52, 86)');
     expect(alert.style.borderRadius).toBe('3px');
   });
+
+  it('applies font family and typography styles to Text and Button labels', () => {
+    const textEl = renderChild({
+      id: 'styled-text',
+      type: 'Text',
+      props: { text: 'Hello' },
+      style: {
+        fontFamily: 'Georgia',
+        fontStyle: 'italic',
+        letterSpacing: 1.5,
+        textTransform: 'uppercase',
+      },
+      children: [],
+    });
+    expect(textEl.style.fontFamily).toBe('Georgia');
+    expect(textEl.style.fontStyle).toBe('italic');
+    expect(textEl.style.letterSpacing).toBe('1.5px');
+    expect(textEl.style.textTransform).toBe('uppercase');
+    cleanup();
+
+    const buttonEl = renderChild({
+      id: 'styled-btn',
+      type: 'Button',
+      props: { title: 'Continue' },
+      style: { fontFamily: 'Inter', fontStyle: 'italic' },
+      children: [],
+    });
+    const labelEl = buttonEl.firstElementChild as HTMLElement;
+    expect(labelEl.style.fontFamily).toBe('Inter');
+    expect(labelEl.style.fontStyle).toBe('italic');
+  });
 });

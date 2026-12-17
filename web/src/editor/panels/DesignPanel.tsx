@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, Columns3, Rows3 } from 'lucide-react';
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Columns3, Italic, Rows3 } from 'lucide-react';
 import { getComponent, locateNode, styleFields, type Node, type Screen, type StyleField } from '@dhoop/schema';
 import {
   ColorField,
@@ -11,6 +11,7 @@ import {
   type SegmentedOption,
 } from '../../ui/primitives';
 import { FieldInput } from '../FieldInput';
+import { FontFamilyPicker } from '../FontFamilyPicker';
 import { BorderControl } from '../BorderControl';
 import { BoxSpacingControl } from '../SidesControl';
 import { metaFor } from '../componentMeta';
@@ -22,6 +23,7 @@ type Control =
   | { kind: 'segmented'; target: Target; key: string; label: string; fallback?: string; options: SegmentedOption<string>[] }
   | { kind: 'slider'; target: Target; key: string; label: string; min: number; max: number; step: number; fallback: number }
   | { kind: 'color'; target: Target; key: string; label: string }
+  | { kind: 'font'; target: Target; key: string; label: string }
   | { kind: 'text'; target: Target; key: string; label: string; multiline?: boolean };
 
 const COMMON_STYLE_KEYS: readonly StyleField['key'][] = [
@@ -42,6 +44,8 @@ const COMMON_STYLE_KEYS: readonly StyleField['key'][] = [
   'opacity',
 ];
 const COMMON_STYLE_FIELDS = styleFields.filter((field) => COMMON_STYLE_KEYS.includes(field.key));
+const TEXT_STYLE_FIELDS = styleFields.filter((field) => field.group === 'Text');
+const TEXT_CAPABLE_TYPES = new Set(['Text', 'TextInput', 'Button']);
 
 const icon = (Icon: typeof AlignLeft): ReactNode => <Icon className="h-3.5 w-3.5" aria-hidden />;
 
@@ -92,6 +96,7 @@ const controls: Record<string, readonly Control[]> = {
   ],
   Text: [
     { kind: 'text', target: 'prop', key: 'text', label: 'Content', multiline: true },
+    { kind: 'font', target: 'style', key: 'fontFamily', label: 'Font' },
     { kind: 'slider', target: 'style', key: 'fontSize', label: 'Size', min: 10, max: 60, step: 1, fallback: 16 },
     {
       kind: 'segmented',
@@ -101,7 +106,20 @@ const controls: Record<string, readonly Control[]> = {
       fallback: 'normal',
       options: [
         { value: 'normal', title: 'Regular', label: 'Regular' },
+        { value: '500', title: 'Medium', label: 'Med' },
+        { value: '600', title: 'Semibold', label: 'Semi' },
         { value: 'bold', title: 'Bold', label: 'Bold' },
+      ],
+    },
+    {
+      kind: 'segmented',
+      target: 'style',
+      key: 'fontStyle',
+      label: 'Style',
+      fallback: 'normal',
+      options: [
+        { value: 'normal', title: 'Normal', label: 'Normal' },
+        { value: 'italic', title: 'Italic', label: <>{icon(Italic)} Italic</> },
       ],
     },
     { kind: 'color', target: 'style', key: 'color', label: 'Color' },
@@ -115,6 +133,7 @@ const controls: Record<string, readonly Control[]> = {
         { value: 'left', title: 'Text left', label: icon(AlignLeft) },
         { value: 'center', title: 'Text center', label: icon(AlignCenter) },
         { value: 'right', title: 'Text right', label: icon(AlignRight) },
+        { value: 'justify', title: 'Text justify', label: icon(AlignJustify) },
       ],
     },
   ],
@@ -212,6 +231,10 @@ function NodeDesign({
     (specs ?? []).filter((spec) => spec.target === 'style').map((spec) => spec.key),
   );
   const remainingStyleFields = COMMON_STYLE_FIELDS.filter((field) => !specStyleKeys.has(field.key));
+  const remainingTextFields = TEXT_CAPABLE_TYPES.has(node.type)
+    ? TEXT_STYLE_FIELDS.filter((field) => !specStyleKeys.has(field.key))
+    : [];
+  const hasTypographyValues = remainingTextFields.some((field) => node.style[field.key] !== undefined);
   const hasSpacingFields = remainingStyleFields.some((f) => f.key === 'padding' || f.key === 'margin');
   const hasBorderFields = remainingStyleFields.some(
     (f) => f.key === 'borderRadius' || f.key === 'borderWidth' || f.key === 'borderColor',
@@ -298,6 +321,23 @@ function NodeDesign({
             Turn off to keep hidden until opened via <strong>Logic flow</strong> (Show/Hide element) or <strong>Properties → Logic</strong>.
           </p>
         </div>
+      )}
+      {remainingTextFields.length > 0 && (
+        <details open={hasTypographyValues} className="mt-4 overflow-hidden rounded-xl border border-stone-200 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm">
+          <summary className="w-full cursor-pointer select-none p-3 text-xs font-semibold text-stone-700 transition-transform duration-200 ease-out hover:translate-x-1">Typography</summary>
+          <div className="px-3 pb-3">
+            {remainingTextFields.map((field) => (
+              <FieldInput
+                key={field.key}
+                label={field.label}
+                kind={field.kind}
+                options={field.kind === 'select' ? field.options : undefined}
+                value={node.style[field.key]}
+                onCommit={(value) => updateStyle(node.id, { [field.key]: value })}
+              />
+            ))}
+          </div>
+        </details>
       )}
       <details className="mt-4 overflow-hidden rounded-xl border border-stone-200 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-sm">
         <summary className="w-full cursor-pointer select-none p-3 text-xs font-semibold text-stone-700 transition-transform duration-200 ease-out hover:translate-x-1">Size & appearance</summary>
@@ -442,6 +482,9 @@ function ControlView({
       break;
     case 'color':
       control = <ColorField label={spec.label} value={typeof value === 'string' ? value : undefined} onChange={set} />;
+      break;
+    case 'font':
+      control = <FontFamilyPicker label={spec.label} value={typeof value === 'string' ? value : undefined} onChange={set} />;
       break;
     case 'text':
       control = (
