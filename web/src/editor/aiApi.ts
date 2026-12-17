@@ -1,7 +1,7 @@
-import type { Node } from '@dhoop/schema';
+import type { Node, Screen } from '@dhoop/schema';
 import { apiRequest } from './cloudApi';
 
-export type AiMode = 'generate' | 'edit';
+export type AiMode = 'generate' | 'edit' | 'app';
 
 export interface AiMessage {
   role: 'user' | 'assistant';
@@ -30,6 +30,7 @@ export interface AiGenerateResponse {
   mode: AiMode;
   summary: string;
   node?: Node;
+  screens?: Screen[];
   operations?: AiPatchOperation[];
   model: string;
 }

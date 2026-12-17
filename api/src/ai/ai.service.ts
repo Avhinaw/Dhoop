@@ -166,8 +166,20 @@ export class AiService {
     }));
 
     const outputFormat =
-      mode === 'generate'
+      mode === 'app'
         ? `Return a single JSON object with shape:
+{
+  "summary": "Short 1-sentence description of the multi-screen app",
+  "screens": [
+    {
+      "id": "screen-home",
+      "name": "Home",
+      "root": { "id": "root-home", "type": "View", "props": {}, "style": { "flex": 1 }, "children": [ ... ] }
+    }
+  ]
+}`
+        : mode === 'generate'
+          ? `Return a single JSON object with shape:
 {
   "summary": "Short 1-sentence description of what you built",
   "node": {
@@ -178,7 +190,7 @@ export class AiService {
     "children": [ ... ]
   }
 }`
-        : `Return a single JSON object with shape:
+          : `Return a single JSON object with shape:
 {
   "summary": "Short 1-sentence description of the changes",
   "operations": [
@@ -243,6 +255,34 @@ export class AiService {
       typeof record.summary === 'string' && record.summary.trim().length > 0
         ? record.summary.trim()
         : 'Generated UI update';
+
+    if (mode === 'app') {
+      if (!Array.isArray(record.screens) || record.screens.length === 0) {
+        return { ok: false, error: 'App mode requires a non-empty "screens" array' };
+      }
+      const validatedScreens: Array<{ id: string; name: string; root: Record<string, unknown> }> = [];
+      for (let i = 0; i < record.screens.length; i++) {
+        const scr = record.screens[i] as Record<string, unknown>;
+        if (typeof scr !== 'object' || scr === null) {
+          return { ok: false, error: `screens[${i}] must be an object` };
+        }
+        const id = typeof scr.id === 'string' && scr.id.trim().length > 0 ? scr.id.trim() : `ai-screen-${i + 1}`;
+        const name = typeof scr.name === 'string' && scr.name.trim().length > 0 ? scr.name.trim() : `Screen ${i + 1}`;
+        const validation = this.validateNodeTree(scr.root, runtime);
+        if (!validation.ok) return { ok: false, error: `screens[${i}].root: ${validation.error}` };
+        this.assignFreshIds(validation.node);
+        validatedScreens.push({ id, name, root: validation.node });
+      }
+      return {
+        ok: true,
+        response: {
+          mode,
+          summary,
+          screens: validatedScreens,
+          model: this.model,
+        },
+      };
+    }
 
     if (mode === 'generate') {
       const validation = this.validateNodeTree(record.node, runtime);

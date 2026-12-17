@@ -59,6 +59,7 @@ export function AiModal({
   const canUndo = useEditorStore((s) => s.past.length > 0);
   const insertAiNode = useEditorStore((s) => s.insertAiNode);
   const applyAiOperations = useEditorStore((s) => s.applyAiOperations);
+  const replaceProject = useEditorStore((s) => s.replaceProject);
   const undo = useEditorStore((s) => s.undo);
 
   const theme = project.theme ?? 'light';
@@ -174,7 +175,14 @@ export function AiModal({
         error: 'AI returned no applicable output.',
       };
 
-      if (response.mode === 'generate' && response.node) {
+      if (response.mode === 'app' && response.screens?.length) {
+        try {
+          replaceProject({ ...project, screens: response.screens });
+          applyResult = { ok: true };
+        } catch (err) {
+          applyResult = { ok: false, error: err instanceof Error ? err.message : 'Could not apply generated screens.' };
+        }
+      } else if (response.mode === 'generate' && response.node) {
         applyResult = insertAiNode(response.node);
       } else if (response.mode === 'edit' && response.operations?.length) {
         applyResult = applyAiOperations(response.operations);
@@ -311,7 +319,7 @@ export function AiModal({
 
         {/* Mode & Context Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-stone-50/70 px-5 py-2.5 dark:border-stone-800 dark:bg-stone-900/60">
-          <div className="w-52">
+          <div className="w-72">
             <Segmented<AiMode>
               label="AI mode"
               value={mode}
@@ -319,6 +327,7 @@ export function AiModal({
               options={[
                 { value: 'generate', title: 'Generate new UI components', label: 'Generate' },
                 { value: 'edit', title: 'Edit selected component or screen', label: 'Edit' },
+                { value: 'app', title: 'Generate a full multi-screen app', label: 'Full App' },
               ]}
             />
           </div>
@@ -516,7 +525,7 @@ export function AiModal({
               ) : (
                 <Send className="h-4 w-4" aria-hidden />
               )}
-              {mode === 'generate' ? 'Generate' : 'Apply'}
+              {mode === 'generate' ? 'Generate' : mode === 'app' ? 'Build App' : 'Apply'}
             </button>
           </div>
           <div className="mt-1.5 flex items-center justify-between text-[11px] text-stone-400">

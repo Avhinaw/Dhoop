@@ -1,4 +1,4 @@
-import { useEffect, useRef, type DragEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, type DragEvent, type PointerEvent } from 'react';
 import { ArrowLeft, Maximize2, Pencil, Play, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { NodeRenderer } from '@dhoop/renderer';
 import { actionConditionMatches, locateNode, type ApiDataBinding, type ApiRequest, type LogicAction } from '@dhoop/schema';
@@ -42,8 +42,17 @@ export function Canvas() {
   const editorTheme = useEditorStore((s) => s.project.theme ?? 'light');
   const designTokens = useEditorStore((s) => s.project.designTokens);
   const navigation = useEditorStore((s) => s.project.navigation);
+  const projectVariables = useEditorStore((s) => s.project.variables);
   const apiData = useApiRuntimeStore((s) => s.responses);
-  const variables = useApiRuntimeStore((s) => s.variableValues);
+  const rawVariables = useApiRuntimeStore((s) => s.variableValues);
+  const variables = useMemo(() => {
+    if (!projectVariables?.length) return rawVariables;
+    const seeded: Record<string, unknown> = {};
+    for (const v of projectVariables) {
+      if (v.initialValue !== undefined) seeded[v.id] = v.initialValue;
+    }
+    return { ...seeded, ...rawVariables };
+  }, [projectVariables, rawVariables]);
   const inputValues = useApiRuntimeStore((s) => s.inputValues);
   const frameRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -103,11 +112,13 @@ export function Canvas() {
       ...(node.actions ?? []).filter((action) => action.trigger === 'onPress'),
       ...(node.conditionalBehaviors ?? [])
         .filter((behavior) => {
-          const actual = behavior.condition.variableId
-            ? runtime.variableValues[behavior.condition.variableId]
-            : behavior.condition.requestId
-              ? apiValue(runtime.responses[behavior.condition.requestId], behavior.condition.path ?? '$')
-              : undefined;
+          const actual = behavior.condition.inputNodeId
+            ? runtime.inputValues[behavior.condition.inputNodeId]
+            : behavior.condition.variableId
+              ? (variables[behavior.condition.variableId] ?? runtime.variableValues[behavior.condition.variableId])
+              : behavior.condition.requestId
+                ? apiValue(runtime.responses[behavior.condition.requestId], behavior.condition.path ?? '$')
+                : undefined;
           return actionConditionMatches(behavior.condition, actual);
         })
         .flatMap((behavior) => behavior.actions.filter((action) => action.trigger === 'onPress')),

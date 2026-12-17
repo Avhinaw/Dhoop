@@ -177,12 +177,14 @@ function renderNode(
     if ((node.type === 'Modal' || node.type === 'BottomSheet') && override !== 'true' && node.props.visible === false) return null;
   }
   if (node.visibilityCondition) {
-    const cond = node.visibilityCondition as { requestId?: string; path?: string; variableId?: string };
-    const actual = cond.variableId
-      ? runtime.variables?.[cond.variableId]
-      : cond.requestId
-        ? apiValue(runtime.apiData[cond.requestId], cond.path ?? '$')
-        : undefined;
+    const cond = node.visibilityCondition;
+    const actual = cond.inputNodeId
+      ? runtime.inputValues[cond.inputNodeId]
+      : cond.variableId
+        ? runtime.variables?.[cond.variableId]
+        : cond.requestId
+          ? apiValue(runtime.apiData[cond.requestId], cond.path ?? '$')
+          : undefined;
     if (!evaluateApiCondition(node.visibilityCondition, actual)) return null;
   }
   const component = getComponent(node.type);
@@ -216,6 +218,13 @@ function renderNode(
     />
   ));
   const props = { ...node.props };
+  if (!editor && node.type === 'Text' && typeof props.text === 'string' && props.text.includes('{{var:')) {
+    props.text = props.text.replace(/\{\{var:([^}]+)\}\}/g, (_match, rawId: string) => {
+      const varId = rawId.trim();
+      const val = runtime.variables?.[varId] ?? runtime.inputValues[varId];
+      return val === undefined ? '' : displayValue(val);
+    });
+  }
   for (const [property, binding] of Object.entries(node.bindings ?? {})) {
     const boundValue = apiValue(runtime.apiData[binding.requestId], binding.path);
     if (boundValue === undefined) continue;
@@ -233,9 +242,19 @@ function renderNode(
     backgroundGradientStart,
     backgroundGradientEnd,
     backgroundGradientDirection,
+    scale,
+    rotateDeg,
+    translateX,
+    translateY,
     ...restStyle
   } = constrainPercentageWidth(styleForTheme(mergedStyle, theme), parentFlexDirection);
   const themedStyle: Record<string, unknown> = { ...restStyle };
+  const transforms: Array<Record<string, unknown>> = [];
+  if (scale !== undefined) transforms.push({ scale });
+  if (rotateDeg !== undefined) transforms.push({ rotate: `${rotateDeg}deg` });
+  if (translateX !== undefined) transforms.push({ translateX });
+  if (translateY !== undefined) transforms.push({ translateY });
+  if (transforms.length > 0) themedStyle.transform = transforms;
   if (backgroundGradientStart && backgroundGradientEnd) {
     const angle =
       backgroundGradientDirection === 'vertical'

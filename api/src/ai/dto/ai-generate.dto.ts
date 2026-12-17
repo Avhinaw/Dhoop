@@ -12,7 +12,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-export type AiMode = 'generate' | 'edit';
+export type AiMode = 'generate' | 'edit' | 'app';
 
 export class AiMessageDto {
   @ApiProperty({ enum: ['user', 'assistant'] })
@@ -36,9 +36,9 @@ export class AiGenerateRequestDto {
   @MaxLength(4000)
   prompt!: string;
 
-  @ApiPropertyOptional({ enum: ['generate', 'edit'], default: 'generate' })
+  @ApiPropertyOptional({ enum: ['generate', 'edit', 'app'], default: 'generate' })
   @IsOptional()
-  @IsIn(['generate', 'edit'])
+  @IsIn(['generate', 'edit', 'app'])
   mode?: AiMode = 'generate';
 
   @ApiPropertyOptional({ description: 'Optional app theme object (colors, spacing, radius, etc.)' })
@@ -94,7 +94,7 @@ export class AiPatchOperationDto {
 }
 
 export class AiGenerateResponseDto {
-  @ApiProperty({ enum: ['generate', 'edit'] })
+  @ApiProperty({ enum: ['generate', 'edit', 'app'] })
   mode!: AiMode;
 
   @ApiProperty({ description: 'Short human-readable summary of what the AI generated or changed' })
@@ -102,6 +102,9 @@ export class AiGenerateResponseDto {
 
   @ApiPropertyOptional({ description: 'Validated @dhoop/schema Node tree (present when mode is generate)' })
   node?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'Validated multi-screen array (present when mode is app)' })
+  screens?: Array<{ id: string; name: string; root: Record<string, unknown> }>;
 
   @ApiPropertyOptional({ type: [AiPatchOperationDto], description: 'Validated edit operations (present when mode is edit)' })
   operations?: AiPatchOperationDto[];

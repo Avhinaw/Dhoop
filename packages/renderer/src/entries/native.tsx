@@ -63,16 +63,38 @@ export const imageRenderer = defineRenderer(ImageComponent, ({ props, style, the
 
 export const textInputRenderer = defineRenderer(
   TextInputComponent,
-  ({ props, style, nodeId, runtime }) => (
-    <RNTextInput
-      value={runtime.inputValues[nodeId] ?? props.defaultValue ?? ''}
-      onChangeText={(value) => runtime.onInputChange(nodeId, value)}
-      placeholder={props.placeholder}
-      multiline={props.multiline}
-      secureTextEntry={props.secureTextEntry}
-      style={style}
-    />
-  ),
+  ({ props, style, nodeId, runtime }) => {
+    const val = runtime.inputValues[nodeId] ?? props.defaultValue ?? '';
+    let validationError: string | null = null;
+    if (runtime.inputValues[nodeId] !== undefined) {
+      if (props.required && val.trim().length === 0) {
+        validationError = 'This field is required';
+      } else if (props.minLength !== undefined && val.length < props.minLength) {
+        validationError = `Must be at least ${props.minLength} characters`;
+      } else if (props.pattern && val.length > 0) {
+        try {
+          if (!new RegExp(props.pattern).test(val)) validationError = 'Invalid format';
+        } catch {
+          // Ignore malformed regex from user input
+        }
+      }
+    }
+    return (
+      <RNView style={{ gap: 4 }}>
+        <RNTextInput
+          value={val}
+          onChangeText={(value) => runtime.onInputChange(nodeId, value)}
+          placeholder={props.placeholder}
+          multiline={props.multiline}
+          secureTextEntry={props.secureTextEntry}
+          style={[style, validationError ? { borderColor: '#ef4444' } : undefined]}
+        />
+        {validationError ? (
+          <RNText style={{ color: '#ef4444', fontSize: 11 }}>{validationError}</RNText>
+        ) : null}
+      </RNView>
+    );
+  },
 );
 
 const SCROLL_CONTENT_KEYS = new Set([

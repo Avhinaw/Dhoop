@@ -238,7 +238,7 @@ describe('project validation rejects bad input', () => {
 
   it('unsupported style key', () => {
     const p = clone();
-    firstChild(p).style = { shadowColor: '#000000' } as never;
+    firstChild(p).style = { bogusStyleKey: 123 } as never;
     expect(projectSchema.safeParse(p).success).toBe(false);
   });
 });

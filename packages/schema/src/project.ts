@@ -212,11 +212,18 @@ export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
         });
       }
     }
-    if (node.visibilityCondition && !requestIds.has(node.visibilityCondition.requestId)) {
+    if (node.visibilityCondition?.requestId && !requestIds.has(node.visibilityCondition.requestId)) {
       ctx.addIssue({
         code: 'custom',
         path: [...path, 'visibilityCondition', 'requestId'],
         message: `API request "${node.visibilityCondition.requestId}" not found`,
+      });
+    }
+    if (node.visibilityCondition?.variableId && !variableIds.has(node.visibilityCondition.variableId)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...path, 'visibilityCondition', 'variableId'],
+        message: `Variable "${node.visibilityCondition.variableId}" not found`,
       });
     }
     node.children.forEach((child, i) => validateBindings(child, [...path, 'children', i]));

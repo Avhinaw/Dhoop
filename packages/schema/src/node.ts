@@ -22,8 +22,10 @@ export const apiConditionOperatorSchema = z.enum([
 ]);
 
 export const apiVisibilityConditionSchema = z.object({
-  requestId: z.string().min(1),
-  path: z.string(),
+  requestId: z.string().min(1).optional(),
+  path: z.string().optional(),
+  variableId: z.string().min(1).optional(),
+  inputNodeId: z.string().min(1).optional(),
   operator: apiConditionOperatorSchema,
   value: z.string().optional(),
 }).strict();

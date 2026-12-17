@@ -159,10 +159,12 @@ export function generateScreen(
           .map(logicActionStatement)
           .filter((statement): statement is string => statement !== null);
         if (statements.length > 0) {
-          const { requestId, path, variableId, operator, value } = behavior.condition;
-          const actualExpr = variableId
-            ? `inputValues[${JSON.stringify(variableId)}]`
-            : `getApiValue(apiData[${JSON.stringify(requestId ?? '')}], ${JSON.stringify(path ?? '$')})`;
+          const { requestId, path, variableId, inputNodeId, operator, value } = behavior.condition;
+          const actualExpr = inputNodeId
+            ? `inputValues[${JSON.stringify(inputNodeId)}]`
+            : variableId
+              ? `inputValues[${JSON.stringify(variableId)}]`
+              : `getApiValue(apiData[${JSON.stringify(requestId ?? '')}], ${JSON.stringify(path ?? '$')})`;
           const condition = `evaluateApiCondition(${actualExpr}, ${JSON.stringify(operator)}, ${JSON.stringify(value ?? '')})`;
           actions.push(`if (${condition}) { ${statements.join(' ')} }`);
         }
@@ -181,8 +183,13 @@ export function generateScreen(
       );
     }
     if (node.visibilityCondition) {
-      const { requestId, path, operator, value } = node.visibilityCondition;
-      const condition = `evaluateApiCondition(getApiValue(apiData[${JSON.stringify(requestId)}], ${JSON.stringify(path)}), ${JSON.stringify(operator)}, ${JSON.stringify(value ?? '')})`;
+      const { requestId, path, variableId, inputNodeId, operator, value } = node.visibilityCondition;
+      const actualExpr = inputNodeId
+        ? `inputValues[${JSON.stringify(inputNodeId)}]`
+        : variableId
+          ? `inputValues[${JSON.stringify(variableId)}]`
+          : `getApiValue(apiData[${JSON.stringify(requestId ?? '')}], ${JSON.stringify(path ?? '$')})`;
+      const condition = `evaluateApiCondition(${actualExpr}, ${JSON.stringify(operator)}, ${JSON.stringify(value ?? '')})`;
       return { expression: `${condition} ? (${printElement(element, 0)}) : null` };
     }
     if (backgroundGradientStart && backgroundGradientEnd) {
@@ -360,7 +367,13 @@ export function generateExpoApp(input: Project): string {
     project.screens.some((screen) =>
       hasNode(
         screen.root,
-        (node) => node.type === 'TextInput' || Object.keys(node.bindings ?? {}).length > 0 || node.visibilityCondition !== undefined || (node.actions?.length ?? 0) > 0 || (node.conditionalBehaviors?.length ?? 0) > 0,
+        (node) =>
+          node.type === 'TextInput' ||
+          (node.type === 'Text' && typeof node.props.text === 'string' && node.props.text.includes('{{var:')) ||
+          Object.keys(node.bindings ?? {}).length > 0 ||
+          node.visibilityCondition !== undefined ||
+          (node.actions?.length ?? 0) > 0 ||
+          (node.conditionalBehaviors?.length ?? 0) > 0,
       ),
     );
   const hasScreenLoadRequest = requests.some((request) => request.trigger === 'screenLoad');
@@ -378,13 +391,35 @@ export function generateExpoApp(input: Project): string {
 
   const rnImports = [...new Set(screens.flatMap((screen) => [...screen.imports]))].sort();
   const first = screens[0];
+  const persistentVars = (project.variables ?? []).filter((v) => v.scope === 'persistent' || v.scope === 'user');
+  const initialVarEntries = Object.fromEntries(
+    (project.variables ?? [])
+      .filter((v) => v.initialValue !== undefined)
+      .map((v) => [v.id, String(v.initialValue)]),
+  );
   const appLines = ['export default function App() {'];
   if (hasRuntime) {
     appLines.push(
       '  const [apiData, setApiData] = useState<Record<string, unknown>>({});',
-      '  const [inputValues, setInputValues] = useState<Record<string, string>>({});',
-      '  const setInputValue = (nodeId: string, value: string) => setInputValues((current) => ({ ...current, [nodeId]: value }));',
+      `  const [inputValues, setInputValues] = useState<Record<string, string>>(${JSON.stringify(initialVarEntries)});`,
+      persistentVars.length > 0
+        ? `  const persistentVarIds = new Set(${JSON.stringify(persistentVars.map((v) => v.id))});`
+        : '',
+      persistentVars.length > 0
+        ? '  const setInputValue = (nodeId: string, value: string) => { setInputValues((current) => ({ ...current, [nodeId]: value })); if (persistentVarIds.has(nodeId)) void AsyncStorage.setItem(`dhoop.var.${nodeId}`, value); };'
+        : '  const setInputValue = (nodeId: string, value: string) => setInputValues((current) => ({ ...current, [nodeId]: value }));',
     );
+    if (persistentVars.length > 0) {
+      appLines.push(
+        '  useEffect(() => {',
+        `    void Promise.all(${JSON.stringify(persistentVars.map((v) => v.id))}.map(async (id) => [id, await AsyncStorage.getItem(\`dhoop.var.\${id}\`)] as const)).then((entries) => {`,
+        '      const restored: Record<string, string> = {};',
+        '      for (const [id, val] of entries) { if (val !== null) restored[id] = val; }',
+        '      if (Object.keys(restored).length > 0) setInputValues((current) => ({ ...current, ...restored }));',
+        '    });',
+        '  }, []);',
+      );
+    }
     if (requests.length > 0) appLines.push(...requestRunnerSource().split('\n').map((line) => `  ${line}`));
   }
   if (supportsNavigation) {
@@ -425,7 +460,7 @@ export function generateExpoApp(input: Project): string {
   appLines.push('}');
 
   const needsUseState = supportsNavigation || hasRuntime;
-  const needsUseEffect = hasScreenLoadRequest;
+  const needsUseEffect = hasScreenLoadRequest || (hasRuntime && persistentVars.length > 0);
   const hasGradient = project.screens.some((screen) =>
     hasNode(
       screen.root,
@@ -453,6 +488,7 @@ export function generateExpoApp(input: Project): string {
     ...(rnImports.length > 0 ? [`import { ${rnImports.join(', ')} } from 'react-native';`] : []),
     ...(hasGradient ? ["import { LinearGradient } from 'expo-linear-gradient';"] : []),
     ...(hasIcon ? ["import { Ionicons } from '@expo/vector-icons';"] : []),
+    ...(hasRuntime && persistentVars.length > 0 ? ["import AsyncStorage from '@react-native-async-storage/async-storage';"] : []),
     ...mapImport,
   ].join('\n');
   const hasBindings = project.screens.some((screen) =>

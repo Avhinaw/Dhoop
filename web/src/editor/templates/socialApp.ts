@@ -410,6 +410,10 @@ export function buildSocialTemplate(
         gap: 10,
         borderWidth: 1,
         borderColor: border,
+        shadowColor: '#0f172a',
+        shadowOpacity: 0.12,
+        shadowRadius: 12,
+        elevation: 4,
       },
       children: [
         s.btn('Save to Collection', 'ig-saved', {}, [
@@ -461,7 +465,7 @@ export function buildSocialTemplate(
           '#6d4aff',
           PHOTOS.mountain,
           'Mountain View',
-          '1,240 likes',
+          '{{var:likeCount}} likes',
           'nature_vibes Waking up to this view! 🏔️ #nature #adventure',
           '2 hours ago',
           false,
@@ -937,17 +941,40 @@ export function buildSocialTemplate(
             s.btn('Edit Profile', 'ig-settings', { flex: 1 }),
             s.secondaryBtn('Share Profile', 'ig-messages', { flex: 1 }),
           ]),
-          s.node('Tabs', { tabs: 'Posts, Reels, Tagged', activeIndex: 0, accentColor: accent }, {}),
-          s.row([
-            s.node('Image', { source: PHOTOS.mountain, accessibilityLabel: 'Post 1', resizeMode: 'cover', navigateTo: 'ig-comments' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
-            s.node('Image', { source: PHOTOS.workspace, accessibilityLabel: 'Post 2', resizeMode: 'cover', navigateTo: 'ig-comments' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
-            s.node('Image', { source: PHOTOS.coffee, accessibilityLabel: 'Post 3', resizeMode: 'cover', navigateTo: 'ig-comments' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
-          ]),
-          s.row([
-            s.node('Image', { source: PHOTOS.city, accessibilityLabel: 'Post 4', resizeMode: 'cover', navigateTo: 'ig-reels' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
-            s.node('Image', { source: PHOTOS.beach, accessibilityLabel: 'Post 5', resizeMode: 'cover', navigateTo: 'ig-reels' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
-            s.node('Image', { source: PHOTOS.camera, accessibilityLabel: 'Post 6', resizeMode: 'cover', navigateTo: 'ig-reels' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
-          ]),
+          {
+            id: 'ig-profile-tabs',
+            type: 'Tabs',
+            props: { tabs: 'Posts, Reels, Tagged', activeIndex: 0, accentColor: accent },
+            style: { width: '100%' },
+            children: [],
+          },
+          s.node(
+            'View',
+            {},
+            { gap: 10 },
+            [
+              s.row([
+                s.node('Image', { source: PHOTOS.mountain, accessibilityLabel: 'Post 1', resizeMode: 'cover', navigateTo: 'ig-comments' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
+                s.node('Image', { source: PHOTOS.workspace, accessibilityLabel: 'Post 2', resizeMode: 'cover', navigateTo: 'ig-comments' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
+                s.node('Image', { source: PHOTOS.coffee, accessibilityLabel: 'Post 3', resizeMode: 'cover', navigateTo: 'ig-comments' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
+              ]),
+              s.row([
+                s.node('Image', { source: PHOTOS.city, accessibilityLabel: 'Post 4', resizeMode: 'cover', navigateTo: 'ig-reels' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
+                s.node('Image', { source: PHOTOS.beach, accessibilityLabel: 'Post 5', resizeMode: 'cover', navigateTo: 'ig-reels' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
+                s.node('Image', { source: PHOTOS.camera, accessibilityLabel: 'Post 6', resizeMode: 'cover', navigateTo: 'ig-reels' }, { flex: 1, aspectRatio: 1, borderRadius: 8, overflow: 'hidden' }),
+              ]),
+            ],
+            { visibilityCondition: { inputNodeId: 'ig-profile-tabs', operator: 'notEquals', value: '1' } },
+          ),
+          s.surface(
+            [
+              s.text('Reels Showcase', { fontSize: 15, fontWeight: 'bold' }),
+              s.subtext('Tap any reel to watch in full screen.'),
+              s.btn('Open Reels', 'ig-reels'),
+            ],
+            {},
+            { visibilityCondition: { inputNodeId: 'ig-profile-tabs', operator: 'equals', value: '1' } },
+          ),
         ]),
       ],
       s.bottomNav('profile'),

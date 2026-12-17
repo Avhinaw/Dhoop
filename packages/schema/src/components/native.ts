@@ -28,6 +28,9 @@ export const TextInput = defineComponent({
     defaultValue: z.string().optional(),
     multiline: z.boolean().optional(),
     secureTextEntry: z.boolean().optional(),
+    required: z.boolean().optional(),
+    minLength: z.number().int().min(0).optional(),
+    pattern: z.string().optional(),
   }).strict(),
   defaultProps: { placeholder: 'Enter text' },
   defaultStyle: {
@@ -42,6 +45,9 @@ export const TextInput = defineComponent({
     { kind: 'text', key: 'placeholder', label: 'Placeholder' },
     { kind: 'boolean', key: 'multiline', label: 'Multiline' },
     { kind: 'boolean', key: 'secureTextEntry', label: 'Secure text' },
+    { kind: 'boolean', key: 'required', label: 'Required' },
+    { kind: 'number', key: 'minLength', label: 'Min length' },
+    { kind: 'text', key: 'pattern', label: 'Regex pattern' },
   ],
 });
 

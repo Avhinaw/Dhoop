@@ -8,6 +8,7 @@ const logicConditionSchema = z.object({
   requestId: z.string().min(1).optional(),
   path: z.string().optional(),
   variableId: z.string().min(1).optional(),
+  inputNodeId: z.string().min(1).optional(),
   operator: logicConditionOperatorSchema,
   value: z.string().optional(),
 }).strict();
