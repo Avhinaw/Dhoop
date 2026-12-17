@@ -13,8 +13,10 @@ import {
   type NodeAnimation,
   type ConditionalBehavior,
   type LogicAction,
+  type Node,
   type Project,
 } from '@dhoop/schema';
+import type { AiPatchOperation } from './aiApi';
 import * as ops from './operations';
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -55,6 +57,8 @@ interface EditorState {
   /** Adds into the selected container, after the selected leaf, or into the first screen's root. */
   addComponent: (type: string) => ActionResult;
   insertBlock: (blockId: string, at?: DropPlacement) => ActionResult;
+  insertAiNode: (node: Node, at?: DropPlacement) => ActionResult;
+  applyAiOperations: (operations: AiPatchOperation[]) => ActionResult;
   duplicateNode: (nodeId: string) => ActionResult;
   wrapNode: (nodeId: string) => ActionResult;
   moveNodeBy: (nodeId: string, delta: -1 | 1) => ActionResult;
@@ -235,6 +239,22 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         after: () => ({ selectedNodeId: node.id }),
       });
     },
+
+    insertAiNode: (node, at) => {
+      const target = at ?? defaultPlacement();
+      if (!target) return { ok: false, error: 'The project has no screens' };
+      return commit(ops.insertNode(get().project, target.parentId, node, target.index), {
+        after: () => ({ selectedNodeId: node.id }),
+      });
+    },
+
+    applyAiOperations: (operations) =>
+      commit(ops.applyAiOperations(get().project, operations), {
+        after: (project) => {
+          const selected = get().selectedNodeId;
+          return selected !== null && !locateNode(project, selected) ? { selectedNodeId: null } : {};
+        },
+      }),
 
     duplicateNode: (nodeId) => {
       const found = locateNode(get().project, nodeId);

@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Cloud, LayoutGrid, Pencil, Play, Redo2, Undo2, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Cloud, LayoutGrid, Pencil, Play, Redo2, Sparkles, Undo2, XCircle } from 'lucide-react';
 import type { AppTheme } from '@dhoop/schema';
 import dhoopLogo from '../assets/Dhoop Builder Sunset Logo_withou.webp';
 import { IconButton, Segmented, useCommitError } from '../ui/primitives';
@@ -12,11 +12,13 @@ import { hasSavedSession } from './cloudApi';
 import { useCloudStore } from './cloudStore';
 
 export function TopBar({
+  onOpenAi,
   onOpenThemes,
   onOpenFlow,
   onOpenCloud,
   onOpenDashboard,
 }: {
+  onOpenAi?: () => void;
   onOpenThemes?: () => void;
   onOpenFlow?: () => void;
   onOpenCloud?: () => void;
@@ -202,6 +204,15 @@ export function TopBar({
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
           )}
           <span>{diagnostics.length}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onOpenAi}
+          className="inline-flex h-8 items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-100"
+          title="Open AI Assistant"
+        >
+          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          AI
         </button>
         <button
           type="button"

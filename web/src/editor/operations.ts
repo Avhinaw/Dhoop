@@ -304,3 +304,45 @@ export function setTheme(project: Project, theme: AppTheme): EditResult {
     draft.theme = theme;
   });
 }
+
+export interface AiPatchOperationInput {
+  type: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode';
+  targetId: string;
+  patch?: Record<string, unknown>;
+  node?: Node;
+}
+
+/** Applies a batch of AI-generated patch operations atomically with full schema validation. */
+export function applyAiOperations(project: Project, operations: AiPatchOperationInput[]): EditResult {
+  if (operations.length === 0) return { ok: false, error: 'No AI operations to apply' };
+  return edit(project, (draft) => {
+    for (const op of operations) {
+      if (op.type === 'updateProps') {
+        const node = locateNode(draft, op.targetId)?.node;
+        if (!node) return `Node "${op.targetId}" not found`;
+        for (const [key, value] of Object.entries(op.patch ?? {})) {
+          if (value === undefined) delete node.props[key];
+          else node.props[key] = value;
+        }
+      } else if (op.type === 'updateStyle') {
+        const node = locateNode(draft, op.targetId)?.node;
+        if (!node) return `Node "${op.targetId}" not found`;
+        const style: Record<string, unknown> = node.style;
+        for (const [key, value] of Object.entries(op.patch ?? {})) {
+          if (value === undefined) delete style[key];
+          else style[key] = value;
+        }
+      } else if (op.type === 'addNode') {
+        const parent = locateNode(draft, op.targetId)?.node;
+        if (!parent) return `Parent node "${op.targetId}" not found`;
+        if (!op.node) return 'addNode operation is missing "node"';
+        parent.children.push(op.node);
+      } else if (op.type === 'removeNode') {
+        const found = locateNode(draft, op.targetId);
+        if (!found) return `Node "${op.targetId}" not found`;
+        if (!found.parent) return "A screen's root node can't be deleted";
+        found.parent.children.splice(found.index, 1);
+      }
+    }
+  });
+}

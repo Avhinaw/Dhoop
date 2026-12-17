@@ -19,6 +19,7 @@ import { Canvas } from './editor/canvas/Canvas';
 import { DragGhost } from './editor/canvas/DragGhost';
 import { useShortcuts } from './editor/shortcuts';
 import { TopBar } from './editor/TopBar';
+import { AiModal } from './editor/AiModal';
 import { CloudPanel } from './editor/CloudPanel';
 import { DiagnosticsDrawer } from './editor/DiagnosticsDrawer';
 import { FlowBuilder } from './editor/FlowBuilder';
@@ -50,6 +51,7 @@ export function App() {
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
   const [cloudOpen, setCloudOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [buildOpen, setBuildOpen] = useState(false);
   const [flowOpen, setFlowOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
@@ -193,6 +195,7 @@ export function App() {
       className="glass-app flex h-full flex-col bg-white text-stone-900"
     >
       <TopBar
+        onOpenAi={() => setAiOpen(true)}
         onOpenThemes={() => setThemesOpen(true)}
         onOpenFlow={() => setFlowOpen(true)}
         onOpenCloud={() => setCloudOpen(true)}
@@ -326,6 +329,15 @@ export function App() {
       </div>
 
       <DragGhost />
+      {aiOpen && (
+        <AiModal
+          onClose={() => setAiOpen(false)}
+          onOpenCloud={() => {
+            setAiOpen(false);
+            setCloudOpen(true);
+          }}
+        />
+      )}
       {cloudOpen && <CloudPanel onClose={() => setCloudOpen(false)} />}
       {flowOpen && <FlowBuilder onClose={() => setFlowOpen(false)} />}
       {themesOpen && <Templates onClose={() => setThemesOpen(false)} />}

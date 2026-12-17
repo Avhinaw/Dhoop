@@ -1,0 +1,529 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getComponent, locateNode } from '@dhoop/schema';
+import {
+  AlertCircle,
+  CheckCircle2,
+  LoaderCircle,
+  Send,
+  Sparkles,
+  Trash2,
+  Undo2,
+  Wand2,
+  X,
+} from 'lucide-react';
+import { Segmented } from '../ui/primitives';
+import {
+  generateAiUi,
+  getAiStatus,
+  type AiGenerateResponse,
+  type AiMessage,
+  type AiMode,
+  type AiStatusResponse,
+} from './aiApi';
+import { hasSavedSession } from './cloudApi';
+import { useEditorStore } from './store';
+
+interface AiChatEntry {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  mode: AiMode;
+  model?: string;
+  applied?: boolean;
+  applyError?: string;
+  response?: AiGenerateResponse;
+}
+
+const GENERATE_SUGGESTIONS = [
+  'Create a modern login card with email, password inputs, and a primary sign in button',
+  'Build a profile header with avatar, user name, bio text, and a 3-stat row',
+  'Design a product card with image, title, price badge, and Add to Cart button',
+];
+
+const EDIT_SUGGESTIONS = [
+  'Give this component rounded corners, soft padding, and a cleaner spacing gap',
+  'Restyle with a dark surface background and vibrant orange accent button',
+  'Add a concise subtitle text below the main heading',
+];
+
+export function AiModal({
+  onClose,
+  onOpenCloud,
+}: {
+  onClose: () => void;
+  onOpenCloud: () => void;
+}) {
+  const project = useEditorStore((s) => s.project);
+  const activeScreenId = useEditorStore((s) => s.activeScreenId);
+  const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
+  const canUndo = useEditorStore((s) => s.past.length > 0);
+  const insertAiNode = useEditorStore((s) => s.insertAiNode);
+  const applyAiOperations = useEditorStore((s) => s.applyAiOperations);
+  const undo = useEditorStore((s) => s.undo);
+
+  const theme = project.theme ?? 'light';
+  const signedIn = hasSavedSession();
+
+  const [mode, setMode] = useState<AiMode>(selectedNodeId ? 'edit' : 'generate');
+  const [prompt, setPrompt] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<AiStatusResponse | null>(null);
+  const [statusLoading, setStatusLoading] = useState(signedIn);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [entries, setEntries] = useState<AiChatEntry[]>([]);
+
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const listEndRef = useRef<HTMLDivElement>(null);
+
+  const activeScreen = useMemo(
+    () => project.screens.find((s) => s.id === activeScreenId) ?? project.screens[0],
+    [project.screens, activeScreenId],
+  );
+
+  const selected = useMemo(
+    () => (selectedNodeId ? locateNode(project, selectedNodeId) : undefined),
+    [project, selectedNodeId],
+  );
+
+  const targetContainerType = useMemo(() => {
+    if (selected) {
+      if (getComponent(selected.node.type)?.acceptsChildren) return selected.node.type;
+      if (selected.parent) return selected.parent.type;
+    }
+    return activeScreen?.root.type;
+  }, [selected, activeScreen]);
+
+  const editTargetNode = selected?.node ?? activeScreen?.root;
+
+  useEffect(() => {
+    if (!signedIn) {
+      setStatusLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setStatusLoading(true);
+    setStatusError(null);
+    getAiStatus()
+      .then((res) => {
+        if (!cancelled) setStatus(res);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setStatusError(err instanceof Error ? err.message : 'Failed to check AI status.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setStatusLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn]);
+
+  useEffect(() => {
+    listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [entries.length, loading]);
+
+  const submitPrompt = async (overridePrompt?: string) => {
+    const trimmed = (overridePrompt ?? prompt).trim();
+    if (!trimmed || loading) return;
+
+    if (!signedIn) {
+      setError('Sign in to use the AI Assistant.');
+      return;
+    }
+
+    setError(null);
+    if (!overridePrompt) setPrompt('');
+
+    const userEntry: AiChatEntry = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: trimmed,
+      mode,
+    };
+
+    const history: AiMessage[] = entries.slice(-10).map((e) => ({
+      role: e.role,
+      content: e.content,
+    }));
+
+    setEntries((prev) => [...prev, userEntry]);
+    setLoading(true);
+
+    try {
+      const response = await generateAiUi({
+        prompt: trimmed,
+        mode,
+        theme: {
+          mode: theme,
+          ...(project.designTokens ? { designTokens: project.designTokens } : {}),
+        },
+        screenName: activeScreen?.name,
+        ...(mode === 'generate' && targetContainerType ? { parentNodeType: targetContainerType } : {}),
+        ...(mode === 'edit' && editTargetNode
+          ? { selectedNode: editTargetNode as unknown as Record<string, unknown> }
+          : {}),
+        ...(history.length > 0 ? { history } : {}),
+      });
+
+      let applyResult: { ok: true } | { ok: false; error: string } = {
+        ok: false,
+        error: 'AI returned no applicable output.',
+      };
+
+      if (response.mode === 'generate' && response.node) {
+        applyResult = insertAiNode(response.node);
+      } else if (response.mode === 'edit' && response.operations?.length) {
+        applyResult = applyAiOperations(response.operations);
+      }
+
+      const assistantEntry: AiChatEntry = {
+        id: `assistant-${Date.now()}`,
+        role: 'assistant',
+        content: response.summary,
+        mode: response.mode,
+        model: response.model,
+        applied: applyResult.ok,
+        applyError: applyResult.ok ? undefined : applyResult.error,
+        response,
+      };
+      setEntries((prev) => [...prev, assistantEntry]);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'AI request failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReapply = (entry: AiChatEntry) => {
+    const res = entry.response;
+    if (!res) return;
+    const result =
+      res.mode === 'generate' && res.node
+        ? insertAiNode(res.node)
+        : res.mode === 'edit' && res.operations?.length
+          ? applyAiOperations(res.operations)
+          : { ok: false as const, error: 'Nothing to apply.' };
+
+    setEntries((prev) =>
+      prev.map((item) =>
+        item.id === entry.id
+          ? { ...item, applied: result.ok, applyError: result.ok ? undefined : result.error }
+          : item,
+      ),
+    );
+  };
+
+  const suggestions = mode === 'generate' ? GENERATE_SUGGESTIONS : EDIT_SUGGESTIONS;
+  const aiDisabled = !signedIn || status?.enabled === false;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="AI Assistant"
+      tabIndex={-1}
+      data-editor-theme={theme}
+      ref={(el) => {
+        if (el && !el.contains(document.activeElement)) inputRef.current?.focus();
+      }}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Escape') onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+    >
+      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3.5 dark:border-stone-800">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-white">
+              <Sparkles className="h-4 w-4" aria-hidden />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold leading-tight">AI Assistant</h2>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                Generate components or edit the selected node with natural language
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {signedIn && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                  statusLoading
+                    ? 'border-stone-200 bg-stone-50 text-stone-600'
+                    : status?.enabled
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border-amber-200 bg-amber-50 text-amber-800'
+                }`}
+              >
+                {statusLoading ? (
+                  <>
+                    <LoaderCircle className="h-3 w-3 animate-spin" aria-hidden />
+                    Checking AI…
+                  </>
+                ) : status?.enabled ? (
+                  <>
+                    <CheckCircle2 className="h-3 w-3" aria-hidden />
+                    {status.model}
+                  </>
+                ) : (
+                  <>
+                    <AlertCircle className="h-3 w-3" aria-hidden />
+                    Unavailable
+                  </>
+                )}
+              </span>
+            )}
+
+            {entries.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEntries([]);
+                  setError(null);
+                }}
+                title="Clear conversation"
+                className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs text-stone-500 transition hover:bg-stone-100 hover:text-stone-800"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close AI Assistant"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100 hover:text-stone-900"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        </div>
+
+        {/* Mode & Context Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-stone-50/70 px-5 py-2.5 dark:border-stone-800 dark:bg-stone-900/60">
+          <div className="w-52">
+            <Segmented<AiMode>
+              label="AI mode"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: 'generate', title: 'Generate new UI components', label: 'Generate' },
+                { value: 'edit', title: 'Edit selected component or screen', label: 'Edit' },
+              ]}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-600 dark:text-stone-300">
+            {activeScreen && (
+              <span className="rounded-md border border-stone-200 bg-white px-2 py-0.5 dark:border-stone-700 dark:bg-stone-800">
+                Screen: <strong>{activeScreen.name}</strong>
+              </span>
+            )}
+            {mode === 'generate' ? (
+              <span className="rounded-md border border-stone-200 bg-white px-2 py-0.5 dark:border-stone-700 dark:bg-stone-800">
+                Insert into: <strong>{targetContainerType ?? 'Screen'}</strong>
+              </span>
+            ) : (
+              <span className="rounded-md border border-stone-200 bg-white px-2 py-0.5 dark:border-stone-700 dark:bg-stone-800">
+                Target: <strong>{editTargetNode ? `${editTargetNode.type} (${editTargetNode.id})` : 'None'}</strong>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Auth or Server Status Banner */}
+        {!signedIn && (
+          <div className="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-900">
+            <span>Sign in to your cloud account to use the AI Assistant.</span>
+            <button
+              type="button"
+              onClick={onOpenCloud}
+              className="shrink-0 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-orange-700"
+            >
+              Sign in
+            </button>
+          </div>
+        )}
+
+        {signedIn && status && !status.enabled && (
+          <div className="border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-900">
+            AI assistant is not configured on the API server (missing <code>GEMINI_API_KEY</code>).
+          </div>
+        )}
+
+        {statusError && (
+          <div className="border-b border-red-200 bg-red-50 px-5 py-2 text-xs text-red-700">
+            {statusError}
+          </div>
+        )}
+
+        {/* Chat / History Area */}
+        <div className="min-h-[240px] flex-1 space-y-3 overflow-y-auto px-5 py-4">
+          {entries.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center py-6 text-center">
+              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
+                <Wand2 className="h-5 w-5" aria-hidden />
+              </div>
+              <p className="text-sm font-medium text-stone-800 dark:text-stone-200">
+                {mode === 'generate'
+                  ? 'Describe a component or layout to build'
+                  : 'Describe how to modify the selected component'}
+              </p>
+              <p className="mt-1 max-w-md text-xs text-stone-500">
+                {mode === 'generate'
+                  ? 'The generated component tree is validated against the Dhoop schema and inserted directly onto your canvas.'
+                  : 'AI will patch props, styles, or child nodes on your target component.'}
+              </p>
+
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    disabled={aiDisabled || loading}
+                    onClick={() => void submitPrompt(suggestion)}
+                    className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-left text-xs text-stone-700 transition hover:border-orange-300 hover:bg-orange-50/70 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            entries.map((entry) => (
+              <div
+                key={entry.id}
+                className={`flex ${entry.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                <div
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                    entry.role === 'user'
+                      ? 'bg-orange-600 text-white'
+                      : 'border border-stone-200 bg-stone-50 text-stone-800 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'
+                  }`}
+                >
+                  <p>{entry.content}</p>
+
+                  {entry.role === 'assistant' && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-stone-200/70 pt-2 text-[11px] dark:border-stone-700/70">
+                      {entry.applied ? (
+                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                          <CheckCircle2 className="h-3 w-3" aria-hidden />
+                          Applied to canvas
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 font-medium text-red-600">
+                          <AlertCircle className="h-3 w-3" aria-hidden />
+                          {entry.applyError ?? 'Not applied'}
+                        </span>
+                      )}
+
+                      {entry.response && (
+                        <button
+                          type="button"
+                          onClick={() => handleReapply(entry)}
+                          className="rounded border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200"
+                        >
+                          {entry.applied ? 'Apply again' : 'Retry apply'}
+                        </button>
+                      )}
+
+                      {entry.applied && canUndo && (
+                        <button
+                          type="button"
+                          onClick={undo}
+                          className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200"
+                        >
+                          <Undo2 className="h-3 w-3" aria-hidden />
+                          Undo
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+
+          {loading && (
+            <div className="flex justify-start">
+              <div className="inline-flex items-center gap-2 rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300">
+                <LoaderCircle className="h-3.5 w-3.5 animate-spin text-orange-600" aria-hidden />
+                {mode === 'generate' ? 'Generating component tree…' : 'Applying AI edits…'}
+              </div>
+            </div>
+          )}
+          <div ref={listEndRef} />
+        </div>
+
+        {/* Error Banner */}
+        {error && (
+          <div
+            role="alert"
+            className="mx-5 mb-2 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+          >
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="flex-1">{error}</span>
+          </div>
+        )}
+
+        {/* Prompt Input */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submitPrompt();
+          }}
+          className="border-t border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-950"
+        >
+          <div className="flex items-end gap-2">
+            <textarea
+              ref={inputRef}
+              rows={2}
+              maxLength={4000}
+              value={prompt}
+              disabled={aiDisabled || loading}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  void submitPrompt();
+                }
+              }}
+              placeholder={
+                mode === 'generate'
+                  ? 'Describe the UI to generate (e.g., "A modern pricing card with 3 tiers")…'
+                  : 'Describe the change to apply (e.g., "Make it rounded with a dark background")…'
+              }
+              className="min-h-[54px] flex-1 resize-none rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+            />
+            <button
+              type="submit"
+              disabled={aiDisabled || loading || !prompt.trim()}
+              className="inline-flex h-[54px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-4 text-xs font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loading ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Send className="h-4 w-4" aria-hidden />
+              )}
+              {mode === 'generate' ? 'Generate' : 'Apply'}
+            </button>
+          </div>
+          <div className="mt-1.5 flex items-center justify-between text-[11px] text-stone-400">
+            <span>Press Enter to send, Shift+Enter for new line</span>
+            <span>{prompt.length}/4000</span>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

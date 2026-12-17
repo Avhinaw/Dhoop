@@ -1,0 +1,50 @@
+import type { Node } from '@dhoop/schema';
+import { apiRequest } from './cloudApi';
+
+export type AiMode = 'generate' | 'edit';
+
+export interface AiMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AiGenerateRequest {
+  prompt: string;
+  mode?: AiMode;
+  theme?: Record<string, unknown>;
+  screenName?: string;
+  selectedNode?: Record<string, unknown>;
+  parentNodeType?: string;
+  history?: AiMessage[];
+}
+
+export interface AiPatchOperation {
+  type: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode';
+  targetId: string;
+  patch?: Record<string, unknown>;
+  node?: Node;
+}
+
+export interface AiGenerateResponse {
+  mode: AiMode;
+  summary: string;
+  node?: Node;
+  operations?: AiPatchOperation[];
+  model: string;
+}
+
+export interface AiStatusResponse {
+  enabled: boolean;
+  model: string;
+}
+
+export function getAiStatus(): Promise<AiStatusResponse> {
+  return apiRequest<AiStatusResponse>('/ai/status');
+}
+
+export function generateAiUi(payload: AiGenerateRequest): Promise<AiGenerateResponse> {
+  return apiRequest<AiGenerateResponse>('/ai/generate', {
+    method: 'POST',
+    body: payload,
+  });
+}
