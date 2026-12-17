@@ -13,7 +13,8 @@ import {
 } from './cloudApi';
 import { useCloudStore } from './cloudStore';
 import { useEditorStore } from './store';
-import { buildCommerceTemplate } from './templates/commerceApp';
+import { buildCommerceTemplate, type FullAppTemplate } from './templates/commerceApp';
+import { buildSocialTemplate } from './templates/socialApp';
 
 export type DashboardTab = 'projects' | 'templates' | 'builds' | 'project';
 
@@ -129,11 +130,18 @@ export function WorkspaceDashboard({
     }
   };
 
-  const useShopWaveTemplate = () => {
-    const template = buildCommerceTemplate(['#f7f7fb', '#ffffff', '#16161d', '#6d4aff'], 'light');
+  const loadTemplate = (template: FullAppTemplate) => {
     useEditorStore.getState().replaceProject({ schemaVersion: 1, ...template });
     useCloudStore.getState().setActiveProject(null);
     onBackToEditor();
+  };
+
+  const useShopWaveTemplate = () => {
+    loadTemplate(buildCommerceTemplate(['#f7f7fb', '#ffffff', '#16161d', '#6d4aff'], 'light'));
+  };
+
+  const useInstaVibeTemplate = () => {
+    loadTemplate(buildSocialTemplate(['#f7f7fb', '#ffffff', '#16161d', '#dd2a7b'], 'light'));
   };
 
   return (
@@ -306,6 +314,25 @@ export function WorkspaceDashboard({
                     className="mt-4 rounded-lg bg-orange-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-700"
                   >
                     Use ShopWave Template
+                  </button>
+                </article>
+                <article className="rounded-2xl border border-pink-200 bg-gradient-to-br from-pink-50 to-white p-5 shadow-sm">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-pink-600" />
+                    <span className="rounded-full bg-pink-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      12 Screens
+                    </span>
+                  </div>
+                  <h2 className="mt-2 text-base font-bold text-stone-900">InstaVibe Social</h2>
+                  <p className="mt-1 text-xs text-stone-600">
+                    Instagram-style social media app with stories, home feed, explore, reels, comments, DMs, post composer, notifications, saved, and profile.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={useInstaVibeTemplate}
+                    className="mt-4 rounded-lg bg-pink-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-pink-700"
+                  >
+                    Use InstaVibe Template
                   </button>
                 </article>
               </div>

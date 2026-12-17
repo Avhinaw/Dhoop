@@ -4,6 +4,7 @@ import type { Node } from '@dhoop/schema';
 import { useCloudStore } from './cloudStore';
 import { useEditorStore } from './store';
 import { buildCommerceTemplate, type PaletteColors } from './templates/commerceApp';
+import { buildSocialTemplate } from './templates/socialApp';
 
 /** Each palette is [background, card, text, accent]. Values stay unique so recolouring can map them. */
 const PALETTES: Record<string, string[]> = {
@@ -58,7 +59,11 @@ export function Templates({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('');
   const colors = PALETTES[theme]! as unknown as PaletteColors;
   const themeMode = theme === 'Midnight' ? 'dark' : 'light';
-  const commerce = useMemo(() => buildCommerceTemplate(colors, themeMode), [colors, themeMode]);
+  const fullTemplate = useMemo(() => {
+    if (picked === 'ShopWave') return buildCommerceTemplate(colors, themeMode);
+    if (picked === 'InstaVibe') return buildSocialTemplate(colors, themeMode);
+    return null;
+  }, [picked, colors, themeMode]);
   const [bg, card, ink, accent] = colors;
 
   const load = (change: object) => {
@@ -99,13 +104,22 @@ export function Templates({ onClose }: { onClose: () => void }) {
           ShopWave
           <span className="rounded-full bg-orange-600 px-1.5 py-0.5 text-[10px] font-semibold">12 screens</span>
         </button>
+        <button
+          type="button"
+          aria-pressed={picked === 'InstaVibe'}
+          onClick={() => setPicked('InstaVibe')}
+          className={`${pill} flex items-center gap-1.5 ${picked === 'InstaVibe' ? 'ring-2 ring-white' : ''}`}
+        >
+          InstaVibe
+          <span className="rounded-full bg-pink-600 px-1.5 py-0.5 text-[10px] font-semibold">12 screens</span>
+        </button>
         {Object.keys(APPS).map((name) => (
           <button key={name} type="button" aria-pressed={picked === name} onClick={() => setPicked(name)} className={`${pill} ${picked === name ? 'ring-2 ring-white' : ''}`}>{name}</button>
         ))}
       </div>
       <div className="flex flex-wrap justify-center gap-4">
-        {picked === 'ShopWave' ? (
-          commerce.screens.map((scr) => (
+        {fullTemplate ? (
+          fullTemplate.screens.map((scr) => (
             <figure key={scr.id} className="m-0">
               <div
                 className="relative h-96 w-48 overflow-hidden"
@@ -115,7 +129,7 @@ export function Templates({ onClose }: { onClose: () => void }) {
                   className="pointer-events-none origin-top-left"
                   style={{ width: 375, height: 760, transform: 'scale(0.49)' }}
                 >
-                  <NodeRenderer node={scr.root} theme={commerce.theme} root />
+                  <NodeRenderer node={scr.root} theme={fullTemplate.theme} root />
                 </div>
               </div>
               <figcaption className="mt-2 text-center text-xs">{scr.name}</figcaption>
@@ -139,8 +153,8 @@ export function Templates({ onClose }: { onClose: () => void }) {
           type="button"
           className={`${pill} bg-orange-600`}
           onClick={() => {
-            if (picked === 'ShopWave') {
-              load(commerce);
+            if (fullTemplate) {
+              load(fullTemplate);
             } else {
               load({
                 name: `${picked} app`,

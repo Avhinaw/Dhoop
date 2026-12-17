@@ -35,7 +35,7 @@ describe('ShopWave 12-screen app theme', () => {
     const onClose = vi.fn();
     render(<Templates onClose={onClose} />);
 
-    expect(screen.getByText('12 screens')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /ShopWave.*12 screens/i })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Replace my app with ShopWave' }));
 
     const state = useEditorStore.getState();
