@@ -52,6 +52,13 @@ export class AiGenerateRequestDto {
   @MaxLength(100)
   screenName?: string;
 
+  @ApiPropertyOptional({ type: [String], description: 'Existing screen IDs in the project for navigateTo wiring' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  screenIds?: string[];
+
   @ApiPropertyOptional({ description: 'Currently selected node JSON (required/helpful in edit mode)' })
   @IsOptional()
   @IsObject()

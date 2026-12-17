@@ -30,7 +30,12 @@ const noop = (): void => {};
 
 export const imageRenderer = defineRenderer(ImageComponent, ({ props, style, theme }) =>
   props.source ? (
-    <RNImage source={{ uri: props.source }} accessibilityLabel={props.accessibilityLabel} style={style} />
+    <RNImage
+      source={{ uri: props.source }}
+      accessibilityLabel={props.accessibilityLabel}
+      resizeMode={props.resizeMode}
+      style={(style?.overflow === 'scroll' ? { ...style, overflow: 'hidden' } : style) as never}
+    />
   ) : (
     <RNView
       accessibilityLabel={props.accessibilityLabel || 'Image placeholder'}

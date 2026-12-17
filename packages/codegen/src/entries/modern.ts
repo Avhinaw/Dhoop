@@ -147,6 +147,18 @@ const IONICON_MAP: Record<string, string> = {
   check: 'checkmark',
   plus: 'add',
   'arrow-right': 'arrow-forward',
+  comment: 'chatbubble-outline',
+  bookmark: 'bookmark-outline',
+  share: 'share-outline',
+  camera: 'camera-outline',
+  play: 'play',
+  pause: 'pause',
+  'more-horizontal': 'ellipsis-horizontal',
+  'chevron-left': 'chevron-back',
+  close: 'close',
+  lock: 'lock-closed-outline',
+  edit: 'create-outline',
+  trash: 'trash-outline',
 };
 
 export const iconCodegen = defineCodegen(IconComponent, [], ({ props, styleAttrs }) => ({

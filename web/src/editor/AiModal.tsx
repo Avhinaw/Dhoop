@@ -161,6 +161,7 @@ export function AiModal({
           ...(project.designTokens ? { designTokens: project.designTokens } : {}),
         },
         screenName: activeScreen?.name,
+        screenIds: project.screens.map((s) => s.id),
         ...(mode === 'generate' && targetContainerType ? { parentNodeType: targetContainerType } : {}),
         ...(mode === 'edit' && editTargetNode
           ? { selectedNode: editTargetNode as unknown as Record<string, unknown> }

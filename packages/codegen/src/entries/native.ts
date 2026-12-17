@@ -37,6 +37,7 @@ export const imageCodegen = defineCodegen(ImageComponent, ['Image', 'Text', 'Vie
     attrs: [
       `source={{ uri: ${JSON.stringify(props.source)} }}`,
       ...attr('accessibilityLabel', props.accessibilityLabel),
+      ...attr('resizeMode', props.resizeMode),
       ...styleAttrs,
     ],
     children: [],

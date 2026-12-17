@@ -4,13 +4,18 @@ import { defineComponent } from './define';
 export const Image = defineComponent({
   type: 'Image',
   label: 'Image',
-  propsSchema: z.object({ source: z.string().optional(), accessibilityLabel: z.string().optional() }).strict(),
+  propsSchema: z.object({
+    source: z.string().optional(),
+    accessibilityLabel: z.string().optional(),
+    resizeMode: z.enum(['cover', 'contain', 'stretch', 'center']).optional(),
+  }).strict(),
   defaultProps: {},
   defaultStyle: { width: 160, height: 100 },
   acceptsChildren: false,
   fields: [
     { kind: 'text', key: 'source', label: 'Image URL' },
     { kind: 'text', key: 'accessibilityLabel', label: 'Accessibility label' },
+    { kind: 'select', key: 'resizeMode', label: 'Resize mode', options: ['cover', 'contain', 'stretch', 'center'] },
   ],
 });
 

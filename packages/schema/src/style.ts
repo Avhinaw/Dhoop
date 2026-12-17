@@ -40,8 +40,12 @@ export const styleSchema = z
     alignSelf: z.enum(['auto', 'flex-start', 'center', 'flex-end', 'stretch', 'baseline']),
     gap: space,
     width: size,
+    minWidth: size,
     maxWidth: size,
     height: size,
+    minHeight: size,
+    maxHeight: size,
+    aspectRatio: z.number().positive(),
 
     // Free-form positioning (absolute children are placed relative to their parent)
     position: z.enum(['relative', 'absolute']),
@@ -49,6 +53,7 @@ export const styleSchema = z
     right: z.number(),
     bottom: z.number(),
     left: z.number(),
+    zIndex: z.number().int(),
 
     // Spacing
     padding: space,
@@ -72,6 +77,7 @@ export const styleSchema = z
     backgroundGradientEnd: color,
     backgroundGradientDirection: z.enum(['vertical', 'horizontal', 'diagonal', 'diagonalReverse']),
     opacity: z.number().min(0).max(1),
+    overflow: z.enum(['visible', 'hidden', 'scroll']),
     borderRadius: space,
     borderTopLeftRadius: space,
     borderTopRightRadius: space,

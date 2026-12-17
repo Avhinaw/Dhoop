@@ -140,7 +140,7 @@ describe('updateStyle', () => {
   it('rejects invalid style values and unknown keys', () => {
     const before = state().project;
     expect(state().updateStyle('title', { backgroundColor: 'red' }).ok).toBe(false);
-    expect(state().updateStyle('title', { zIndex: 5 }).ok).toBe(false);
+    expect(state().updateStyle('title', { bogusStyleKey: 5 }).ok).toBe(false);
     expect(state().project).toBe(before);
   });
 });

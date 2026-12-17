@@ -13,6 +13,7 @@ export interface AiGenerateRequest {
   mode?: AiMode;
   theme?: Record<string, unknown>;
   screenName?: string;
+  screenIds?: string[];
   selectedNode?: Record<string, unknown>;
   parentNodeType?: string;
   history?: AiMessage[];

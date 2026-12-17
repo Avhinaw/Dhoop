@@ -197,7 +197,7 @@ export class AiService {
       '1. Output ONLY valid JSON. No markdown fences, no commentary outside JSON.',
       '2. Every node MUST have: "id" (non-empty string), "type" (from the allowed list), "props" (object), "style" (object), and "children" (array).',
       '3. Components with acceptsChildren: false MUST have "children": [].',
-      '4. Use ONLY style keys listed in STYLE_FIELDS. Colors must be hex (#RRGGBB or #RRGGBBAA), rgb/rgba, or named colors.',
+      '4. Use ONLY style keys listed in STYLE_FIELDS. Colors must be hex (#RGB, #RRGGBB, or #RRGGBBAA), rgb()/rgba(), or "transparent" (do not use named colors like "white" or "red").',
       '5. Use clean spacing, padding, gap, borderRadius, and colors matching the provided theme when given.',
       '',
       outputFormat,
@@ -211,6 +211,7 @@ export class AiService {
   private buildUserPrompt(dto: AiGenerateRequestDto, mode: AiMode): string {
     const parts: string[] = [`Mode: ${mode}`, `User request: ${dto.prompt}`];
     if (dto.screenName) parts.push(`Active screen: ${dto.screenName}`);
+    if (dto.screenIds?.length) parts.push(`Existing screen IDs (for navigateTo): ${JSON.stringify(dto.screenIds)}`);
     if (dto.parentNodeType) parts.push(`Target parent container type: ${dto.parentNodeType}`);
     if (dto.theme) parts.push(`App theme: ${JSON.stringify(dto.theme)}`);
     if (dto.selectedNode) parts.push(`Selected node context: ${JSON.stringify(dto.selectedNode)}`);
