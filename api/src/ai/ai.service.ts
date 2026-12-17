@@ -105,7 +105,13 @@ export class AiService {
 
   private getClient(): GoogleGenAI {
     if (!this.client) {
-      this.client = new GoogleGenAI({ apiKey: this.apiKey! });
+      const configuredVersion = this.config.get<string>('AI_API_VERSION')?.trim();
+      const apiVersion =
+        configuredVersion || (/-(preview|exp)\b/i.test(this.model) ? 'v1beta' : undefined);
+      this.client = new GoogleGenAI({
+        apiKey: this.apiKey!,
+        ...(apiVersion ? { apiVersion } : {}),
+      });
     }
     return this.client;
   }
