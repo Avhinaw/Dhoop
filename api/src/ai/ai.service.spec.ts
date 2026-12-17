@@ -167,4 +167,41 @@ describe('AiService', () => {
       patch: { title: 'Continue' },
     });
   });
+
+  it('includes screenIds in prompt context and forbids named colors in system instruction', async () => {
+    const service = new AiService(
+      makeConfig({ GEMINI_API_KEY: 'test-key', AI_MODEL: 'gemini-2.5-flash' }),
+    );
+
+    const mockGenerateContent = jest.fn().mockResolvedValue({
+      text: JSON.stringify({
+        summary: 'Added profile nav button',
+        node: {
+          id: 'nav-btn',
+          type: 'Button',
+          props: { title: 'Go to Profile', navigateTo: 'ig-profile' },
+          style: {},
+          children: [],
+        },
+      }),
+    });
+
+    (service as unknown as { client: unknown }).client = {
+      models: { generateContent: mockGenerateContent },
+    };
+
+    await service.generate({
+      prompt: 'Add a button to open Profile',
+      screenName: 'Feed',
+      screenIds: ['ig-feed', 'ig-profile'],
+    });
+
+    const callArg = mockGenerateContent.mock.calls[0]?.[0] as {
+      contents: Array<{ parts: Array<{ text: string }> }>;
+      config: { systemInstruction: string };
+    };
+    expect(callArg.config.systemInstruction).toContain('do not use named colors');
+    const lastUserMessage = callArg.contents[callArg.contents.length - 1]?.parts[0]?.text ?? '';
+    expect(lastUserMessage).toContain('Existing screen IDs (for navigateTo): ["ig-feed","ig-profile"]');
+  });
 });

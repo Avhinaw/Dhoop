@@ -107,6 +107,10 @@ describe('AiModal', () => {
     const project = useEditorStore.getState().project;
     expect(locateNode(project, 'ai-card-1')).toBeTruthy();
     expect(locateNode(project, 'ai-title-1')?.node.props.text).toBe('Welcome!');
+
+    const generateCall = fetchMock.mock.calls[1];
+    const sentBody = JSON.parse(String(generateCall?.[1]?.body)) as { screenIds?: string[] };
+    expect(sentBody.screenIds).toEqual(project.screens.map((s) => s.id));
   });
 
   it('applies edit operations to the selected node', async () => {
