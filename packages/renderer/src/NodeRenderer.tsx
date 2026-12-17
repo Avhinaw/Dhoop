@@ -142,6 +142,25 @@ function displayValue(value: unknown): string {
   return JSON.stringify(value);
 }
 
+function interpolateItemNode(node: Node, item: unknown, index: number): Node {
+  const replaceTokens = (raw: string): string =>
+    raw.replace(/\{\{item(?:\.([^}]+))?\}\}/g, (_match, path?: string) => {
+      if (!path) return displayValue(item);
+      return displayValue(apiValue(item, path.trim()));
+    });
+
+  const nextProps: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(node.props)) {
+    nextProps[k] = typeof v === 'string' ? replaceTokens(v) : v;
+  }
+  return {
+    ...node,
+    id: `${node.id}__item_${index}`,
+    props: nextProps,
+    children: node.children.map((child) => interpolateItemNode(child, item, index)),
+  };
+}
+
 function renderNode(
   node: Node,
   editor: EditorOptions | undefined,
@@ -155,11 +174,16 @@ function renderNode(
   if (!editor) {
     const override = runtime.inputValues[`__visible:${node.id}`];
     if (override === 'false') return null;
-    if (node.type === 'Modal' && override !== 'true' && node.props.visible === false) return null;
+    if ((node.type === 'Modal' || node.type === 'BottomSheet') && override !== 'true' && node.props.visible === false) return null;
   }
   if (node.visibilityCondition) {
-    const { requestId, path } = node.visibilityCondition;
-    if (!evaluateApiCondition(node.visibilityCondition, apiValue(runtime.apiData[requestId], path))) return null;
+    const cond = node.visibilityCondition as { requestId?: string; path?: string; variableId?: string };
+    const actual = cond.variableId
+      ? runtime.variables?.[cond.variableId]
+      : cond.requestId
+        ? apiValue(runtime.apiData[cond.requestId], cond.path ?? '$')
+        : undefined;
+    if (!evaluateApiCondition(node.visibilityCondition, actual)) return null;
   }
   const component = getComponent(node.type);
   if (!component) {
@@ -170,7 +194,16 @@ function renderNode(
     return <ErrorPlaceholder message={`No renderer for "${node.type}"`} />;
   }
   const childFlexDirection = node.style.flexDirection ?? component.defaultStyle.flexDirection ?? 'column';
-  const children = node.children.map((child) => (
+  let effectiveChildrenNodes = node.children;
+  if (!editor && node.type === 'Repeater' && typeof node.props.requestId === 'string' && node.props.requestId) {
+    const rawList = apiValue(runtime.apiData[node.props.requestId], typeof node.props.path === 'string' ? node.props.path : '$');
+    if (Array.isArray(rawList)) {
+      effectiveChildrenNodes = rawList.flatMap((item, index) =>
+        node.children.map((child) => interpolateItemNode(child, item, index)),
+      );
+    }
+  }
+  const children = effectiveChildrenNodes.map((child) => (
     <NodeRenderer
       key={child.id}
       node={child}

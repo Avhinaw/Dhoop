@@ -15,6 +15,7 @@ export interface RenderProps<TProps> {
 
 export interface RendererRuntime {
   apiData: Record<string, unknown>;
+  variables?: Record<string, unknown>;
   inputValues: Record<string, string>;
   onInputChange: (nodeId: string, value: string) => void;
   onApiPress: (nodeId: string) => void;

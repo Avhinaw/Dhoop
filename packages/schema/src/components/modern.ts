@@ -213,6 +213,7 @@ export const Icon = defineComponent({
       ]),
       size: z.number().min(12).max(96),
       color: z.string().min(1),
+      navigateTo: z.string().min(1).optional(),
     })
     .strict(),
   defaultProps: {
@@ -258,5 +259,170 @@ export const Icon = defineComponent({
     },
     { kind: 'number', key: 'size', label: 'Size' },
     { kind: 'color', key: 'color', label: 'Color' },
+  ],
+});
+
+export const Repeater = defineComponent({
+  type: 'Repeater',
+  label: 'Repeater',
+  category: 'Layout',
+  description: 'Repeats its child template for each item in an API response array.',
+  propsSchema: z
+    .object({
+      requestId: z.string().optional(),
+      path: z.string().optional(),
+      emptyText: z.string().optional(),
+    })
+    .strict(),
+  defaultProps: {
+    path: '$',
+    emptyText: 'No items yet',
+  },
+  defaultStyle: {
+    gap: 10,
+  },
+  acceptsChildren: true,
+  fields: [
+    { kind: 'text', key: 'requestId', label: 'API request ID' },
+    { kind: 'text', key: 'path', label: 'Array JSON path' },
+    { kind: 'text', key: 'emptyText', label: 'Empty state text' },
+  ],
+});
+
+export const Tabs = defineComponent({
+  type: 'Tabs',
+  label: 'Tabs',
+  category: 'Layout',
+  description: 'Segmented horizontal tab bar for switching views or filters.',
+  propsSchema: z
+    .object({
+      tabs: z.string().min(1),
+      activeIndex: z.number().int().min(0),
+      accentColor: z.string().min(1),
+    })
+    .strict(),
+  defaultProps: {
+    tabs: 'Posts, Reels, Tagged',
+    activeIndex: 0,
+    accentColor: '#6d4aff',
+  },
+  defaultStyle: {
+    width: '100%',
+  },
+  acceptsChildren: false,
+  fields: [
+    { kind: 'text', key: 'tabs', label: 'Tabs (comma-separated)' },
+    { kind: 'number', key: 'activeIndex', label: 'Active index' },
+    { kind: 'color', key: 'accentColor', label: 'Active color' },
+  ],
+});
+
+export const BottomSheet = defineComponent({
+  type: 'BottomSheet',
+  label: 'Bottom sheet',
+  category: 'Layout',
+  description: 'A bottom-docked drawer surface for menus, comments, or filters.',
+  propsSchema: z
+    .object({
+      title: z.string(),
+      visible: z.boolean(),
+    })
+    .strict(),
+  defaultProps: {
+    title: 'Options',
+    visible: true,
+  },
+  defaultStyle: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 16,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  acceptsChildren: true,
+  fields: [
+    { kind: 'text', key: 'title', label: 'Title' },
+    { kind: 'boolean', key: 'visible', label: 'Visible' },
+  ],
+});
+
+export const Carousel = defineComponent({
+  type: 'Carousel',
+  label: 'Carousel',
+  category: 'Media',
+  description: 'Horizontal swipeable container for stories, photos, or cards.',
+  propsSchema: z
+    .object({
+      showsIndicators: z.boolean(),
+      itemWidth: z.number().min(80).max(400),
+    })
+    .strict(),
+  defaultProps: {
+    showsIndicators: true,
+    itemWidth: 260,
+  },
+  defaultStyle: {
+    gap: 12,
+  },
+  acceptsChildren: true,
+  fields: [
+    { kind: 'boolean', key: 'showsIndicators', label: 'Show indicators' },
+    { kind: 'number', key: 'itemWidth', label: 'Item width' },
+  ],
+});
+
+export const Checkbox = defineComponent({
+  type: 'Checkbox',
+  label: 'Checkbox',
+  category: 'Form',
+  description: 'A checkable box with a label for tasks, terms, or filters.',
+  propsSchema: z
+    .object({
+      label: z.string(),
+      checked: z.boolean(),
+      color: z.string().min(1),
+    })
+    .strict(),
+  defaultProps: {
+    label: 'Accept terms',
+    checked: false,
+    color: '#6d4aff',
+  },
+  defaultStyle: {},
+  acceptsChildren: false,
+  fields: [
+    { kind: 'text', key: 'label', label: 'Label' },
+    { kind: 'boolean', key: 'checked', label: 'Checked' },
+    { kind: 'color', key: 'color', label: 'Accent color' },
+  ],
+});
+
+export const Select = defineComponent({
+  type: 'Select',
+  label: 'Select',
+  category: 'Form',
+  description: 'A dropdown selector for picking one option from a list.',
+  propsSchema: z
+    .object({
+      placeholder: z.string(),
+      options: z.string().min(1),
+      selected: z.string().optional(),
+    })
+    .strict(),
+  defaultProps: {
+    placeholder: 'Choose an option',
+    options: 'Public, Friends Only, Private',
+    selected: 'Public',
+  },
+  defaultStyle: {
+    width: '100%',
+  },
+  acceptsChildren: false,
+  fields: [
+    { kind: 'text', key: 'placeholder', label: 'Placeholder' },
+    { kind: 'text', key: 'options', label: 'Options (comma-separated)' },
+    { kind: 'text', key: 'selected', label: 'Selected value' },
   ],
 });

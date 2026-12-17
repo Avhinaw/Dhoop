@@ -15,33 +15,40 @@ import { defineCodegen } from '../define';
 import { attr, type JsxChild, type JsxElement } from '../jsx';
 import { mergeStyleAttrs } from '../styles';
 
-export const imageCodegen = defineCodegen(ImageComponent, ['Image', 'Text', 'View'], ({ props, styleAttrs, theme }) => {
-  if (!props.source) {
+export const imageCodegen = defineCodegen(ImageComponent, ['Image', 'Pressable', 'Text', 'View'], ({ props, styleAttrs, theme }) => {
+  const imageNode: JsxElement = !props.source
+    ? {
+        tag: 'View',
+        attrs: mergeStyleAttrs(
+          styleAttrs,
+          `{ alignItems: "center", justifyContent: "center", backgroundColor: ${JSON.stringify(theme === 'dark' ? '#292524' : '#e7e5e4')} }`,
+        ),
+        children: [
+          {
+            tag: 'Text',
+            attrs: theme === 'dark' ? ['style={{ color: "#fafaf9" }}'] : [],
+            children: ['Image'],
+          },
+        ],
+      }
+    : {
+        tag: 'Image',
+        attrs: [
+          `source={{ uri: ${JSON.stringify(props.source)} }}`,
+          ...attr('accessibilityLabel', props.accessibilityLabel),
+          ...attr('resizeMode', props.resizeMode),
+          ...styleAttrs,
+        ],
+        children: [],
+      };
+  if (props.navigateTo) {
     return {
-      tag: 'View',
-      attrs: mergeStyleAttrs(
-        styleAttrs,
-        `{ alignItems: "center", justifyContent: "center", backgroundColor: ${JSON.stringify(theme === 'dark' ? '#292524' : '#e7e5e4')} }`,
-      ),
-      children: [
-        {
-          tag: 'Text',
-          attrs: theme === 'dark' ? ['style={{ color: "#fafaf9" }}'] : [],
-          children: ['Image'],
-        },
-      ],
+      tag: 'Pressable',
+      attrs: [`onPress={() => navigate(${JSON.stringify(props.navigateTo)})}`],
+      children: [imageNode],
     };
   }
-  return {
-    tag: 'Image',
-    attrs: [
-      `source={{ uri: ${JSON.stringify(props.source)} }}`,
-      ...attr('accessibilityLabel', props.accessibilityLabel),
-      ...attr('resizeMode', props.resizeMode),
-      ...styleAttrs,
-    ],
-    children: [],
-  };
+  return imageNode;
 });
 
 export const textInputCodegen = defineCodegen(

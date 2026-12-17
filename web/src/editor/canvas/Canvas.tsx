@@ -43,6 +43,7 @@ export function Canvas() {
   const designTokens = useEditorStore((s) => s.project.designTokens);
   const navigation = useEditorStore((s) => s.project.navigation);
   const apiData = useApiRuntimeStore((s) => s.responses);
+  const variables = useApiRuntimeStore((s) => s.variableValues);
   const inputValues = useApiRuntimeStore((s) => s.inputValues);
   const frameRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -101,7 +102,14 @@ export function Canvas() {
     const actions = [
       ...(node.actions ?? []).filter((action) => action.trigger === 'onPress'),
       ...(node.conditionalBehaviors ?? [])
-        .filter((behavior) => actionConditionMatches(behavior.condition, apiValue(runtime.responses[behavior.condition.requestId], behavior.condition.path)))
+        .filter((behavior) => {
+          const actual = behavior.condition.variableId
+            ? runtime.variableValues[behavior.condition.variableId]
+            : behavior.condition.requestId
+              ? apiValue(runtime.responses[behavior.condition.requestId], behavior.condition.path ?? '$')
+              : undefined;
+          return actionConditionMatches(behavior.condition, actual);
+        })
         .flatMap((behavior) => behavior.actions.filter((action) => action.trigger === 'onPress')),
     ];
     if (actions.length === 0) {
@@ -147,6 +155,19 @@ export function Canvas() {
       const variableDef = state.project.variables?.find((v) => v.id === action.variableId);
       runtime.setVariableValue(action.variableId, val, variableDef?.scope === 'persistent');
       if (ui.previewMode === 'play') ui.logPlayEvent(`Set ${action.variableId} = "${String(val)}"`);
+    } else if (action.type === 'toggleVariable' && action.variableId) {
+      const variableDef = state.project.variables?.find((v) => v.id === action.variableId);
+      const current = runtime.variableValues[action.variableId] ?? variableDef?.initialValue ?? false;
+      const next = !Boolean(current);
+      runtime.setVariableValue(action.variableId, next, variableDef?.scope === 'persistent');
+      if (ui.previewMode === 'play') ui.logPlayEvent(`Toggle ${action.variableId} → ${String(next)}`);
+    } else if ((action.type === 'incrementVariable' || action.type === 'decrementVariable') && action.variableId) {
+      const variableDef = state.project.variables?.find((v) => v.id === action.variableId);
+      const current = Number(runtime.variableValues[action.variableId] ?? variableDef?.initialValue ?? 0) || 0;
+      const step = typeof action.value === 'number' ? action.value : Number(action.value ?? 1) || 1;
+      const next = action.type === 'incrementVariable' ? current + step : current - step;
+      runtime.setVariableValue(action.variableId, next, variableDef?.scope === 'persistent');
+      if (ui.previewMode === 'play') ui.logPlayEvent(`${action.type === 'incrementVariable' ? 'Increment' : 'Decrement'} ${action.variableId} → ${next}`);
     } else if (action.type === 'showMessage') {
       const msg = action.message ?? 'Logic action completed';
       runtime.setBindingMessage(msg);
@@ -402,6 +423,7 @@ export function Canvas() {
                     root
                     runtime={{
                       apiData,
+                      variables,
                       inputValues,
                       onInputChange: isPlay
                         ? (nodeId, value) => {

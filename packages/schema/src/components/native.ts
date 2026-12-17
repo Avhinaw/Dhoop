@@ -8,6 +8,7 @@ export const Image = defineComponent({
     source: z.string().optional(),
     accessibilityLabel: z.string().optional(),
     resizeMode: z.enum(['cover', 'contain', 'stretch', 'center']).optional(),
+    navigateTo: z.string().min(1).optional(),
   }).strict(),
   defaultProps: {},
   defaultStyle: { width: 160, height: 100 },

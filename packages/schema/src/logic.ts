@@ -5,8 +5,9 @@ const logicConditionOperatorSchema = z.enum([
   'isEmpty', 'isNotEmpty', 'exists', 'notExists',
 ]);
 const logicConditionSchema = z.object({
-  requestId: z.string().min(1),
-  path: z.string(),
+  requestId: z.string().min(1).optional(),
+  path: z.string().optional(),
+  variableId: z.string().min(1).optional(),
   operator: logicConditionOperatorSchema,
   value: z.string().optional(),
 }).strict();
@@ -19,6 +20,9 @@ export const logicActionTypeSchema = z.enum([
   'navigate',
   'apiRequest',
   'setVariable',
+  'toggleVariable',
+  'incrementVariable',
+  'decrementVariable',
   'showMessage',
   'wait',
   'setVisibility',

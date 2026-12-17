@@ -1,12 +1,18 @@
-import { Image as RNImage, Text as RNText, View as RNView } from 'react-native';
+import { Image as RNImage, Pressable as RNPressable, ScrollView as RNScrollView, Text as RNText, View as RNView } from 'react-native';
 import {
   AvatarComponent,
   BadgeComponent,
+  BottomSheetComponent,
   CardComponent,
+  CarouselComponent,
+  CheckboxComponent,
   DividerComponent,
   IconComponent,
   LinearGradientComponent,
   ProgressBarComponent,
+  RepeaterComponent,
+  SelectComponent,
+  TabsComponent,
 } from '@dhoop/schema';
 import { defineRenderer } from '../define';
 
@@ -165,10 +171,10 @@ const STROKE_ONLY_ICONS = new Set([
   'trash',
 ]);
 
-export const iconRenderer = defineRenderer(IconComponent, ({ props, style }) => {
+export const iconRenderer = defineRenderer(IconComponent, ({ props, style, nodeId, runtime }) => {
   const path = ICON_PATHS[props.name] ?? ICON_PATHS.sparkles;
   const strokeOnly = STROKE_ONLY_ICONS.has(props.name);
-  return (
+  const iconBox = (
     <RNView style={[{ width: props.size, height: props.size, alignItems: 'center', justifyContent: 'center' }, style]}>
       <svg width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden>
         <path
@@ -181,5 +187,167 @@ export const iconRenderer = defineRenderer(IconComponent, ({ props, style }) => 
         />
       </svg>
     </RNView>
+  );
+  if (props.navigateTo && runtime.onNodePress) {
+    return (
+      <RNPressable onPress={() => runtime.onNodePress?.(nodeId)}>
+        {iconBox}
+      </RNPressable>
+    );
+  }
+  return iconBox;
+});
+
+export const repeaterRenderer = defineRenderer(RepeaterComponent, ({ props, style, children }) => {
+  const hasChildren = Array.isArray(children) ? children.length > 0 : Boolean(children);
+  return (
+    <RNView style={style}>
+      {hasChildren ? (
+        children
+      ) : (
+        <RNText style={{ color: '#64748b', fontSize: 13 }}>{props.emptyText || 'No items yet'}</RNText>
+      )}
+    </RNView>
+  );
+});
+
+export const tabsRenderer = defineRenderer(TabsComponent, ({ props, style, theme, nodeId, runtime }) => {
+  const items = props.tabs
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const stored = runtime.inputValues[nodeId];
+  const activeIdx = stored !== undefined ? Number(stored) : props.activeIndex;
+  const borderColor = theme === 'dark' ? '#2e3148' : '#e2e8f0';
+  const inactiveText = theme === 'dark' ? '#a1a1aa' : '#64748b';
+  return (
+    <RNView style={[{ flexDirection: 'row', borderBottomWidth: 1, borderColor }, style]}>
+      {items.map((label, index) => {
+        const active = index === activeIdx;
+        return (
+          <RNPressable
+            key={`${label}-${index}`}
+            onPress={() => runtime.onInputChange(nodeId, String(index))}
+            style={{
+              flex: 1,
+              paddingVertical: 10,
+              alignItems: 'center',
+              borderBottomWidth: active ? 2 : 0,
+              borderColor: active ? props.accentColor : 'transparent',
+            }}
+          >
+            <RNText style={{ fontSize: 13, fontWeight: active ? '700' : '500', color: active ? props.accentColor : inactiveText }}>
+              {label}
+            </RNText>
+          </RNPressable>
+        );
+      })}
+    </RNView>
+  );
+});
+
+export const bottomSheetRenderer = defineRenderer(BottomSheetComponent, ({ props, style, children, theme }) => (
+  <RNView
+    style={[
+      {
+        backgroundColor: theme === 'dark' ? '#1c1e36' : '#ffffff',
+        borderTopLeftRadius: 20,
+        borderTopRightRadius: 20,
+        padding: 16,
+        gap: 10,
+        borderWidth: 1,
+        borderColor: theme === 'dark' ? '#2e3148' : '#e2e8f0',
+      },
+      style,
+    ]}
+  >
+    <RNView style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: '#cbd5e1', alignSelf: 'center', marginBottom: 4 }} />
+    {props.title ? (
+      <RNText style={{ fontSize: 16, fontWeight: '700', color: theme === 'dark' ? '#f4f4ff' : '#16161d' }}>
+        {props.title}
+      </RNText>
+    ) : null}
+    {children}
+  </RNView>
+));
+
+export const carouselRenderer = defineRenderer(CarouselComponent, ({ props, style, children }) => (
+  <RNView style={[{ gap: 8 }, style]}>
+    <RNScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ flexDirection: 'row', gap: 12 }}
+    >
+      {children}
+    </RNScrollView>
+    {props.showsIndicators ? (
+      <RNView style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+        <RNView style={{ width: 16, height: 5, borderRadius: 3, backgroundColor: '#6d4aff' }} />
+        <RNView style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: '#cbd5e1' }} />
+        <RNView style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: '#cbd5e1' }} />
+      </RNView>
+    ) : null}
+  </RNView>
+));
+
+export const checkboxRenderer = defineRenderer(CheckboxComponent, ({ props, style, theme, nodeId, runtime }) => {
+  const stored = runtime.inputValues[nodeId];
+  const checked = stored !== undefined ? stored === 'true' : props.checked;
+  return (
+    <RNPressable
+      onPress={() => runtime.onInputChange(nodeId, String(!checked))}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, style]}
+    >
+      <RNView
+        style={{
+          width: 20,
+          height: 20,
+          borderRadius: 6,
+          borderWidth: 2,
+          borderColor: checked ? props.color : '#94a3b8',
+          backgroundColor: checked ? props.color : 'transparent',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {checked ? <RNText style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>✓</RNText> : null}
+      </RNView>
+      <RNText style={{ fontSize: 14, color: theme === 'dark' ? '#f4f4ff' : '#16161d' }}>{props.label}</RNText>
+    </RNPressable>
+  );
+});
+
+export const selectRenderer = defineRenderer(SelectComponent, ({ props, style, theme, nodeId, runtime }) => {
+  const options = props.options
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const current = runtime.inputValues[nodeId] ?? props.selected ?? '';
+  const nextIndex = (options.indexOf(current) + 1) % Math.max(1, options.length);
+  return (
+    <RNPressable
+      onPress={() => {
+        if (options[nextIndex]) runtime.onInputChange(nodeId, options[nextIndex]!);
+      }}
+      style={[
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          borderWidth: 1,
+          borderColor: theme === 'dark' ? '#2e3148' : '#cbd5e1',
+          backgroundColor: theme === 'dark' ? '#1c1e36' : '#ffffff',
+          borderRadius: 10,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
+        },
+        style,
+      ]}
+    >
+      <RNText style={{ fontSize: 14, color: current ? (theme === 'dark' ? '#f4f4ff' : '#16161d') : '#94a3b8' }}>
+        {current || props.placeholder}
+      </RNText>
+      <RNText style={{ fontSize: 12, color: '#64748b' }}>▾</RNText>
+    </RNPressable>
   );
 });

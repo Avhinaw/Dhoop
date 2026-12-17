@@ -82,11 +82,17 @@ export {
 export {
   Avatar as AvatarComponent,
   Badge as BadgeComponent,
+  BottomSheet as BottomSheetComponent,
   Card as CardComponent,
+  Carousel as CarouselComponent,
+  Checkbox as CheckboxComponent,
   Divider as DividerComponent,
   Icon as IconComponent,
   LinearGradient as LinearGradientComponent,
   ProgressBar as ProgressBarComponent,
+  Repeater as RepeaterComponent,
+  Select as SelectComponent,
+  Tabs as TabsComponent,
 } from './components/modern';
 export {
   Audio as AudioComponent,

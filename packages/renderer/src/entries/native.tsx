@@ -28,8 +28,8 @@ import { defineRenderer } from '../define';
 
 const noop = (): void => {};
 
-export const imageRenderer = defineRenderer(ImageComponent, ({ props, style, theme }) =>
-  props.source ? (
+export const imageRenderer = defineRenderer(ImageComponent, ({ props, style, theme, nodeId, runtime }) => {
+  const content = props.source ? (
     <RNImage
       source={{ uri: props.source }}
       accessibilityLabel={props.accessibilityLabel}
@@ -50,8 +50,16 @@ export const imageRenderer = defineRenderer(ImageComponent, ({ props, style, the
     >
       <RNText style={{ color: theme === 'dark' ? '#fafaf9' : '#78716c' }}>Image</RNText>
     </RNView>
-  ),
-);
+  );
+  if (props.navigateTo && runtime.onNodePress) {
+    return (
+      <RNPressable onPress={() => runtime.onNodePress?.(nodeId)}>
+        {content}
+      </RNPressable>
+    );
+  }
+  return content;
+});
 
 export const textInputRenderer = defineRenderer(
   TextInputComponent,

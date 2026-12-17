@@ -192,7 +192,8 @@ export const projectSchema = baseProjectSchema.superRefine((project, ctx) => {
     (node.conditionalBehaviors ?? []).forEach((behavior, behaviorIndex) => {
       if (actionIds.has(behavior.id)) ctx.addIssue({ code: 'custom', path: [...path, 'conditionalBehaviors', behaviorIndex, 'id'], message: `Duplicate logic behavior id "${behavior.id}"` });
       actionIds.add(behavior.id);
-      if (!requestIds.has(behavior.condition.requestId)) ctx.addIssue({ code: 'custom', path: [...path, 'conditionalBehaviors', behaviorIndex, 'condition', 'requestId'], message: `Logic condition request "${behavior.condition.requestId}" does not exist` });
+      if (behavior.condition.requestId && !requestIds.has(behavior.condition.requestId)) ctx.addIssue({ code: 'custom', path: [...path, 'conditionalBehaviors', behaviorIndex, 'condition', 'requestId'], message: `Logic condition request "${behavior.condition.requestId}" does not exist` });
+      if (behavior.condition.variableId && !variableIds.has(behavior.condition.variableId)) ctx.addIssue({ code: 'custom', path: [...path, 'conditionalBehaviors', behaviorIndex, 'condition', 'variableId'], message: `Logic condition variable "${behavior.condition.variableId}" does not exist` });
       behavior.actions.forEach((action, actionIndex) => validateAction(action, [...path, 'conditionalBehaviors', behaviorIndex, 'actions', actionIndex]));
     });
     for (const [property, binding] of Object.entries(node.bindings ?? {})) {

@@ -1,11 +1,17 @@
 import {
   AvatarComponent,
   BadgeComponent,
+  BottomSheetComponent,
   CardComponent,
+  CarouselComponent,
+  CheckboxComponent,
   DividerComponent,
   IconComponent,
   LinearGradientComponent,
   ProgressBarComponent,
+  RepeaterComponent,
+  SelectComponent,
+  TabsComponent,
 } from '@dhoop/schema';
 import { attr, jsString } from '../jsx';
 import { defineCodegen } from '../define';
@@ -161,13 +167,125 @@ const IONICON_MAP: Record<string, string> = {
   trash: 'trash-outline',
 };
 
-export const iconCodegen = defineCodegen(IconComponent, [], ({ props, styleAttrs }) => ({
-  tag: 'Ionicons',
-  attrs: [
-    ...attr('name', IONICON_MAP[props.name] ?? 'sparkles'),
-    `size={${props.size}}`,
-    ...attr('color', props.color),
-    ...styleAttrs,
-  ],
-  children: [],
+export const iconCodegen = defineCodegen(IconComponent, ['Pressable'], ({ props, styleAttrs }) => {
+  const iconEl = {
+    tag: 'Ionicons',
+    attrs: [
+      ...attr('name', IONICON_MAP[props.name] ?? 'sparkles'),
+      `size={${props.size}}`,
+      ...attr('color', props.color),
+      ...styleAttrs,
+    ],
+    children: [],
+  };
+  if (props.navigateTo) {
+    return {
+      tag: 'Pressable',
+      attrs: [`onPress={() => navigate(${JSON.stringify(props.navigateTo)})}`],
+      children: [iconEl],
+    };
+  }
+  return iconEl;
+});
+
+export const repeaterCodegen = defineCodegen(RepeaterComponent, ['View', 'Text'], ({ props, styleAttrs, children }) => ({
+  tag: 'View',
+  attrs: styleAttrs,
+  children: children.length > 0 ? children : [{ tag: 'Text', attrs: [], children: [props.emptyText || 'No items yet'] }],
 }));
+
+export const tabsCodegen = defineCodegen(TabsComponent, ['View', 'Pressable', 'Text'], ({ props, styleAttrs, nodeId }) => {
+  const items = props.tabs
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const key = jsString(nodeId);
+  const activeExpr = `(inputValues[${key}] !== undefined ? Number(inputValues[${key}]) : ${props.activeIndex})`;
+  return {
+    tag: 'View',
+    attrs: styleAttrs,
+    children: [
+      {
+        tag: 'View',
+        attrs: ['style={{ flexDirection: "row", borderBottomWidth: 1, borderColor: "#e2e8f0" }}'],
+        children: items.map((label, idx) => ({
+          tag: 'Pressable',
+          attrs: [
+            `onPress={() => setInputValue(${key}, ${jsString(String(idx))})}`,
+            `style={{ flex: 1, paddingVertical: 10, alignItems: "center", borderBottomWidth: ${activeExpr} === ${idx} ? 2 : 0, borderColor: ${jsString(props.accentColor)} }}`,
+          ],
+          children: [
+            {
+              tag: 'Text',
+              attrs: [`style={{ fontSize: 13, fontWeight: ${activeExpr} === ${idx} ? "700" : "500" }}`],
+              children: [label],
+            },
+          ],
+        })),
+      },
+    ],
+  };
+});
+
+export const bottomSheetCodegen = defineCodegen(BottomSheetComponent, ['View', 'Text'], ({ props, styleAttrs, children }) => ({
+  tag: 'View',
+  attrs: styleAttrs,
+  children: [
+    ...(props.title ? [{ tag: 'Text', attrs: ['style={{ fontSize: 16, fontWeight: "700" }}'], children: [props.title] }] : []),
+    ...children,
+  ],
+}));
+
+export const carouselCodegen = defineCodegen(CarouselComponent, ['ScrollView', 'View'], ({ styleAttrs, children }) => ({
+  tag: 'ScrollView',
+  attrs: ['horizontal', 'showsHorizontalScrollIndicator={false}', ...styleAttrs],
+  children,
+}));
+
+export const checkboxCodegen = defineCodegen(CheckboxComponent, ['Pressable', 'View', 'Text'], ({ props, styleAttrs, nodeId }) => {
+  const key = jsString(nodeId);
+  const checkedExpr = `(inputValues[${key}] !== undefined ? inputValues[${key}] === "true" : ${props.checked})`;
+  return {
+    tag: 'Pressable',
+    attrs: [
+      `onPress={() => setInputValue(${key}, String(!${checkedExpr}))}`,
+      ...styleAttrs,
+    ],
+    children: [
+      {
+        tag: 'View',
+        attrs: ['style={{ flexDirection: "row", alignItems: "center", gap: 10 }}'],
+        children: [
+          {
+            tag: 'Text',
+            attrs: [],
+            children: [{ expression: `${checkedExpr} ? "☑ " + ${jsString(props.label)} : "☐ " + ${jsString(props.label)}` }],
+          },
+        ],
+      },
+    ],
+  };
+});
+
+export const selectCodegen = defineCodegen(SelectComponent, ['Pressable', 'Text'], ({ props, styleAttrs, nodeId }) => {
+  const key = jsString(nodeId);
+  const options = props.options
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const nextOptionExpr = `${jsString(options[0] ?? '')}`;
+  return {
+    tag: 'Pressable',
+    attrs: [
+      `onPress={() => setInputValue(${key}, ${nextOptionExpr})}`,
+      ...styleAttrs,
+    ],
+    children: [
+      {
+        tag: 'Text',
+        attrs: [],
+        children: [{ expression: `inputValues[${key}] ?? ${jsString(props.selected ?? props.placeholder)}` }],
+      },
+    ],
+  };
+});

@@ -42,6 +42,16 @@ function logicActionStatement(action: LogicAction): string | null {
     return `void ${run}.then((ok) => { if (ok) { ${success} } else { ${failure} } });`;
   }
   if (action.type === 'setVariable' && action.variableId) return `setInputValue(${JSON.stringify(action.variableId)}, ${JSON.stringify(String(action.value ?? ''))});`;
+  if (action.type === 'toggleVariable' && action.variableId) {
+    const key = JSON.stringify(action.variableId);
+    return `setInputValue(${key}, String(inputValues[${key}] !== 'true'));`;
+  }
+  if ((action.type === 'incrementVariable' || action.type === 'decrementVariable') && action.variableId) {
+    const key = JSON.stringify(action.variableId);
+    const step = typeof action.value === 'number' ? action.value : Number(action.value ?? 1) || 1;
+    const delta = action.type === 'incrementVariable' ? step : -step;
+    return `setInputValue(${key}, String((Number(inputValues[${key}] ?? 0) || 0) + (${delta})));`;
+  }
   if (action.type === 'showMessage') return `Alert.alert(${JSON.stringify(action.message ?? 'Logic action completed')});`;
   if (action.type === 'wait') return `/* wait ${action.delayMs ?? 1000}ms */`;
   if (action.type === 'setVisibility' && action.targetNodeId) {
@@ -149,8 +159,11 @@ export function generateScreen(
           .map(logicActionStatement)
           .filter((statement): statement is string => statement !== null);
         if (statements.length > 0) {
-          const { requestId, path, operator, value } = behavior.condition;
-          const condition = `evaluateApiCondition(getApiValue(apiData[${JSON.stringify(requestId)}], ${JSON.stringify(path)}), ${JSON.stringify(operator)}, ${JSON.stringify(value ?? '')})`;
+          const { requestId, path, variableId, operator, value } = behavior.condition;
+          const actualExpr = variableId
+            ? `inputValues[${JSON.stringify(variableId)}]`
+            : `getApiValue(apiData[${JSON.stringify(requestId ?? '')}], ${JSON.stringify(path ?? '$')})`;
+          const condition = `evaluateApiCondition(${actualExpr}, ${JSON.stringify(operator)}, ${JSON.stringify(value ?? '')})`;
           actions.push(`if (${condition}) { ${statements.join(' ')} }`);
         }
       });
