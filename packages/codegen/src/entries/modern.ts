@@ -168,12 +168,16 @@ const IONICON_MAP: Record<string, string> = {
 };
 
 export const iconCodegen = defineCodegen(IconComponent, ['Pressable'], ({ props, styleAttrs }) => {
+  const colorAttr =
+    props.activeVariableId && props.activeColor
+      ? `color={inputValues[${jsString(props.activeVariableId)}] === "true" ? ${jsString(props.activeColor)} : ${jsString(props.color)}}`
+      : attr('color', props.color)[0]!;
   const iconEl = {
     tag: 'Ionicons',
     attrs: [
       ...attr('name', IONICON_MAP[props.name] ?? 'sparkles'),
       `size={${props.size}}`,
-      ...attr('color', props.color),
+      colorAttr,
       ...styleAttrs,
     ],
     children: [],

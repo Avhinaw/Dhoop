@@ -179,54 +179,95 @@ export function buildSocialTemplate(
         extra,
       );
 
-    const storyItem = (handle: string, initials: string, avatarBg: string, ringColor: string) =>
+    const storyItem = (
+      handle: string,
+      initials: string,
+      avatarBg: string,
+      photoUrl: string,
+      isOwn = false,
+    ) =>
       node(
         'Pressable',
-        { title: handle, navigateTo: 'ig-story' },
+        { title: handle, navigateTo: isOwn ? 'ig-create' : 'ig-story' },
         {
           backgroundColor: 'transparent',
           padding: 0,
           alignItems: 'center',
           marginRight: 14,
+          width: 68,
         },
         [
-          node(
-            'Avatar',
-            { initials, size: 64, backgroundColor: avatarBg },
-            { borderWidth: 2, borderColor: ringColor },
-          ),
-          text(handle, { fontSize: 12, marginTop: 4, color: handle === 'Your Story' ? muted : ink }),
+          isOwn
+            ? node('View', {}, { position: 'relative', width: 62, height: 62, alignItems: 'center', justifyContent: 'center' }, [
+                node('Avatar', { initials, size: 58, backgroundColor: avatarBg, source: photoUrl }, {}),
+                node(
+                  'View',
+                  {},
+                  {
+                    position: 'absolute',
+                    bottom: 0,
+                    right: 0,
+                    width: 20,
+                    height: 20,
+                    borderRadius: 10,
+                    backgroundColor: '#0095f6',
+                    borderWidth: 2,
+                    borderColor: bg,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                  [icon('plus', 12, '#ffffff')],
+                ),
+              ])
+            : node(
+                'LinearGradient',
+                { startColor: IG_GRADIENT_START, endColor: IG_GRADIENT_END, direction: 'diagonal' },
+                { padding: 2.5, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+                [
+                  node(
+                    'View',
+                    {},
+                    { backgroundColor: bg, padding: 2, borderRadius: 999 },
+                    [node('Avatar', { initials, size: 54, backgroundColor: avatarBg, source: photoUrl }, {})],
+                  ),
+                ],
+              ),
+          text(handle, { fontSize: 11, marginTop: 4, color: isOwn ? muted : ink, textAlign: 'center' }),
         ],
         { animation: anim('scale', 'onPress', 200) },
       );
 
     const feedPost = (
+      postKey: string,
       handle: string,
       initials: string,
       avatarBg: string,
+      avatarPhoto: string,
       imageUrl: string,
       imageLabel: string,
-      likes: string,
+      likesPrefix: string,
       caption: string,
       timeAgo: string,
-      liked = false,
-      withLikeLogic = false,
-    ) =>
-      node(
+      overlayBadge?: string,
+    ) => {
+      const likedVar = `${postKey}Liked`;
+      const likesVar = `${postKey}Likes`;
+      const savedVar = `${postKey}Saved`;
+      return node(
         'View',
         {},
-        { marginBottom: 12 },
+        { marginBottom: 8 },
         [
           row(
             [
               row([
-                node('Avatar', { initials, size: 32, backgroundColor: avatarBg }, {}),
+                node('Avatar', { initials, size: 32, backgroundColor: avatarBg, source: avatarPhoto }, {}),
                 text(handle, { fontSize: 14, fontWeight: '600' }),
               ]),
-              icon('more-horizontal', 20, muted, undefined, {
+              icon('more-horizontal', 20, ink, undefined, {
                 actions: [
                   {
-                    id: `${screenId}-open-sheet-${seq}`,
+                    id: `${screenId}-${postKey}-open-sheet`,
                     type: 'setVisibility',
                     trigger: 'onPress',
                     targetNodeId: 'ig-post-options',
@@ -235,93 +276,124 @@ export function buildSocialTemplate(
                 ],
               }),
             ],
-            { justifyContent: 'space-between', padding: 12 },
+            { justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 10 },
           ),
-          node(
-            'Image',
-            { source: imageUrl, accessibilityLabel: imageLabel, resizeMode: 'cover' },
-            { width: '100%', aspectRatio: 1, maxWidth: '100%', overflow: 'hidden' },
-          ),
+          node('View', {}, { position: 'relative', width: '100%' }, [
+            node(
+              'Image',
+              { source: imageUrl, accessibilityLabel: imageLabel, resizeMode: 'cover' },
+              { width: '100%', aspectRatio: 1, maxWidth: '100%', overflow: 'hidden' },
+            ),
+            ...(overlayBadge
+              ? [
+                  node(
+                    'View',
+                    {},
+                    {
+                      position: 'absolute',
+                      bottom: 12,
+                      left: 12,
+                      backgroundColor: 'rgba(0,0,0,0.7)',
+                      borderRadius: 999,
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 5,
+                    },
+                    [
+                      icon('heart', 12, '#ffffff'),
+                      node('Text', { text: overlayBadge }, { color: '#ffffff', fontSize: 12, fontWeight: '600' }),
+                    ],
+                  ),
+                ]
+              : []),
+          ]),
           row(
             [
               row(
                 [
-                  icon(
-                    'heart',
-                    26,
-                    liked ? '#ef4444' : ink,
-                    undefined,
-                    withLikeLogic
-                      ? {
-                          animation: anim('spring', 'onPress', 260),
+                  node(
+                    'Icon',
+                    { name: 'heart', size: 24, color: ink, activeColor: '#ef4444', activeVariableId: likedVar },
+                    {},
+                    [],
+                    {
+                      animation: anim('spring', 'onPress', 260),
+                      actions: [
+                        { id: `${postKey}-like-toggle`, type: 'toggleVariable', trigger: 'onPress', variableId: likedVar },
+                      ],
+                      conditionalBehaviors: [
+                        {
+                          id: `${postKey}-like-inc`,
+                          condition: { variableId: likedVar, operator: 'notEquals', value: 'true' },
                           actions: [
-                            {
-                              id: `${screenId}-toggle-like`,
-                              type: 'toggleVariable',
-                              trigger: 'onPress',
-                              variableId: 'postLiked',
-                            },
+                            { id: `${postKey}-like-up`, type: 'incrementVariable', trigger: 'onPress', variableId: likesVar, value: 1 },
                           ],
-                          conditionalBehaviors: [
-                            {
-                              id: `${screenId}-like-inc`,
-                              condition: { variableId: 'postLiked', operator: 'equals', value: 'false' },
-                              actions: [
-                                {
-                                  id: `${screenId}-inc-likes`,
-                                  type: 'incrementVariable',
-                                  trigger: 'onPress',
-                                  variableId: 'likeCount',
-                                  value: 1,
-                                },
-                              ],
-                            },
-                            {
-                              id: `${screenId}-like-dec`,
-                              condition: { variableId: 'postLiked', operator: 'equals', value: 'true' },
-                              actions: [
-                                {
-                                  id: `${screenId}-dec-likes`,
-                                  type: 'decrementVariable',
-                                  trigger: 'onPress',
-                                  variableId: 'likeCount',
-                                  value: 1,
-                                },
-                              ],
-                            },
+                        },
+                        {
+                          id: `${postKey}-like-dec`,
+                          condition: { variableId: likedVar, operator: 'equals', value: 'true' },
+                          actions: [
+                            { id: `${postKey}-like-down`, type: 'decrementVariable', trigger: 'onPress', variableId: likesVar, value: 1 },
                           ],
-                        }
-                      : { animation: anim('spring', 'onPress', 260) },
+                        },
+                      ],
+                    },
                   ),
-                  icon('comment', 26, ink, 'ig-comments'),
-                  icon('share', 26, ink, 'ig-messages'),
+                  icon('comment', 24, ink, 'ig-comments'),
+                  icon('share', 24, ink, 'ig-messages'),
                 ],
                 { gap: 16 },
               ),
-              icon('bookmark', 26, ink, 'ig-saved', {
-                actions: [
-                  {
-                    id: `${screenId}-toggle-save-${seq}`,
-                    type: 'toggleVariable',
-                    trigger: 'onPress',
-                    variableId: 'postSaved',
-                  },
-                ],
-              }),
+              node(
+                'Icon',
+                { name: 'bookmark', size: 24, color: ink, activeColor: accent, activeVariableId: savedVar },
+                {},
+                [],
+                {
+                  animation: anim('spring', 'onPress', 240),
+                  actions: [
+                    { id: `${postKey}-save-toggle`, type: 'toggleVariable', trigger: 'onPress', variableId: savedVar },
+                  ],
+                  conditionalBehaviors: [
+                    {
+                      id: `${postKey}-save-inc`,
+                      condition: { variableId: savedVar, operator: 'notEquals', value: 'true' },
+                      actions: [
+                        { id: `${postKey}-save-up`, type: 'incrementVariable', trigger: 'onPress', variableId: 'savedCount', value: 1 },
+                        { id: `${postKey}-save-msg`, type: 'showMessage', trigger: 'onPress', message: 'Saved to collection!' },
+                      ],
+                    },
+                    {
+                      id: `${postKey}-save-dec`,
+                      condition: { variableId: savedVar, operator: 'equals', value: 'true' },
+                      actions: [
+                        { id: `${postKey}-save-down`, type: 'decrementVariable', trigger: 'onPress', variableId: 'savedCount', value: 1 },
+                        { id: `${postKey}-unsave-msg`, type: 'showMessage', trigger: 'onPress', message: 'Removed from saved' },
+                      ],
+                    },
+                  ],
+                },
+              ),
             ],
-            { justifyContent: 'space-between', padding: 12 },
+            { justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 10 },
           ),
-          node('View', {}, { gap: 4, paddingHorizontal: 12 }, [
-            text(likes, { fontSize: 14, fontWeight: 'bold' }),
-            text(caption, { fontSize: 14, lineHeight: 18 }),
-            row([
-              subtext(timeAgo, { flex: 1 }),
-              secondaryBtn('Comments', 'ig-comments'),
-            ]),
+          node('View', {}, { gap: 4, paddingHorizontal: 12, paddingBottom: 8 }, [
+            row(
+              [
+                node('Avatar', { initials: 'EL', size: 20, backgroundColor: '#ec4899', source: PHOTOS.beach }, {}),
+                text(`${likesPrefix} {{var:${likesVar}}} others`, { fontSize: 13, fontWeight: '600' }),
+              ],
+              { gap: 6 },
+            ),
+            text(caption, { fontSize: 13, lineHeight: 18 }),
+            subtext(timeAgo),
           ]),
         ],
         { animation: anim('fade', 'onLoad', 350) },
       );
+    };
 
     const bottomNav = (active: 'feed' | 'explore' | 'create' | 'reels' | 'profile') =>
       node(
@@ -329,19 +401,46 @@ export function buildSocialTemplate(
         {},
         {
           flexDirection: 'row',
-          justifyContent: 'space-between',
+          justifyContent: 'space-around',
+          alignItems: 'center',
           backgroundColor: card,
           borderTopWidth: 1,
           borderColor: border,
-          padding: 10,
-          gap: 6,
+          paddingVertical: 10,
+          paddingHorizontal: 8,
+          zIndex: 20,
+          width: '100%',
         },
         [
-          node('Button', { title: 'Home', color: active === 'feed' ? accent : border, navigateTo: 'ig-feed' }, { flex: 1 }),
-          node('Button', { title: 'Explore', color: active === 'explore' ? accent : border, navigateTo: 'ig-explore' }, { flex: 1 }),
-          node('Button', { title: 'Post', color: active === 'create' ? accent : border, navigateTo: 'ig-create' }, { flex: 1 }),
-          node('Button', { title: 'Reels', color: active === 'reels' ? accent : border, navigateTo: 'ig-reels' }, { flex: 1 }),
-          node('Button', { title: 'Profile', color: active === 'profile' ? accent : border, navigateTo: 'ig-profile' }, { flex: 1 }),
+          icon('home', 24, active === 'feed' ? ink : muted, 'ig-feed'),
+          icon('search', 24, active === 'explore' ? ink : muted, 'ig-explore'),
+          node(
+            'Pressable',
+            { title: 'Create', navigateTo: 'ig-create' },
+            {
+              backgroundColor: 'transparent',
+              borderWidth: 1.5,
+              borderColor: active === 'create' ? ink : muted,
+              borderRadius: 6,
+              padding: 3,
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+            [icon('plus', 16, active === 'create' ? ink : muted)],
+          ),
+          icon('heart', 24, active === 'reels' ? ink : muted, 'ig-activity'),
+          node(
+            'Pressable',
+            { title: 'Profile', navigateTo: 'ig-profile' },
+            {
+              backgroundColor: 'transparent',
+              padding: 0,
+              borderRadius: 999,
+              borderWidth: active === 'profile' ? 2 : 0,
+              borderColor: ink,
+            },
+            [node('Avatar', { initials: 'SR', size: 24, backgroundColor: accent, source: PHOTOS.camera }, {})],
+          ),
         ],
       );
 
@@ -351,12 +450,12 @@ export function buildSocialTemplate(
       root: node(
         'View',
         {},
-        { flex: 1, flexDirection: 'column', backgroundColor: bg },
+        { flex: 1, height: '100%', flexDirection: 'column', backgroundColor: bg, overflow: 'hidden' },
         [
           node(
             'ScrollView',
             { showsIndicators: false },
-            { flex: 1, backgroundColor: bg },
+            { flex: 1, minHeight: 0, overflow: 'scroll', backgroundColor: bg },
             scrollChildren,
           ),
           ...extraOverlays,
@@ -417,7 +516,8 @@ export function buildSocialTemplate(
       },
       children: [
         s.btn('Save to Collection', 'ig-saved', {}, [
-          { id: 'opt-save', type: 'toggleVariable', trigger: 'onPress', variableId: 'postSaved' },
+          { id: 'opt-save', type: 'toggleVariable', trigger: 'onPress', variableId: 'post1Saved' },
+          { id: 'opt-save-inc', type: 'incrementVariable', trigger: 'onPress', variableId: 'savedCount', value: 1 },
           { id: 'opt-toast', type: 'showMessage', trigger: 'onPress', message: 'Updated saved collection!' },
         ]),
         s.secondaryBtn('Share to Messages', 'ig-messages'),
@@ -438,62 +538,71 @@ export function buildSocialTemplate(
       [
         s.row(
           [
-            s.text('Instagram', { fontSize: 24, fontWeight: 'bold', flex: 1 }),
             s.icon('camera', 24, ink, 'ig-create'),
-            s.icon('heart', 24, ink, 'ig-activity'),
+            s.text('Instagram', { fontSize: 22, fontWeight: 'bold', fontStyle: 'italic', flex: 1, textAlign: 'center' }),
             s.icon('share', 24, ink, 'ig-messages'),
           ],
-          { justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
+          {
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            borderBottomWidth: 1,
+            borderColor: border,
+          },
         ),
         s.node(
           'ScrollView',
           { horizontal: true, showsIndicators: false },
-          { paddingVertical: 10, paddingLeft: 16, borderBottomWidth: 1, borderColor: border },
+          { paddingVertical: 10, paddingLeft: 12, borderBottomWidth: 1, borderColor: border },
           [
-            s.storyItem('Your Story', 'Y', '#94a3b8', accent),
-            s.storyItem('janesmith', 'JS', '#6d4aff', '#ec4899'),
-            s.storyItem('traveler_9', 'TV', '#10b981', '#ec4899'),
-            s.storyItem('nature_vibes', 'NV', '#f59e0b', '#dd2a7b'),
-            s.storyItem('tech_guru', 'TG', '#3b82f6', '#8134af'),
-            s.storyItem('meera.art', 'MA', '#ec4899', '#f58529'),
+            s.storyItem('Your Story', 'Y', '#94a3b8', PHOTOS.camera, true),
+            s.storyItem('janesmith', 'JS', '#6d4aff', PHOTOS.beach),
+            s.storyItem('traveler_9', 'TV', '#10b981', PHOTOS.mountain),
+            s.storyItem('nature_vibes', 'NV', '#f59e0b', PHOTOS.city),
+            s.storyItem('tech_guru', 'TG', '#3b82f6', PHOTOS.workspace),
+            s.storyItem('meera.art', 'MA', '#ec4899', PHOTOS.studio),
           ],
           { animation: anim('slide', 'onLoad', 300) },
         ),
         s.feedPost(
+          'post1',
           'nature_vibes',
           'NV',
           '#6d4aff',
           PHOTOS.mountain,
+          PHOTOS.mountain,
           'Mountain View',
-          '{{var:likeCount}} likes',
+          'Liked by eloears and',
           'nature_vibes Waking up to this view! 🏔️ #nature #adventure',
           '2 hours ago',
-          false,
-          true,
+          'Featured',
         ),
         s.divider(),
         s.feedPost(
+          'post2',
           'tech_guru',
           'TG',
           '#16161d',
           PHOTOS.workspace,
+          PHOTOS.workspace,
           'Workspace',
-          '856 likes',
+          'Liked by janesmith and',
           'tech_guru New setup is finally ready. 💻✨ #workspace #setup',
           '5 hours ago',
-          true,
         ),
         s.divider(),
         s.feedPost(
+          'post3',
           'coffee.daily',
           'CD',
           '#d97706',
           PHOTOS.coffee,
+          PHOTOS.coffee,
           'Morning Espresso',
-          '2,104 likes',
+          'Liked by meera.art and',
           'coffee.daily Slow mornings and fresh pour-over ☕ #coffee #minimal',
           '8 hours ago',
-          false,
         ),
         s.node(
           'View',
@@ -655,7 +764,7 @@ export function buildSocialTemplate(
         s.node('View', {}, { padding: 16, gap: 12 }, [
           s.row([
             s.icon('chevron-left', 22, ink, 'ig-feed'),
-            s.text('Comments', { fontSize: 22, fontWeight: 'bold', flex: 1 }),
+            s.text('Comments ({{var:commentCount}})', { fontSize: 20, fontWeight: 'bold', flex: 1 }),
           ]),
           s.surface([
             s.row([
@@ -691,13 +800,48 @@ export function buildSocialTemplate(
                 s.subtext('19m · 3 likes · Reply'),
               ]),
             ]),
+            s.node(
+              'View',
+              {},
+              { gap: 8 },
+              [
+                s.divider(),
+                s.row([
+                  s.node('Avatar', { initials: 'SR', size: 30, backgroundColor: accent, source: PHOTOS.camera }, {}),
+                  s.node('View', {}, { flex: 1, gap: 2 }, [
+                    s.text('sam.creates', { fontSize: 13, fontWeight: 'bold' }),
+                    s.text('{{var:ig-comment-input}}', { fontSize: 13 }),
+                    s.subtext('Just now · 1 like'),
+                  ]),
+                ]),
+              ],
+              { visibilityCondition: { variableId: 'hasNewComment', operator: 'equals', value: 'true' } },
+            ),
           ], {}, { animation: anim('slide', 'onLoad', 280) }),
         ]),
       ],
       s.row(
         [
-          s.node('View', {}, { flex: 1 }, [s.input('Add a comment as @sam.creates...')]),
-          s.btn('Post', 'ig-feed', {}, [
+          s.node('View', {}, { flex: 1 }, [
+            {
+              id: 'ig-comment-input',
+              type: 'TextInput',
+              props: { placeholder: 'Add a comment as @sam.creates...' },
+              style: {
+                backgroundColor: card,
+                color: ink,
+                borderWidth: 1,
+                borderColor: border,
+                borderRadius: 12,
+                padding: 10,
+                fontSize: 13,
+              },
+              children: [],
+            },
+          ]),
+          s.btn('Post', undefined, {}, [
+            { id: 'post-comment-show', type: 'setVariable', trigger: 'onPress', variableId: 'hasNewComment', value: true },
+            { id: 'post-comment-inc', type: 'incrementVariable', trigger: 'onPress', variableId: 'commentCount', value: 1 },
             { id: 'post-comment-msg', type: 'showMessage', trigger: 'onPress', message: 'Comment posted!' },
           ]),
         ],
@@ -990,7 +1134,7 @@ export function buildSocialTemplate(
         s.node('View', {}, { padding: 16, gap: 12 }, [
           s.row([
             s.icon('chevron-left', 22, ink, 'ig-profile'),
-            s.text('Saved Collections', { fontSize: 22, fontWeight: 'bold', flex: 1 }),
+            s.text('Saved ({{var:savedCount}})', { fontSize: 22, fontWeight: 'bold', flex: 1 }),
           ]),
           s.row([
             s.surface(
@@ -1106,9 +1250,18 @@ export function buildSocialTemplate(
     variables: [
       { id: 'currentHandle', name: 'Current Handle', scope: 'user', valueType: 'string', initialValue: '@sam.creates' },
       { id: 'unreadDms', name: 'Unread DMs', scope: 'app', valueType: 'number', initialValue: 3 },
-      { id: 'postLiked', name: 'Post Liked', scope: 'app', valueType: 'boolean', initialValue: false },
-      { id: 'likeCount', name: 'Like Count', scope: 'app', valueType: 'number', initialValue: 1240 },
-      { id: 'postSaved', name: 'Post Saved', scope: 'app', valueType: 'boolean', initialValue: false },
+      { id: 'post1Liked', name: 'Post 1 Liked', scope: 'app', valueType: 'boolean', initialValue: false },
+      { id: 'post1Likes', name: 'Post 1 Likes', scope: 'app', valueType: 'number', initialValue: 1240 },
+      { id: 'post1Saved', name: 'Post 1 Saved', scope: 'app', valueType: 'boolean', initialValue: false },
+      { id: 'post2Liked', name: 'Post 2 Liked', scope: 'app', valueType: 'boolean', initialValue: true },
+      { id: 'post2Likes', name: 'Post 2 Likes', scope: 'app', valueType: 'number', initialValue: 856 },
+      { id: 'post2Saved', name: 'Post 2 Saved', scope: 'app', valueType: 'boolean', initialValue: false },
+      { id: 'post3Liked', name: 'Post 3 Liked', scope: 'app', valueType: 'boolean', initialValue: false },
+      { id: 'post3Likes', name: 'Post 3 Likes', scope: 'app', valueType: 'number', initialValue: 2104 },
+      { id: 'post3Saved', name: 'Post 3 Saved', scope: 'app', valueType: 'boolean', initialValue: false },
+      { id: 'savedCount', name: 'Saved Count', scope: 'app', valueType: 'number', initialValue: 24 },
+      { id: 'hasNewComment', name: 'Has New Comment', scope: 'temporary', valueType: 'boolean', initialValue: false },
+      { id: 'commentCount', name: 'Comment Count', scope: 'app', valueType: 'number', initialValue: 3 },
       { id: 'draftCaption', name: 'Draft Caption', scope: 'temporary', valueType: 'string', initialValue: '' },
     ],
     navigation: {

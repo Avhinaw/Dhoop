@@ -174,23 +174,37 @@ const STROKE_ONLY_ICONS = new Set([
 export const iconRenderer = defineRenderer(IconComponent, ({ props, style, nodeId, runtime }) => {
   const path = ICON_PATHS[props.name] ?? ICON_PATHS.sparkles;
   const strokeOnly = STROKE_ONLY_ICONS.has(props.name);
+  const isActive = Boolean(
+    props.activeVariableId &&
+      (runtime.variables?.[props.activeVariableId] === true ||
+        runtime.variables?.[props.activeVariableId] === 'true' ||
+        runtime.inputValues[props.activeVariableId] === 'true'),
+  );
+  const resolvedColor = isActive ? (props.activeColor ?? '#ef4444') : props.color;
   const iconBox = (
     <RNView style={[{ width: props.size, height: props.size, alignItems: 'center', justifyContent: 'center' }, style]}>
-      <svg width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden>
+      <svg width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden style={{ transition: 'transform 180ms ease' }}>
         <path
           d={path}
-          fill={strokeOnly ? 'none' : props.color}
-          stroke={strokeOnly ? props.color : 'none'}
+          fill={strokeOnly ? 'none' : resolvedColor}
+          stroke={strokeOnly ? resolvedColor : 'none'}
           strokeWidth={strokeOnly ? 2 : 0}
           strokeLinecap="round"
           strokeLinejoin="round"
+          style={{ transition: 'fill 180ms ease, stroke 180ms ease' }}
         />
       </svg>
     </RNView>
   );
-  if (props.navigateTo && runtime.onNodePress) {
+  if (runtime.onNodePress) {
     return (
-      <RNPressable onPress={() => runtime.onNodePress?.(nodeId)}>
+      <RNPressable
+        onPress={() => runtime.onNodePress?.(nodeId)}
+        style={({ pressed }) => ({
+          opacity: pressed ? 0.6 : 1,
+          transform: pressed ? [{ scale: 0.88 }] : undefined,
+        })}
+      >
         {iconBox}
       </RNPressable>
     );

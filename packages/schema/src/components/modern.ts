@@ -213,6 +213,8 @@ export const Icon = defineComponent({
       ]),
       size: z.number().min(12).max(96),
       color: z.string().min(1),
+      activeColor: z.string().min(1).optional(),
+      activeVariableId: z.string().min(1).optional(),
       navigateTo: z.string().min(1).optional(),
     })
     .strict(),
@@ -259,6 +261,8 @@ export const Icon = defineComponent({
     },
     { kind: 'number', key: 'size', label: 'Size' },
     { kind: 'color', key: 'color', label: 'Color' },
+    { kind: 'color', key: 'activeColor', label: 'Active color' },
+    { kind: 'text', key: 'activeVariableId', label: 'Active variable ID' },
   ],
 });
 

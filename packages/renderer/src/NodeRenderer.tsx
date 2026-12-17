@@ -73,6 +73,7 @@ const EASING_CSS: Record<NodeAnimation['easing'], string> = {
 
 function AnimatedNode({ animation, children }: { animation: NodeAnimation; children: ReactElement | null }) {
   const [active, setActive] = useState(animation.trigger !== 'onLoad' && animation.trigger !== 'onVisible');
+  const [pulsing, setPulsing] = useState(false);
 
   useEffect(() => {
     if (animation.trigger === 'onLoad' || animation.trigger === 'onVisible') {
@@ -83,7 +84,7 @@ function AnimatedNode({ animation, children }: { animation: NodeAnimation; child
   }, [animation.trigger, animation.preset]);
 
   const timing = animation.preset === 'spring' ? 'cubic-bezier(0.34, 1.56, 0.64, 1)' : EASING_CSS[animation.easing];
-  const transition = `all ${animation.duration}ms ${timing} ${animation.delay}ms`;
+  const transition = `transform ${animation.duration}ms ${timing} ${animation.delay}ms, opacity ${animation.duration}ms ${timing} ${animation.delay}ms`;
   const initialTransform =
     animation.preset === 'slide'
       ? 'translateY(16px)'
@@ -93,13 +94,26 @@ function AnimatedNode({ animation, children }: { animation: NodeAnimation; child
           ? 'rotate(-6deg)'
           : 'none';
 
+  const handlePress = () => {
+    if (animation.trigger !== 'onPress') return;
+    setPulsing(true);
+    setTimeout(() => setPulsing(false), Math.max(120, animation.duration));
+  };
+
+  const transformValue = pulsing
+    ? animation.preset === 'spring' || animation.preset === 'scale'
+      ? 'scale(1.22)'
+      : initialTransform
+    : active
+      ? 'none'
+      : initialTransform;
+
   return (
     <div
-      onClick={animation.trigger === 'onPress' ? () => setActive((v) => !v) : undefined}
+      onClick={animation.trigger === 'onPress' ? handlePress : undefined}
       style={{
-        display: 'contents',
         opacity: animation.preset === 'fade' && !active ? 0 : 1,
-        transform: active ? 'none' : initialTransform,
+        transform: transformValue,
         transition,
       }}
     >

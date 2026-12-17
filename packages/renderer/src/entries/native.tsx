@@ -51,9 +51,14 @@ export const imageRenderer = defineRenderer(ImageComponent, ({ props, style, the
       <RNText style={{ color: theme === 'dark' ? '#fafaf9' : '#78716c' }}>Image</RNText>
     </RNView>
   );
-  if (props.navigateTo && runtime.onNodePress) {
+  if (runtime.onNodePress) {
     return (
-      <RNPressable onPress={() => runtime.onNodePress?.(nodeId)}>
+      <RNPressable
+        onPress={() => runtime.onNodePress?.(nodeId)}
+        style={({ pressed }) => ({
+          opacity: pressed ? 0.85 : 1,
+        })}
+      >
         {content}
       </RNPressable>
     );
