@@ -422,7 +422,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
       dependencies: {
         expo: '~52.0.0',
         ...(hasGradient ? { 'expo-linear-gradient': '~14.0.0' } : {}),
-        ...(hasIcon ? { '@expo/vector-icons': '^14.0.2' } : {}),
+        ...(hasIcon ? { '@expo/vector-icons': '~14.0.2' } : {}),
         ...(hasMapView ? { 'react-native-maps': '1.18.0' } : {}),
         ...(hasPersistentVars ? { '@react-native-async-storage/async-storage': '1.23.1' } : {}),
         ...navDeps,
