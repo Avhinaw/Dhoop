@@ -22,6 +22,12 @@ describe('InstaVibe 12-screen Instagram-style social app theme', () => {
     const screenFiles = Object.keys(exported.files).filter((f) => f.startsWith('src/screens/'));
     expect(screenFiles).toHaveLength(12);
     expect(JSON.parse(exported.files['app.json']!).expo.android.package).toBe('com.dhoop.instavibe');
+    const pkg = JSON.parse(exported.files['package.json']!);
+    expect(pkg.dependencies.expo).toBeDefined();
+    expect(pkg.dependencies['expo-status-bar']).toBeDefined();
+    expect(pkg.dependencies['@expo/vector-icons']).toBeDefined();
+    expect(pkg.dependencies['expo-font']).toBeDefined();
+    expect(pkg.devDependencies['babel-preset-expo']).toBeDefined();
 
     const feedScreen = parsed.screens.find((s) => s.id === 'ig-feed')!;
     expect(feedScreen.root.children[0]?.type).toBe('ScrollView');

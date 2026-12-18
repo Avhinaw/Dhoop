@@ -23,6 +23,12 @@ describe('MarketLite 5-screen API e-commerce theme', () => {
     const screenFiles = Object.keys(exported.files).filter((f) => f.startsWith('src/screens/'));
     expect(screenFiles).toHaveLength(5);
     expect(JSON.parse(exported.files['app.json']!).expo.android.package).toBe('com.dhoop.marketlite');
+    const pkg = JSON.parse(exported.files['package.json']!);
+    expect(pkg.dependencies.expo).toBeDefined();
+    expect(pkg.dependencies['expo-status-bar']).toBeDefined();
+    expect(pkg.dependencies['@expo/vector-icons']).toBeDefined();
+    expect(pkg.dependencies['expo-font']).toBeDefined();
+    expect(pkg.devDependencies['babel-preset-expo']).toBeDefined();
   });
 
   it('loads all 5 screens into the editor store from the Themes modal', () => {

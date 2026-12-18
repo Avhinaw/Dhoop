@@ -212,6 +212,9 @@ describe('generateExpoProject', () => {
     const result = generateExpoProject(project);
     const pkg = JSON.parse(result.files['package.json']!);
     expect(pkg.dependencies['expo-linear-gradient']).toBeDefined();
+    expect(pkg.dependencies['@expo/vector-icons']).toBeDefined();
+    expect(pkg.dependencies['expo-font']).toBeDefined();
+    expect(pkg.devDependencies['babel-preset-expo']).toBeDefined();
 
     const homeScreen = result.files['src/screens/HomeScreen.tsx']!;
     expect(homeScreen).toContain("import { LinearGradient } from 'expo-linear-gradient';");

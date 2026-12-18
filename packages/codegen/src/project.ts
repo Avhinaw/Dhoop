@@ -392,6 +392,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
     ),
   );
   const hasMapView = project.screens.some((screen) => hasNode(screen.root, (node) => node.type === 'MapView'));
+  const hasIcon = project.screens.some((screen) => hasNode(screen.root, (node) => node.type === 'Icon'));
 
   const navDeps: Record<string, string> = supportsNavigation
     ? {
@@ -421,6 +422,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
       dependencies: {
         expo: '~52.0.0',
         ...(hasGradient ? { 'expo-linear-gradient': '~14.0.0' } : {}),
+        ...(hasIcon ? { '@expo/vector-icons': '~14.0.2', 'expo-font': '~13.0.4' } : {}),
         ...(hasMapView ? { 'react-native-maps': '1.18.0' } : {}),
         ...(hasPersistentVars ? { '@react-native-async-storage/async-storage': '1.23.1' } : {}),
         ...navDeps,
@@ -431,6 +433,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
       },
       devDependencies: {
         '@babel/core': '^7.25.2',
+        'babel-preset-expo': '~12.0.11',
         '@types/react': '~18.3.12',
         typescript: '^5.3.3',
       },

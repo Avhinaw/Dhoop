@@ -58,7 +58,12 @@ describe('cloud API authentication', () => {
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ slug: 'demo-app', files: { 'App.tsx': '// app' } }), { status: 200 }),
       )
-      .mockResolvedValueOnce(new Response(new Blob(['PK\x03\x04'], { type: 'application/zip' }), { status: 200 }));
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([0x50, 0x4b, 0x03, 0x04]), {
+          status: 200,
+          headers: { 'content-type': 'application/zip' },
+        }),
+      );
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(exportProject('proj-1')).resolves.toEqual({
