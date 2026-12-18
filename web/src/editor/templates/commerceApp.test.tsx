@@ -22,6 +22,10 @@ describe('ShopWave 12-screen app theme', () => {
     const screenFiles = Object.keys(exported.files).filter((f) => f.startsWith('src/screens/'));
     expect(screenFiles).toHaveLength(12);
     expect(JSON.parse(exported.files['app.json']!).expo.android.package).toBe('com.dhoop.shopwave');
+    const pkg = JSON.parse(exported.files['package.json']!);
+    expect(pkg.dependencies.expo).toBeDefined();
+    expect(pkg.dependencies['expo-status-bar']).toBeDefined();
+    expect(pkg.devDependencies['babel-preset-expo']).toBeDefined();
   });
 
   it('supports dark palette mode', () => {

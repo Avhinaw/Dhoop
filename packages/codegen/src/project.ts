@@ -433,6 +433,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
       },
       devDependencies: {
         '@babel/core': '^7.25.2',
+        'babel-preset-expo': '~12.0.11',
         '@types/react': '~18.3.12',
         typescript: '^5.3.3',
       },
