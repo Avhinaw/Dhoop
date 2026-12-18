@@ -29,7 +29,6 @@ describe('InstaVibe 12-screen Instagram-style social app theme', () => {
     expect(pkg.dependencies['expo-font']).toBeDefined();
     expect(pkg.dependencies['expo-asset']).toBeDefined();
     expect(pkg.dependencies['expo-linear-gradient']).toBeDefined();
-    expect(pkg.dependencies['@react-native-async-storage/async-storage']).toBeDefined();
     expect(pkg.devDependencies['babel-preset-expo']).toBeDefined();
 
     const feedScreen = parsed.screens.find((s) => s.id === 'ig-feed')!;

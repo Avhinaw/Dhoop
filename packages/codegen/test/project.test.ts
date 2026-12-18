@@ -214,6 +214,7 @@ describe('generateExpoProject', () => {
     expect(pkg.dependencies['expo-linear-gradient']).toBeDefined();
     expect(pkg.dependencies['@expo/vector-icons']).toBeDefined();
     expect(pkg.dependencies['expo-font']).toBeDefined();
+    expect(pkg.dependencies['expo-asset']).toBeDefined();
     expect(pkg.devDependencies['babel-preset-expo']).toBeDefined();
 
     const homeScreen = result.files['src/screens/HomeScreen.tsx']!;
@@ -221,5 +222,65 @@ describe('generateExpoProject', () => {
     expect(homeScreen).toContain("import { Ionicons } from '@expo/vector-icons';");
     expect(homeScreen).toContain("colors={['#6d4aff', '#ec4899']}");
     expect(homeScreen).toContain('<Ionicons name="sparkles" size={24} color="#ffffff"');
+  });
+
+  it('declares every external package imported in generated files inside package.json dependencies', () => {
+    const navModes = ['stack', 'tabs', 'drawer'] as const;
+    for (const mode of navModes) {
+      const project: Project = {
+        schemaVersion: 1,
+        name: `All Deps ${mode}`,
+        theme: 'light',
+        variables: [{ id: 'token', name: 'Token', scope: 'persistent', valueType: 'string', initialValue: '' }],
+        navigation: {
+          mode,
+          initialScreenId: 'home',
+          routes: [{ screenId: 'home', path: '/home' }, { screenId: 'map', path: '/map' }],
+        },
+        screens: [
+          {
+            id: 'home',
+            name: 'Home',
+            root: {
+              id: 'r1',
+              type: 'View',
+              props: {},
+              style: { flex: 1 },
+              children: [
+                { id: 'g1', type: 'LinearGradient', props: { startColor: '#000', endColor: '#111', direction: 'vertical' }, style: {}, children: [] },
+                { id: 'i1', type: 'Icon', props: { name: 'home', size: 20, color: '#000' }, style: {}, children: [] },
+              ],
+            },
+          },
+          {
+            id: 'map',
+            name: 'Map',
+            root: {
+              id: 'r2',
+              type: 'View',
+              props: {},
+              style: { flex: 1 },
+              children: [
+                { id: 'm1', type: 'MapView', props: { latitude: 0, longitude: 0, latitudeDelta: 0.1, longitudeDelta: 0.1 }, style: {}, children: [] },
+              ],
+            },
+          },
+        ],
+      };
+
+      const result = generateExpoProject(project);
+      const pkg = JSON.parse(result.files['package.json']!) as { dependencies: Record<string, string> };
+      const importRe = /from\s+['"]([^.'"][^'"]*)['"]/g;
+
+      for (const [filePath, source] of Object.entries(result.files)) {
+        if (!filePath.endsWith('.ts') && !filePath.endsWith('.tsx')) continue;
+        for (const match of source.matchAll(importRe)) {
+          const spec = match[1]!;
+          const pkgName = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]!;
+          expect(pkg.dependencies[pkgName], `Missing ${pkgName} in package.json for ${filePath} (${mode})`).toBeDefined();
+        }
+      }
+      expect(pkg.dependencies['expo-asset']).toBeDefined();
+    }
   });
 });
