@@ -65,8 +65,9 @@ textarea {
   background-size: 22px 22px, cover, cover;
   background-position: 0 0, center, center;
   filter: blur(3.5px);
-  transform: translate3d(var(--bg-px), var(--bg-py), 0) scale(1.04);
-  will-change: transform;
+  transform: translate3d(0, 0, 0) scale(1.04);
+  backface-visibility: hidden;
+  contain: strict;
 }
 
 .glass-app:has(> header[data-editor-theme='light']) {

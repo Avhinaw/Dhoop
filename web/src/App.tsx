@@ -131,14 +131,6 @@ export function App() {
         const nx = (e.clientX - rect.left) / rect.width - 0.5;
         const ny = (e.clientY - rect.top) / rect.height - 0.5;
 
-        gsap.to(root, {
-          '--bg-px': `${(-nx * 18).toFixed(2)}px`,
-          '--bg-py': `${(-ny * 14).toFixed(2)}px`,
-          duration: 0.85,
-          ease: 'power3.out',
-          overwrite: 'auto',
-        });
-
         phoneX?.(nx * 10);
         phoneY?.(ny * 8);
         phoneRotY?.(nx * 3.5);
@@ -147,13 +139,6 @@ export function App() {
 
       const handlePointerLeave = () => {
         if (!parallaxReady) return;
-        gsap.to(root, {
-          '--bg-px': '0px',
-          '--bg-py': '0px',
-          duration: 0.9,
-          ease: 'power3.out',
-          overwrite: 'auto',
-        });
         phoneX?.(0);
         phoneY?.(0);
         phoneRotY?.(0);
@@ -264,6 +249,36 @@ export function App() {
           {diagnosticsOpen && <DiagnosticsDrawer />}
         </main>
 
+        {/* AI Assistant Sidebar (left of Right Inspector) */}
+        {!isPlay && (
+          <aside
+            data-editor-theme={theme}
+            aria-hidden={!aiOpen}
+            inert={!aiOpen}
+            className={`flex min-h-0 shrink-0 flex-col overflow-hidden bg-white transition-[width,opacity,margin,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              aiOpen
+                ? 'glass-sidebar ml-0 w-[380px] border-l border-stone-200 opacity-100'
+                : 'pointer-events-none -ml-3 w-0 border-l-0 opacity-0'
+            }`}
+          >
+            <div
+              className={`h-full w-[380px] shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                aiOpen ? 'translate-x-0' : 'translate-x-8'
+              }`}
+            >
+              <AiModal
+                variant="sidebar"
+                isOpen={aiOpen}
+                onClose={() => setAiOpen(false)}
+                onOpenCloud={() => {
+                  setAiOpen(false);
+                  setCloudOpen(true);
+                }}
+              />
+            </div>
+          </aside>
+        )}
+
         {/* Right Inspector */}
         {!isPlay && (
           <aside
@@ -328,28 +343,26 @@ export function App() {
       </div>
 
       <DragGhost />
-      <button
-        type="button"
-        onClick={() => setAiOpen(true)}
-        aria-label="Open AI Assistant"
-        title="Open AI Assistant"
-        className="fixed bottom-4 left-4 z-40 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-orange-200 bg-orange-50 shadow-lg transition hover:scale-105 hover:bg-orange-100 active:scale-95"
-      >
-        <img
-          src="/favicon.webp"
-          alt=""
-          aria-hidden="true"
-          className="h-full w-full object-cover"
-        />
-      </button>
-      {aiOpen && (
-        <AiModal
-          onClose={() => setAiOpen(false)}
-          onOpenCloud={() => {
-            setAiOpen(false);
-            setCloudOpen(true);
-          }}
-        />
+      {!isPlay && (
+        <button
+          type="button"
+          onClick={() => setAiOpen((prev) => !prev)}
+          aria-expanded={aiOpen}
+          aria-label={aiOpen ? 'Close AI Assistant' : 'Open AI Assistant'}
+          title={aiOpen ? 'Close AI Assistant' : 'Open AI Assistant'}
+          className={`fixed bottom-4 left-4 z-40 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border bg-orange-50 shadow-lg transition-all duration-200 hover:scale-105 hover:bg-orange-100 active:scale-95 ${
+            aiOpen
+              ? 'border-orange-500 ring-2 ring-orange-400/60'
+              : 'border-orange-200'
+          }`}
+        >
+          <img
+            src="/favicon.webp"
+            alt=""
+            aria-hidden="true"
+            className="h-full w-full object-cover"
+          />
+        </button>
       )}
       {cloudOpen && <CloudPanel onClose={() => setCloudOpen(false)} />}
       {flowOpen && <FlowBuilder onClose={() => setFlowOpen(false)} />}

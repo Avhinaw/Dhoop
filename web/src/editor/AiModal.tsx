@@ -49,10 +49,15 @@ const EDIT_SUGGESTIONS = [
 export function AiModal({
   onClose,
   onOpenCloud,
+  variant = 'modal',
+  isOpen = true,
 }: {
   onClose: () => void;
   onOpenCloud: () => void;
+  variant?: 'modal' | 'sidebar';
+  isOpen?: boolean;
 }) {
+  const isSidebar = variant === 'sidebar';
   const project = useEditorStore((s) => s.project);
   const activeScreenId = useEditorStore((s) => s.activeScreenId);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
@@ -76,6 +81,16 @@ export function AiModal({
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isSidebar && isOpen) {
+      const timer = window.setTimeout(() => {
+        inputRef.current?.focus({ preventScroll: true });
+      }, 310);
+      return () => window.clearTimeout(timer);
+    }
+  }, [isSidebar, isOpen]);
 
   const activeScreen = useMemo(
     () => project.screens.find((s) => s.id === activeScreenId) ?? project.screens[0],
@@ -123,7 +138,15 @@ export function AiModal({
   }, [signedIn]);
 
   useEffect(() => {
-    listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (entries.length === 0 && !loading) return;
+    const el = chatScrollRef.current;
+    if (el) {
+      if (typeof el.scrollTo === 'function') {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      } else {
+        el.scrollTop = el.scrollHeight;
+      }
+    }
   }, [entries.length, loading]);
 
   const submitPrompt = async (overridePrompt?: string) => {
@@ -228,6 +251,319 @@ export function AiModal({
   const suggestions = mode === 'generate' ? GENERATE_SUGGESTIONS : EDIT_SUGGESTIONS;
   const aiDisabled = !signedIn || status?.enabled === false;
 
+  const panelContent = (
+    <div
+      className={
+        isSidebar
+          ? 'flex h-full w-full flex-col overflow-hidden bg-white text-stone-900 dark:bg-stone-950 dark:text-stone-100'
+          : 'flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100'
+      }
+    >
+      {/* Header */}
+      <div
+        className={`flex items-center justify-between border-b border-stone-200 dark:border-stone-800 ${isSidebar ? 'px-4 py-3' : 'px-5 py-3.5'
+          }`}
+      >
+        <div className="flex items-center gap-2.5">
+          <div>
+            <h2 className="text-sm font-semibold leading-tight">Dhoop AI</h2>
+            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+              Generate components or edit the selected node with natural language
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {signedIn && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusLoading
+                ? 'border-stone-200 bg-stone-50 text-stone-600'
+                : status?.enabled
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                  : 'border-amber-200 bg-amber-50 text-amber-800'
+                }`}
+            >
+              {statusLoading ? (
+                <>
+                  <LoaderCircle className="h-3 w-3 animate-spin" aria-hidden />
+                  Checking AI…
+                </>
+              ) : status?.enabled ? (
+                <>
+                  <CheckCircle2 className="h-3 w-3" aria-hidden />
+                  {status.model}
+                </>
+              ) : (
+                <>
+                  <AlertCircle className="h-3 w-3" aria-hidden />
+                  Unavailable
+                </>
+              )}
+            </span>
+          )}
+
+          {entries.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setEntries([]);
+                setError(null);
+              }}
+              title="Clear conversation"
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs text-stone-500 transition hover:bg-stone-100 hover:text-stone-800"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close AI Assistant"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100 hover:text-stone-900"
+          >
+            <X className="h-4 w-4" aria-hidden />
+          </button>
+        </div>
+      </div>
+
+      {/* Mode & Context Bar */}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-stone-50/70 dark:border-stone-800 dark:bg-stone-900/60 ${isSidebar ? 'px-4 py-2.5' : 'px-5 py-2.5'
+          }`}
+      >
+        <div className={isSidebar ? 'w-full' : 'w-72'}>
+          <Segmented<AiMode>
+            label="AI mode"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'generate', title: 'Generate new UI components', label: 'Generate' },
+              { value: 'edit', title: 'Edit selected component or screen', label: 'Edit' },
+              { value: 'app', title: 'Generate a full multi-screen app', label: 'Full App' },
+            ]}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-600 dark:text-stone-300">
+          {activeScreen && (
+            <span className="rounded-md border border-stone-200 bg-white px-2 py-0.5 dark:border-stone-700 dark:bg-stone-800">
+              Screen: <strong>{activeScreen.name}</strong>
+            </span>
+          )}
+          {mode === 'generate' ? (
+            <span className="rounded-md border border-stone-200 bg-white px-2 py-0.5 dark:border-stone-700 dark:bg-stone-800">
+              Insert into: <strong>{targetContainerType ?? 'Screen'}</strong>
+            </span>
+          ) : (
+            <span className="rounded-md border border-stone-200 bg-white px-2 py-0.5 dark:border-stone-700 dark:bg-stone-800">
+              Target: <strong>{editTargetNode ? `${editTargetNode.type} (${editTargetNode.id})` : 'None'}</strong>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Auth or Server Status Banner */}
+      {!signedIn && (
+        <div className="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-900">
+          <span>Sign in to your cloud account to use the AI Assistant.</span>
+          <button
+            type="button"
+            onClick={onOpenCloud}
+            className="shrink-0 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-orange-700"
+          >
+            Sign in
+          </button>
+        </div>
+      )}
+
+      {signedIn && status && !status.enabled && (
+        <div className="border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-900">
+          AI assistant is not configured on the API server (missing <code>GEMINI_API_KEY</code>).
+        </div>
+      )}
+
+      {statusError && (
+        <div className="border-b border-red-200 bg-red-50 px-5 py-2 text-xs text-red-700">
+          {statusError}
+        </div>
+      )}
+
+      {/* Chat / History Area */}
+      <div
+        ref={chatScrollRef}
+        className="min-h-[240px] flex-1 space-y-3 overflow-y-auto px-5 py-4"
+      >
+        {entries.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center py-6 text-center">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
+              <Wand2 className="h-5 w-5" aria-hidden />
+            </div>
+            <p className="text-sm font-medium text-stone-800 dark:text-stone-200">
+              {mode === 'generate'
+                ? 'Describe a component or layout to build'
+                : 'Describe how to modify the selected component'}
+            </p>
+            <p className="mt-1 max-w-md text-xs text-stone-500">
+              {mode === 'generate'
+                ? 'The generated component tree is validated against the Dhoop schema and inserted directly onto your canvas.'
+                : 'AI will patch props, styles, or child nodes on your target component.'}
+            </p>
+
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {suggestions.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  disabled={aiDisabled || loading}
+                  onClick={() => void submitPrompt(suggestion)}
+                  className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-left text-xs text-stone-700 transition hover:border-orange-300 hover:bg-orange-50/70 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          entries.map((entry) => (
+            <div
+              key={entry.id}
+              className={`flex ${entry.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            >
+              <div
+                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${entry.role === 'user'
+                  ? 'bg-orange-600 text-white'
+                  : 'border border-stone-200 bg-stone-50 text-stone-800 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'
+                  }`}
+              >
+                <p>{entry.content}</p>
+
+                {entry.role === 'assistant' && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-stone-200/70 pt-2 text-[11px] dark:border-stone-700/70">
+                    {entry.applied ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle2 className="h-3 w-3" aria-hidden />
+                        Applied to canvas
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 font-medium text-red-600">
+                        <AlertCircle className="h-3 w-3" aria-hidden />
+                        {entry.applyError ?? 'Not applied'}
+                      </span>
+                    )}
+
+                    {entry.response && (
+                      <button
+                        type="button"
+                        onClick={() => handleReapply(entry)}
+                        className="rounded border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200"
+                      >
+                        {entry.applied ? 'Apply again' : 'Retry apply'}
+                      </button>
+                    )}
+
+                    {entry.applied && canUndo && (
+                      <button
+                        type="button"
+                        onClick={undo}
+                        className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200"
+                      >
+                        <Undo2 className="h-3 w-3" aria-hidden />
+                        Undo
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+
+        {loading && (
+          <div className="flex justify-start">
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300">
+              <LoaderCircle className="h-3.5 w-3.5 animate-spin text-orange-600" aria-hidden />
+              {mode === 'generate' ? 'Generating component tree…' : 'Applying AI edits…'}
+            </div>
+          </div>
+        )}
+        <div ref={listEndRef} />
+      </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div
+          role="alert"
+          className="mx-5 mb-2 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+        >
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span className="flex-1">{error}</span>
+        </div>
+      )}
+
+      {/* Prompt Input */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submitPrompt();
+        }}
+        className="border-t border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-950"
+      >
+        <div className="flex items-end gap-2">
+          <textarea
+            ref={inputRef}
+            rows={2}
+            maxLength={4000}
+            value={prompt}
+            disabled={aiDisabled || loading}
+            onChange={(e) => setPrompt(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void submitPrompt();
+              }
+            }}
+            placeholder={
+              mode === 'generate'
+                ? 'Describe the UI to generate (e.g., "A modern pricing card with 3 tiers")…'
+                : 'Describe the change to apply (e.g., "Make it rounded with a dark background")…'
+            }
+            className="min-h-[54px] flex-1 resize-none rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+          />
+          <button
+            type="submit"
+            disabled={aiDisabled || loading || !prompt.trim()}
+            className="inline-flex h-[54px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-4 text-xs font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? (
+              <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Send className="h-4 w-4" aria-hidden />
+            )}
+            {mode === 'generate' ? 'Generate' : mode === 'app' ? 'Build App' : 'Apply'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+
+  if (isSidebar) {
+    return (
+      <div
+        role="region"
+        aria-label="AI Assistant"
+        data-editor-theme={theme}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Escape') onClose();
+        }}
+        className="h-full w-full"
+      >
+        {panelContent}
+      </div>
+    );
+  }
+
   return (
     <div
       role="dialog"
@@ -236,7 +572,9 @@ export function AiModal({
       tabIndex={-1}
       data-editor-theme={theme}
       ref={(el) => {
-        if (el && !el.contains(document.activeElement)) inputRef.current?.focus();
+        if (el && !el.contains(document.activeElement)) {
+          inputRef.current?.focus({ preventScroll: true });
+        }
       }}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -247,295 +585,7 @@ export function AiModal({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
     >
-      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-900 shadow-2xl dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3.5 dark:border-stone-800">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg">
-              <img
-                src="/favicon.webp"
-                alt="AI Assistant"
-                className="h-8 w-8"
-              />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold leading-tight">AI Assistant</h2>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                Generate components or edit the selected node with natural language
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {signedIn && (
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusLoading
-                  ? 'border-stone-200 bg-stone-50 text-stone-600'
-                  : status?.enabled
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                    : 'border-amber-200 bg-amber-50 text-amber-800'
-                  }`}
-              >
-                {statusLoading ? (
-                  <>
-                    <LoaderCircle className="h-3 w-3 animate-spin" aria-hidden />
-                    Checking AI…
-                  </>
-                ) : status?.enabled ? (
-                  <>
-                    <CheckCircle2 className="h-3 w-3" aria-hidden />
-                    {status.model}
-                  </>
-                ) : (
-                  <>
-                    <AlertCircle className="h-3 w-3" aria-hidden />
-                    Unavailable
-                  </>
-                )}
-              </span>
-            )}
-
-            {entries.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEntries([]);
-                  setError(null);
-                }}
-                title="Clear conversation"
-                className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs text-stone-500 transition hover:bg-stone-100 hover:text-stone-800"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden />
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close AI Assistant"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100 hover:text-stone-900"
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </button>
-          </div>
-        </div>
-
-        {/* Mode & Context Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-stone-50/70 px-5 py-2.5 dark:border-stone-800 dark:bg-stone-900/60">
-          <div className="w-72">
-            <Segmented<AiMode>
-              label="AI mode"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: 'generate', title: 'Generate new UI components', label: 'Generate' },
-                { value: 'edit', title: 'Edit selected component or screen', label: 'Edit' },
-                { value: 'app', title: 'Generate a full multi-screen app', label: 'Full App' },
-              ]}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-600 dark:text-stone-300">
-            {activeScreen && (
-              <span className="rounded-md border border-stone-200 bg-white px-2 py-0.5 dark:border-stone-700 dark:bg-stone-800">
-                Screen: <strong>{activeScreen.name}</strong>
-              </span>
-            )}
-            {mode === 'generate' ? (
-              <span className="rounded-md border border-stone-200 bg-white px-2 py-0.5 dark:border-stone-700 dark:bg-stone-800">
-                Insert into: <strong>{targetContainerType ?? 'Screen'}</strong>
-              </span>
-            ) : (
-              <span className="rounded-md border border-stone-200 bg-white px-2 py-0.5 dark:border-stone-700 dark:bg-stone-800">
-                Target: <strong>{editTargetNode ? `${editTargetNode.type} (${editTargetNode.id})` : 'None'}</strong>
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Auth or Server Status Banner */}
-        {!signedIn && (
-          <div className="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-900">
-            <span>Sign in to your cloud account to use the AI Assistant.</span>
-            <button
-              type="button"
-              onClick={onOpenCloud}
-              className="shrink-0 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-orange-700"
-            >
-              Sign in
-            </button>
-          </div>
-        )}
-
-        {signedIn && status && !status.enabled && (
-          <div className="border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-900">
-            AI assistant is not configured on the API server (missing <code>GEMINI_API_KEY</code>).
-          </div>
-        )}
-
-        {statusError && (
-          <div className="border-b border-red-200 bg-red-50 px-5 py-2 text-xs text-red-700">
-            {statusError}
-          </div>
-        )}
-
-        {/* Chat / History Area */}
-        <div className="min-h-[240px] flex-1 space-y-3 overflow-y-auto px-5 py-4">
-          {entries.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center py-6 text-center">
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
-                <Wand2 className="h-5 w-5" aria-hidden />
-              </div>
-              <p className="text-sm font-medium text-stone-800 dark:text-stone-200">
-                {mode === 'generate'
-                  ? 'Describe a component or layout to build'
-                  : 'Describe how to modify the selected component'}
-              </p>
-              <p className="mt-1 max-w-md text-xs text-stone-500">
-                {mode === 'generate'
-                  ? 'The generated component tree is validated against the Dhoop schema and inserted directly onto your canvas.'
-                  : 'AI will patch props, styles, or child nodes on your target component.'}
-              </p>
-
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {suggestions.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    disabled={aiDisabled || loading}
-                    onClick={() => void submitPrompt(suggestion)}
-                    className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-left text-xs text-stone-700 transition hover:border-orange-300 hover:bg-orange-50/70 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300"
-                  >
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            entries.map((entry) => (
-              <div
-                key={entry.id}
-                className={`flex ${entry.role === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
-                <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${entry.role === 'user'
-                    ? 'bg-orange-600 text-white'
-                    : 'border border-stone-200 bg-stone-50 text-stone-800 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'
-                    }`}
-                >
-                  <p>{entry.content}</p>
-
-                  {entry.role === 'assistant' && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-stone-200/70 pt-2 text-[11px] dark:border-stone-700/70">
-                      {entry.applied ? (
-                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
-                          <CheckCircle2 className="h-3 w-3" aria-hidden />
-                          Applied to canvas
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 font-medium text-red-600">
-                          <AlertCircle className="h-3 w-3" aria-hidden />
-                          {entry.applyError ?? 'Not applied'}
-                        </span>
-                      )}
-
-                      {entry.response && (
-                        <button
-                          type="button"
-                          onClick={() => handleReapply(entry)}
-                          className="rounded border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200"
-                        >
-                          {entry.applied ? 'Apply again' : 'Retry apply'}
-                        </button>
-                      )}
-
-                      {entry.applied && canUndo && (
-                        <button
-                          type="button"
-                          onClick={undo}
-                          className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200"
-                        >
-                          <Undo2 className="h-3 w-3" aria-hidden />
-                          Undo
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-
-          {loading && (
-            <div className="flex justify-start">
-              <div className="inline-flex items-center gap-2 rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300">
-                <LoaderCircle className="h-3.5 w-3.5 animate-spin text-orange-600" aria-hidden />
-                {mode === 'generate' ? 'Generating component tree…' : 'Applying AI edits…'}
-              </div>
-            </div>
-          )}
-          <div ref={listEndRef} />
-        </div>
-
-        {/* Error Banner */}
-        {error && (
-          <div
-            role="alert"
-            className="mx-5 mb-2 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
-          >
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span className="flex-1">{error}</span>
-          </div>
-        )}
-
-        {/* Prompt Input */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submitPrompt();
-          }}
-          className="border-t border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-950"
-        >
-          <div className="flex items-end gap-2">
-            <textarea
-              ref={inputRef}
-              rows={2}
-              maxLength={4000}
-              value={prompt}
-              disabled={aiDisabled || loading}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  void submitPrompt();
-                }
-              }}
-              placeholder={
-                mode === 'generate'
-                  ? 'Describe the UI to generate (e.g., "A modern pricing card with 3 tiers")…'
-                  : 'Describe the change to apply (e.g., "Make it rounded with a dark background")…'
-              }
-              className="min-h-[54px] flex-1 resize-none rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-            />
-            <button
-              type="submit"
-              disabled={aiDisabled || loading || !prompt.trim()}
-              className="inline-flex h-[54px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-4 text-xs font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? (
-                <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <Send className="h-4 w-4" aria-hidden />
-              )}
-              {mode === 'generate' ? 'Generate' : mode === 'app' ? 'Build App' : 'Apply'}
-            </button>
-          </div>
-          <div className="mt-1.5 flex items-center justify-between text-[11px] text-stone-400">
-            <span>Press Enter to send, Shift+Enter for new line</span>
-            <span>{prompt.length}/4000</span>
-          </div>
-        </form>
-      </div>
+      {panelContent}
     </div>
   );
 }
