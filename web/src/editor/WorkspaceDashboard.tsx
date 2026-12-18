@@ -14,6 +14,7 @@ import {
 import { useCloudStore } from './cloudStore';
 import { useEditorStore } from './store';
 import { buildCommerceTemplate, type FullAppTemplate } from './templates/commerceApp';
+import { buildMiniCommerceTemplate } from './templates/miniCommerceApp';
 import { buildSocialTemplate } from './templates/socialApp';
 
 export type DashboardTab = 'projects' | 'templates' | 'builds' | 'project';
@@ -142,6 +143,10 @@ export function WorkspaceDashboard({
 
   const useInstaVibeTemplate = () => {
     loadTemplate(buildSocialTemplate(['#f7f7fb', '#ffffff', '#16161d', '#dd2a7b'], 'light'));
+  };
+
+  const useMarketLiteTemplate = () => {
+    loadTemplate(buildMiniCommerceTemplate(['#f7f7fb', '#ffffff', '#16161d', '#10b981'], 'light'));
   };
 
   return (
@@ -333,6 +338,25 @@ export function WorkspaceDashboard({
                     className="mt-4 rounded-lg bg-pink-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-pink-700"
                   >
                     Use InstaVibe Template
+                  </button>
+                </article>
+                <article className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 shadow-sm">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-emerald-600" />
+                    <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      5 Screens · Live API
+                    </span>
+                  </div>
+                  <h2 className="mt-2 text-base font-bold text-stone-900">MarketLite API Store</h2>
+                  <p className="mt-1 text-xs text-stone-600">
+                    5-screen e-commerce app wired to FakeStore public API with live product repeater, cart totals, validated checkout, and order history.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={useMarketLiteTemplate}
+                    className="mt-4 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                  >
+                    Use MarketLite Template
                   </button>
                 </article>
               </div>

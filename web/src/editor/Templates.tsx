@@ -4,6 +4,7 @@ import type { Node } from '@dhoop/schema';
 import { useCloudStore } from './cloudStore';
 import { useEditorStore } from './store';
 import { buildCommerceTemplate, type PaletteColors } from './templates/commerceApp';
+import { buildMiniCommerceTemplate } from './templates/miniCommerceApp';
 import { buildSocialTemplate } from './templates/socialApp';
 
 /** Each palette is [background, card, text, accent]. Values stay unique so recolouring can map them. */
@@ -62,6 +63,7 @@ export function Templates({ onClose }: { onClose: () => void }) {
   const fullTemplate = useMemo(() => {
     if (picked === 'ShopWave') return buildCommerceTemplate(colors, themeMode);
     if (picked === 'InstaVibe') return buildSocialTemplate(colors, themeMode);
+    if (picked === 'MarketLite') return buildMiniCommerceTemplate(colors, themeMode);
     return null;
   }, [picked, colors, themeMode]);
   const [bg, card, ink, accent] = colors;
@@ -112,6 +114,15 @@ export function Templates({ onClose }: { onClose: () => void }) {
         >
           InstaVibe
           <span className="rounded-full bg-pink-600 px-1.5 py-0.5 text-[10px] font-semibold">12 screens</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={picked === 'MarketLite'}
+          onClick={() => setPicked('MarketLite')}
+          className={`${pill} flex items-center gap-1.5 ${picked === 'MarketLite' ? 'ring-2 ring-white' : ''}`}
+        >
+          MarketLite
+          <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold">5 screens</span>
         </button>
         {Object.keys(APPS).map((name) => (
           <button key={name} type="button" aria-pressed={picked === name} onClick={() => setPicked(name)} className={`${pill} ${picked === name ? 'ring-2 ring-white' : ''}`}>{name}</button>

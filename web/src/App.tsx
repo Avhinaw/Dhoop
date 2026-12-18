@@ -5,7 +5,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
-  PanelRightOpen
+  PanelRightOpen,
 } from 'lucide-react';
 
 import { AddPanel } from './editor/panels/AddPanel';
@@ -195,7 +195,6 @@ export function App() {
       className="glass-app flex h-full flex-col bg-white text-stone-900"
     >
       <TopBar
-        onOpenAi={() => setAiOpen(true)}
         onOpenThemes={() => setThemesOpen(true)}
         onOpenFlow={() => setFlowOpen(true)}
         onOpenCloud={() => setCloudOpen(true)}
@@ -329,6 +328,20 @@ export function App() {
       </div>
 
       <DragGhost />
+      <button
+        type="button"
+        onClick={() => setAiOpen(true)}
+        aria-label="Open AI Assistant"
+        title="Open AI Assistant"
+        className="fixed bottom-4 left-4 z-40 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-orange-200 bg-orange-50 shadow-lg transition hover:scale-105 hover:bg-orange-100 active:scale-95"
+      >
+        <img
+          src="/favicon.webp"
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover"
+        />
+      </button>
       {aiOpen && (
         <AiModal
           onClose={() => setAiOpen(false)}

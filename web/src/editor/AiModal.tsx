@@ -251,8 +251,12 @@ export function AiModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3.5 dark:border-stone-800">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-white">
-              <Sparkles className="h-4 w-4" aria-hidden />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg">
+              <img
+                src="/favicon.webp"
+                alt="AI Assistant"
+                className="h-8 w-8"
+              />
             </div>
             <div>
               <h2 className="text-sm font-semibold leading-tight">AI Assistant</h2>
@@ -265,13 +269,12 @@ export function AiModal({
           <div className="flex items-center gap-2">
             {signedIn && (
               <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                  statusLoading
-                    ? 'border-stone-200 bg-stone-50 text-stone-600'
-                    : status?.enabled
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                      : 'border-amber-200 bg-amber-50 text-amber-800'
-                }`}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusLoading
+                  ? 'border-stone-200 bg-stone-50 text-stone-600'
+                  : status?.enabled
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    : 'border-amber-200 bg-amber-50 text-amber-800'
+                  }`}
               >
                 {statusLoading ? (
                   <>
@@ -415,11 +418,10 @@ export function AiModal({
                 className={`flex ${entry.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
-                    entry.role === 'user'
-                      ? 'bg-orange-600 text-white'
-                      : 'border border-stone-200 bg-stone-50 text-stone-800 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'
-                  }`}
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${entry.role === 'user'
+                    ? 'bg-orange-600 text-white'
+                    : 'border border-stone-200 bg-stone-50 text-stone-800 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'
+                    }`}
                 >
                   <p>{entry.content}</p>
 
