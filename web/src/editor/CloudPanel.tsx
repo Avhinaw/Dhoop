@@ -232,7 +232,7 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
     let mounted = true;
     void apiRequest<{ status: string; database: string }>('/health', { auth: false })
       .then((result) => {
-        if (mounted) setHealth(`API ${result.status}; database ${result.database}`);
+        if (mounted) setHealth(`Live ${result.status};`);
       })
       .catch((issue) => {
         if (mounted) setHealth(messageOf(issue));

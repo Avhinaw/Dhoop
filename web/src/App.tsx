@@ -357,7 +357,7 @@ export function App() {
           }`}
         >
           <img
-            src="/favicon.webp"
+            src="/favicon.png"
             alt=""
             aria-hidden="true"
             className="h-full w-full object-cover"
