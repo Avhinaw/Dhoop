@@ -1,7 +1,7 @@
 import type { Project } from '@dhoop/schema';
 import { useCloudStore } from './cloudStore';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api').replace(/\/+$/, '');
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'https://dhoop-39qn.onrender.com/api').replace(/\/+$/, '');
 const TOKEN_STORAGE_KEY = 'dhoop.auth.tokens';
 
 export interface AuthUser {
