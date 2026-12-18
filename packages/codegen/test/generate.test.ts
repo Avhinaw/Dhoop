@@ -219,7 +219,7 @@ describe('generateExpoApp', () => {
     });
     expect(out).toContain('navigate("details");');
     expect(out).toContain('evaluateApiCondition(getApiValue(apiData["profile"], "$.premium")');
-    expect(out).toContain('console.log("Premium")');
+    expect(out).toContain('Alert.alert("Premium")');
   });
 
   it('generates API requests, input bindings, response bindings, and press triggers', () => {
