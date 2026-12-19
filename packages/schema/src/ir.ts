@@ -10,6 +10,16 @@ export const projectMetadataSchema = z.object({
   versionCode: z.number().int().positive().default(1),
   packageName: z.string().min(1).max(200).regex(/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/).default('com.dhoop.app'),
   displayMode: z.enum(['safe-area', 'fullscreen', 'compact']).optional(),
+  appIconUri: z.string().max(1_500_000).optional(),
+  adaptiveIconBgColor: z.string().max(30).optional(),
+  notificationIconUri: z.string().max(1_500_000).optional(),
+  notificationColor: z.string().max(30).optional(),
+  splashImageUri: z.string().max(1_500_000).optional(),
+  splashBgColor: z.string().max(30).optional(),
+  splashResizeMode: z.enum(['contain', 'cover', 'native']).optional(),
+  orientation: z.enum(['portrait', 'landscape', 'default']).optional(),
+  scheme: z.string().max(100).optional(),
+  androidPermissions: z.array(z.string().min(1).max(120)).max(50).optional(),
 }).strict();
 
 export const designTokensSchema = z.object({

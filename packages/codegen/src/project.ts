@@ -162,6 +162,22 @@ export function AnimatedNode({ animation, children }: { animation: AnimationConf
 }
 `;
 
+function resolveBuildAsset(
+  uri: string | undefined,
+  baseName: string,
+  files: Record<string, string>,
+): string | undefined {
+  const trimmed = uri?.trim();
+  if (!trimmed) return undefined;
+  const match = /^data:image\/([a-zA-Z0-9+.-]+);base64,/.exec(trimmed);
+  if (!match) return trimmed;
+  const rawExt = match[1]!.toLowerCase();
+  const ext = rawExt === 'jpeg' ? 'jpg' : rawExt.startsWith('svg') ? 'svg' : rawExt;
+  const assetPath = `assets/${baseName}.${ext}`;
+  files[assetPath] = trimmed;
+  return `./${assetPath}`;
+}
+
 /** Generates a complete multi-file Expo TypeScript project from a Dhoop project tree. */
 export function generateExpoProject(input: Project): GeneratedExpoProject {
   const project = parseProject(input);
@@ -486,20 +502,51 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
     2,
   )}\n`;
 
+  const iconAsset = resolveBuildAsset(metadata?.appIconUri, 'icon', files);
+  const notificationIconAsset = resolveBuildAsset(metadata?.notificationIconUri, 'notification-icon', files);
+  const splashAsset = resolveBuildAsset(metadata?.splashImageUri, 'splash', files);
+  const adaptiveIcon =
+    iconAsset || metadata?.adaptiveIconBgColor
+      ? {
+          ...(iconAsset ? { foregroundImage: iconAsset } : {}),
+          backgroundColor: metadata?.adaptiveIconBgColor ?? '#ffffff',
+        }
+      : undefined;
+  const notificationConfig =
+    notificationIconAsset || metadata?.notificationColor
+      ? {
+          ...(notificationIconAsset ? { icon: notificationIconAsset } : {}),
+          ...(metadata?.notificationColor ? { color: metadata.notificationColor } : {}),
+        }
+      : undefined;
+  const splashConfig =
+    splashAsset || metadata?.splashBgColor || metadata?.splashResizeMode
+      ? {
+          ...(splashAsset ? { image: splashAsset } : {}),
+          ...(metadata?.splashBgColor ? { backgroundColor: metadata.splashBgColor } : {}),
+          ...(metadata?.splashResizeMode ? { resizeMode: metadata.splashResizeMode } : {}),
+        }
+      : undefined;
+
   files['app.json'] = `${JSON.stringify(
     {
       expo: {
         name: project.name,
         slug,
-        scheme: slug,
+        scheme: metadata?.scheme?.trim() || slug,
         version: versionName,
         ...(metadata?.description ? { description: metadata.description } : {}),
-        orientation: 'portrait',
+        orientation: metadata?.orientation ?? 'portrait',
         userInterfaceStyle: theme,
+        ...(iconAsset ? { icon: iconAsset } : {}),
+        ...(splashConfig ? { splash: splashConfig } : {}),
+        ...(notificationConfig ? { notification: notificationConfig } : {}),
         ...(hasIcon ? { plugins: ['expo-font'] } : {}),
         android: {
           package: packageName,
           versionCode,
+          ...(adaptiveIcon ? { adaptiveIcon } : {}),
+          ...(metadata?.androidPermissions?.length ? { permissions: metadata.androidPermissions } : {}),
         },
         ios: {
           bundleIdentifier: packageName,

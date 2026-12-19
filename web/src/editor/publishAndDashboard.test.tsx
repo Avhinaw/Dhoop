@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import { generateExpoProject } from '@dhoop/codegen';
 import { BuildPanel } from './BuildPanel';
 import { useEditorStore } from './store';
 import { resetUiStore } from './uiStore';
@@ -34,6 +35,55 @@ describe('Publish Studio & SaaS Workspace Dashboard', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Expo Go QR' }));
     expect(screen.getByLabelText('Expo Go QR code')).toBeTruthy();
     expect(screen.getByText('Preview on Phone with Expo Go')).toBeTruthy();
+  });
+
+  it('configures app icon, notification icon, splash screen, orientation, and permissions into project metadata and app.json', () => {
+    render(<BuildPanel onClose={() => { }} />);
+
+    fireEvent.change(screen.getByLabelText('App icon image URL'), {
+      target: { value: 'data:image/png;base64,iVBORw0KGgo=' },
+    });
+    fireEvent.change(screen.getByLabelText('Notification icon image URL'), {
+      target: { value: 'data:image/png;base64,AAAA' },
+    });
+    fireEvent.change(screen.getByLabelText('Splash screen image URL'), {
+      target: { value: 'https://cdn.example.com/splash.png' },
+    });
+    fireEvent.change(screen.getByLabelText('Screen orientation'), {
+      target: { value: 'landscape' },
+    });
+    fireEvent.change(screen.getByLabelText('Deep link scheme'), {
+      target: { value: 'mycustomapp' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'CAMERA' }));
+
+    const project = useEditorStore.getState().project;
+    expect(project.metadata?.appIconUri).toBe('data:image/png;base64,iVBORw0KGgo=');
+    expect(project.metadata?.notificationIconUri).toBe('data:image/png;base64,AAAA');
+    expect(project.metadata?.orientation).toBe('landscape');
+    expect(project.metadata?.scheme).toBe('mycustomapp');
+    expect(project.metadata?.androidPermissions).toContain('CAMERA');
+
+    const generated = generateExpoProject(project);
+    expect(generated.files['assets/icon.png']).toBe('data:image/png;base64,iVBORw0KGgo=');
+    expect(generated.files['assets/notification-icon.png']).toBe('data:image/png;base64,AAAA');
+    const appJson = JSON.parse(generated.files['app.json']!) as {
+      expo: {
+        icon?: string;
+        scheme?: string;
+        orientation?: string;
+        notification?: { icon?: string; color?: string };
+        splash?: { image?: string; backgroundColor?: string; resizeMode?: string };
+        android?: { adaptiveIcon?: { foregroundImage?: string; backgroundColor?: string }; permissions?: string[] };
+      };
+    };
+    expect(appJson.expo.icon).toBe('./assets/icon.png');
+    expect(appJson.expo.scheme).toBe('mycustomapp');
+    expect(appJson.expo.orientation).toBe('landscape');
+    expect(appJson.expo.notification?.icon).toBe('./assets/notification-icon.png');
+    expect(appJson.expo.splash?.image).toBe('https://cdn.example.com/splash.png');
+    expect(appJson.expo.android?.adaptiveIcon?.foregroundImage).toBe('./assets/icon.png');
+    expect(appJson.expo.android?.permissions).toContain('CAMERA');
   });
 
   it('opens the Workspace Dashboard from TopBar and launches the 12-screen ShopWave template', () => {
