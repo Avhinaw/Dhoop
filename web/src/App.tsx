@@ -257,12 +257,12 @@ export function App() {
             inert={!aiOpen}
             className={`flex min-h-0 shrink-0 flex-col overflow-hidden bg-white transition-[width,opacity,margin,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               aiOpen
-                ? 'glass-sidebar ml-0 w-[380px] border-l border-stone-200 opacity-100'
-                : 'pointer-events-none -ml-3 w-0 border-l-0 opacity-0'
+                ? 'glass-sidebar ml-0 w-full border-l border-stone-200 opacity-100 md:w-[380px]'
+                : 'pointer-events-none hidden border-l-0 opacity-0 lg:-ml-3 lg:flex lg:w-0'
             }`}
           >
             <div
-              className={`h-full w-[380px] shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`h-full w-full shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:w-[380px] ${
                 aiOpen ? 'translate-x-0' : 'translate-x-8'
               }`}
             >

@@ -261,19 +261,19 @@ export function AiModal({
     >
       {/* Header */}
       <div
-        className={`flex items-center justify-between border-b border-stone-200 dark:border-stone-800 ${isSidebar ? 'px-4 py-3' : 'px-5 py-3.5'
+        className={`flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 dark:border-stone-800 ${isSidebar ? 'px-3 py-2.5 lg:px-4 lg:py-3' : 'px-4 py-3 lg:px-5 lg:py-3.5'
           }`}
       >
-        <div className="flex items-center gap-2.5">
-          <div>
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <div className="min-w-0">
             <h2 className="text-sm font-semibold leading-tight">Dhoop AI</h2>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="truncate text-[11px] text-stone-500 dark:text-stone-400">
               Generate components or edit the selected node with natural language
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {signedIn && (
             <span
               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusLoading
@@ -583,7 +583,7 @@ export function AiModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 backdrop-blur-xs sm:p-4"
     >
       {panelContent}
     </div>

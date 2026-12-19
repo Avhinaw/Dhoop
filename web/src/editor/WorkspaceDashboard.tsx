@@ -367,18 +367,18 @@ export function WorkspaceDashboard({
 
   return (
     <div data-editor-theme="dark" className="flex h-full flex-col bg-stone-950 text-stone-100">
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-stone-800 bg-stone-900 px-6">
-        <div className="flex items-center gap-4">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stone-800 bg-stone-900 px-4 py-2 lg:h-14 lg:flex-nowrap lg:px-6 lg:py-0">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 lg:flex-none lg:flex-nowrap lg:gap-4">
           <img src={dhoopLogo} alt="Dhoop logo" className="h-9 w-auto max-w-[140px] shrink-0 rounded-md object-contain" />
           <button
             type="button"
             onClick={onBackToEditor}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-800 px-3 py-1.5 text-xs font-medium text-stone-200 hover:bg-stone-700"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-800 px-3 py-1.5 text-xs font-medium text-stone-200 transition-all duration-200 ease-out hover:bg-stone-700 active:scale-[0.98]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
             Back to Editor
           </button>
-          <nav className="flex gap-1" aria-label="Workspace sections">
+          <nav className="smooth-scroll flex w-full gap-1 overflow-x-auto pb-1 lg:w-auto lg:overflow-visible lg:pb-0" aria-label="Workspace sections">
             {(
               [
                 { id: 'projects', label: 'Projects', icon: FolderKanban },
@@ -392,7 +392,7 @@ export function WorkspaceDashboard({
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 ease-out active:scale-[0.98] ${tab === id ? 'bg-orange-500/20 text-orange-300 shadow-sm' : 'text-stone-400 hover:bg-stone-800 hover:text-stone-100'
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 ease-out active:scale-[0.98] ${tab === id ? 'bg-orange-500/20 text-orange-300 shadow-sm' : 'text-stone-400 hover:bg-stone-800 hover:text-stone-100'
                   }`}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden />
@@ -424,7 +424,7 @@ export function WorkspaceDashboard({
         </div>
       </header>
 
-      <main className="smooth-scroll min-h-0 flex-1 overflow-y-auto p-6">
+      <main className="smooth-scroll min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
         <div key={tab} className="animate-panel-enter mx-auto max-w-6xl space-y-6">
           {error && (
             <p role="alert" className="rounded-xl border border-red-800/60 bg-red-950/50 px-4 py-2.5 text-xs text-red-300">
@@ -446,15 +446,15 @@ export function WorkspaceDashboard({
                     Open, export to Expo ZIP, snapshot versions, or manage your cloud apps.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <label className="relative">
+                <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+                  <label className="relative min-w-0 flex-1 sm:flex-none">
                     <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-500" />
                     <input
                       aria-label="Search workspace projects"
                       placeholder="Search projects..."
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      className="rounded-lg border border-stone-700 bg-stone-900 py-1.5 pl-8 pr-3 text-xs text-stone-100 placeholder:text-stone-500 outline-none focus:border-orange-500"
+                      className="w-full rounded-lg border border-stone-700 bg-stone-900 py-1.5 pl-8 pr-3 text-xs text-stone-100 placeholder:text-stone-500 outline-none focus:border-orange-500 sm:w-auto"
                     />
                   </label>
                   {user && (
