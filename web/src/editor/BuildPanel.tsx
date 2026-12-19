@@ -7,9 +7,9 @@ import { useCloudStore } from './cloudStore';
 import { useEditorStore } from './store';
 
 const inputClass =
-  'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 transition-colors duration-200 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100';
+  'w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder:text-stone-500 transition-colors duration-200 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20';
 const buttonClass =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-700 transition-all duration-200 ease-out hover:bg-stone-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-xs font-medium text-stone-200 transition-all duration-200 ease-out hover:bg-stone-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
 const primaryClass =
   'inline-flex items-center justify-center gap-1.5 rounded-lg bg-orange-600 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 ease-out hover:bg-orange-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
 const activeStatuses = new Set(['queued', 'dispatching', 'in_progress']);
@@ -193,19 +193,22 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-stone-900/40 p-4 backdrop-blur-xs">
-      <section className="animate-modal-enter flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-stone-50 shadow-2xl">
-        <header className="flex items-center justify-between border-b border-stone-200 bg-white px-5 py-4">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-stone-950/70 p-4 backdrop-blur-xs">
+      <section
+        style={{ colorScheme: 'dark' }}
+        className="animate-modal-enter flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-stone-800 bg-stone-950 text-stone-100 shadow-2xl"
+      >
+        <header className="flex items-center justify-between border-b border-stone-800 bg-stone-900 px-5 py-4">
           <div>
-            <h1 className="text-base font-semibold">Publish & Build Studio</h1>
-            <p className="text-xs text-stone-500">Build Android APK/AAB, deploy Web, or preview in Expo Go.</p>
+            <h1 className="text-base font-semibold text-stone-100">Publish & Build Studio</h1>
+            <p className="text-xs text-stone-400">Build Android APK/AAB, deploy Web, or preview in Expo Go.</p>
           </div>
           <button className={buttonClass} onClick={onClose} type="button">
             <X className="h-3.5 w-3.5" /> Close
           </button>
         </header>
 
-        <div className="flex gap-1 border-b border-stone-200 bg-white px-5 py-2" role="tablist" aria-label="Publish targets">
+        <div className="flex gap-1 border-b border-stone-800 bg-stone-900 px-5 py-2" role="tablist" aria-label="Publish targets">
           {(
             [
               { id: 'mobile', label: 'Mobile Builds', icon: Smartphone },
@@ -219,8 +222,11 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 ease-out active:scale-[0.98] ${tab === id ? 'bg-orange-100 text-orange-800 shadow-xs' : 'text-stone-600 hover:bg-stone-100'
-                }`}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 ease-out active:scale-[0.98] ${
+                tab === id
+                  ? 'bg-orange-500/15 text-orange-300 ring-1 ring-inset ring-orange-500/30'
+                  : 'text-stone-400 hover:bg-stone-800 hover:text-stone-200'
+              }`}
             >
               <Icon className="h-3.5 w-3.5" aria-hidden />
               {label}
@@ -230,25 +236,25 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
 
         <main className="smooth-scroll min-h-0 space-y-5 overflow-y-auto p-5">
           <div key={tab} className="animate-panel-enter space-y-5">
-          {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
+          {error && <p role="alert" className="rounded-lg border border-red-800/60 bg-red-950/50 px-3 py-2 text-xs text-red-300">{error}</p>}
 
           {tab === 'mobile' && (
             <>
-              {!active && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">Open a cloud project first so the build is associated with your saved project.</p>}
+              {!active && <p className="rounded-lg border border-amber-700/50 bg-amber-950/40 px-3 py-2 text-xs text-amber-300">Open a cloud project first so the build is associated with your saved project.</p>}
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-xs font-medium text-stone-600 sm:col-span-2">
+                <label className="text-xs font-medium text-stone-300 sm:col-span-2">
                   Target platform & format
                   <select className={`${inputClass} mt-1`} value={target} onChange={(e) => setTarget(e.target.value as BuildTarget)}>
                     <option value="android-apk">Android APK (Direct install)</option>
                     <option value="android-aab">Android AAB (Google Play Store)</option>
                   </select>
                 </label>
-                <label className="text-xs font-medium text-stone-600">App name<input className={`${inputClass} mt-1`} value={appName} onChange={(event) => setAppName(event.target.value)} /></label>
-                <label className="text-xs font-medium text-stone-600">Package / Bundle ID<input className={`${inputClass} mt-1`} value={packageName} onChange={(event) => setPackageName(event.target.value)} /></label>
-                <label className="text-xs font-medium text-stone-600">Version name<input className={`${inputClass} mt-1`} value={versionName} onChange={(event) => setVersionName(event.target.value)} /></label>
-                <label className="text-xs font-medium text-stone-600">Version code<input className={`${inputClass} mt-1`} type="number" min="1" value={versionCode} onChange={(event) => setVersionCode(event.target.value)} /></label>
-                <label className="text-xs font-medium text-stone-600">Build type<select className={`${inputClass} mt-1`} value={buildType} onChange={(event) => setBuildType(event.target.value as 'debug' | 'release')}><option value="release">Release</option><option value="debug">Debug</option></select></label>
-                <label className="text-xs font-medium text-stone-600 sm:col-span-2">
+                <label className="text-xs font-medium text-stone-300">App name<input className={`${inputClass} mt-1`} value={appName} onChange={(event) => setAppName(event.target.value)} /></label>
+                <label className="text-xs font-medium text-stone-300">Package / Bundle ID<input className={`${inputClass} mt-1`} value={packageName} onChange={(event) => setPackageName(event.target.value)} /></label>
+                <label className="text-xs font-medium text-stone-300">Version name<input className={`${inputClass} mt-1`} value={versionName} onChange={(event) => setVersionName(event.target.value)} /></label>
+                <label className="text-xs font-medium text-stone-300">Version code<input className={`${inputClass} mt-1`} type="number" min="1" value={versionCode} onChange={(event) => setVersionCode(event.target.value)} /></label>
+                <label className="text-xs font-medium text-stone-300">Build type<select className={`${inputClass} mt-1`} value={buildType} onChange={(event) => setBuildType(event.target.value as 'debug' | 'release')}><option value="release">Release</option><option value="debug">Debug</option></select></label>
+                <label className="text-xs font-medium text-stone-300 sm:col-span-2">
                   App screen size &amp; safe area
                   <select
                     className={`${inputClass} mt-1`}
@@ -278,23 +284,23 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
                 Queue {target === 'android-aab' ? 'AAB' : 'APK'} build
               </button>
               {build && <BuildStatusCard record={build} onLogs={() => void showLogs(build)} onDownload={() => void saveApk(build)} />}
-              {logs && <pre className="max-h-64 overflow-auto rounded-lg bg-stone-900 p-3 text-[11px] text-stone-100">{logs}</pre>}
+              {logs && <pre className="max-h-64 overflow-auto rounded-lg border border-stone-800 bg-stone-900 p-3 text-[11px] text-stone-200">{logs}</pre>}
               <div>
                 <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-stone-400">Recent builds</h2>
-                <div className="space-y-2">{history.map((record) => <BuildStatusCard key={record.id} record={record} onLogs={() => void showLogs(record)} onDownload={() => void saveApk(record)} />)}{history.length === 0 && <p className="text-xs text-stone-500">No builds yet.</p>}</div>
+                <div className="space-y-2">{history.map((record) => <BuildStatusCard key={record.id} record={record} onLogs={() => void showLogs(record)} onDownload={() => void saveApk(record)} />)}{history.length === 0 && <p className="text-xs text-stone-400">No builds yet.</p>}</div>
               </div>
             </>
           )}
 
           {tab === 'web' && (
-            <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
+            <div className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-4">
               <div>
-                <h2 className="text-sm font-semibold text-stone-900">Static Web Deployment</h2>
-                <p className="mt-1 text-xs text-stone-500">
+                <h2 className="text-sm font-semibold text-stone-100">Static Web Deployment</h2>
+                <p className="mt-1 text-xs text-stone-400">
                   Export your multi-file Expo project pre-configured with Metro Web bundler (`app.json`) for instant deployment to Vercel, Netlify, or Cloudflare Pages.
                 </p>
               </div>
-              <div className="rounded-lg bg-stone-900 p-3 font-mono text-xs text-stone-100">
+              <div className="rounded-lg border border-stone-800 bg-stone-950 p-3 font-mono text-xs text-stone-200">
                 <div># 1. Unzip {slug}-expo.zip</div>
                 <div>npm install</div>
                 <div>npx expo export --platform web</div>
@@ -307,8 +313,8 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
           )}
 
           {tab === 'expo-go' && (
-            <div className="flex flex-col items-center gap-4 rounded-xl border border-stone-200 bg-white p-5 text-center sm:flex-row sm:text-left">
-              <div className="shrink-0 rounded-xl border border-stone-200 bg-white p-3 shadow-sm">
+            <div className="flex flex-col items-center gap-4 rounded-xl border border-stone-800 bg-stone-900 p-5 text-center sm:flex-row sm:text-left">
+              <div className="shrink-0 rounded-xl border border-stone-700 bg-white p-3 shadow-sm">
                 <svg width="126" height="126" viewBox="0 0 21 21" aria-label="Expo Go QR code">
                   {qrGrid.map((row, y) =>
                     row.map((on, x) =>
@@ -318,9 +324,9 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
                 </svg>
               </div>
               <div className="min-w-0 flex-1 space-y-2">
-                <h2 className="text-sm font-semibold text-stone-900">Preview on Phone with Expo Go</h2>
-                <p className="text-xs text-stone-500">
-                  Download the Expo project ZIP, run <code className="font-mono text-stone-800">npx expo start</code>, and scan the terminal QR code with Expo Go on Android.
+                <h2 className="text-sm font-semibold text-stone-100">Preview on Phone with Expo Go</h2>
+                <p className="text-xs text-stone-400">
+                  Download the Expo project ZIP, run <code className="font-mono text-stone-200">npx expo start</code>, and scan the terminal QR code with Expo Go on Android.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button
@@ -341,7 +347,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
                       setTimeout(() => setCopiedCmd(false), 1500);
                     }}
                   >
-                    {copiedCmd ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedCmd ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
                     {copiedCmd ? 'Copied!' : 'Copy start command'}
                   </button>
                 </div>
@@ -357,12 +363,12 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
 
 function BuildStatusCard({ record, onLogs, onDownload }: { record: BuildRecord; onLogs: () => void; onDownload: () => void }) {
   return (
-    <article className="rounded-xl border border-stone-200 bg-white p-3">
+    <article className="rounded-xl border border-stone-800 bg-stone-900 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><p className="text-sm font-medium capitalize">{record.status.replace('_', ' ')}</p><p className="text-xs text-stone-500">{record.stage} · {new Date(record.createdAt).toLocaleString()}</p></div>
+        <div><p className="text-sm font-medium capitalize text-stone-100">{record.status.replace('_', ' ')}</p><p className="text-xs text-stone-400">{record.stage} · {new Date(record.createdAt).toLocaleString()}</p></div>
         <div className="flex gap-1.5">{record.status === 'succeeded' && record.artifactFilename && <button className={primaryClass} onClick={onDownload} type="button"><Download className="h-3.5 w-3.5" /> Download</button>}{record.status !== 'queued' && <button className={buttonClass} onClick={onLogs} type="button"><FileText className="h-3.5 w-3.5" /> Logs</button>}</div>
       </div>
-      {record.errorInfo && <p className="mt-2 text-xs text-red-700">{record.errorInfo}</p>}
+      {record.errorInfo && <p className="mt-2 text-xs text-red-400">{record.errorInfo}</p>}
     </article>
   );
 }
