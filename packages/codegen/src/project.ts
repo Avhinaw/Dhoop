@@ -273,6 +273,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
     appImports.push("import AsyncStorage from '@react-native-async-storage/async-storage';");
   }
   if (supportsNavigation) {
+    appImports.push("import { SafeAreaProvider } from 'react-native-safe-area-context';");
     appImports.push("import { NavigationContainer } from '@react-navigation/native';");
     if (navMode === 'tabs') {
       appImports.push("import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';");
@@ -360,14 +361,16 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
     const screenOptions = navMode === 'modal' ? ' screenOptions={{ presentation: "modal" }}' : '';
     appLines.push(
       `  return (`,
-      `    <NavigationContainer${hasLinking ? ' linking={linking}' : ''}>`,
-      `      <Nav.Navigator initialRouteName={${JSON.stringify(initialScreenId)}}${screenOptions}>`,
+      `    <SafeAreaProvider>`,
+      `      <NavigationContainer${hasLinking ? ' linking={linking}' : ''}>`,
+      `        <Nav.Navigator initialRouteName={${JSON.stringify(initialScreenId)}}${screenOptions}>`,
       ...project.screens.map(
         (screen, index) =>
-          `        <Nav.Screen name={${JSON.stringify(screen.id)}} options={{ title: ${JSON.stringify(screen.name)} }}>\n          {({ navigation }: { navigation: { navigate: (id: string) => void } }) => (\n            <${screens[index]?.componentName} navigate={(nextId) => navigation.navigate(nextId)}${runtimeProps} />\n          )}\n        </Nav.Screen>`,
+          `          <Nav.Screen name={${JSON.stringify(screen.id)}} options={{ title: ${JSON.stringify(screen.name)} }}>\n            {({ navigation }: { navigation: { navigate: (id: string) => void } }) => (\n              <${screens[index]?.componentName} navigate={(nextId) => navigation.navigate(nextId)}${runtimeProps} />\n            )}\n          </Nav.Screen>`,
       ),
-      `      </Nav.Navigator>`,
-      `    </NavigationContainer>`,
+      `        </Nav.Navigator>`,
+      `      </NavigationContainer>`,
+      `    </SafeAreaProvider>`,
       `  );`,
     );
   } else {
