@@ -20,12 +20,13 @@ afterEach(() => {
 });
 
 describe('Publish Studio & SaaS Workspace Dashboard', () => {
-  it('renders Mobile Builds (APK/AAB/iOS), Web Deploy, and Expo Go QR tabs in BuildPanel', () => {
-    render(<BuildPanel onClose={() => {}} />);
+  it('renders Mobile Builds (APK/AAB), Web Deploy, and Expo Go QR tabs in BuildPanel', () => {
+    render(<BuildPanel onClose={() => { }} />);
 
     expect(screen.getByText('Publish & Build Studio')).toBeTruthy();
     expect(screen.getByText('Android AAB (Google Play Store)')).toBeTruthy();
-    expect(screen.getByText('iOS IPA (App Store / TestFlight)')).toBeTruthy();
+    expect(screen.queryByText('iOS IPA (App Store / TestFlight)')).toBeNull();
+    expect(screen.getByLabelText('App screen size & safe area')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Web Deploy' }));
     expect(screen.getByText('Static Web Deployment')).toBeTruthy();

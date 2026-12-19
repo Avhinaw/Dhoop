@@ -283,4 +283,45 @@ describe('generateExpoProject', () => {
       expect(pkg.dependencies['expo-asset']).toBeDefined();
     }
   });
+
+  it('preloads Ionicons font and respects metadata.displayMode for safe-area, compact, and fullscreen', () => {
+    const baseProject = (displayMode: 'safe-area' | 'compact' | 'fullscreen'): Project => ({
+      schemaVersion: 1,
+      name: 'Display Mode App',
+      metadata: {
+        description: '',
+        versionName: '1.0.0',
+        versionCode: 1,
+        packageName: 'com.dhoop.display',
+        displayMode,
+      },
+      screens: [
+        {
+          id: 'home',
+          name: 'Home',
+          root: {
+            id: 'root',
+            type: 'View',
+            props: {},
+            style: { flex: 1 },
+            children: [{ id: 'ic1', type: 'Icon', props: { name: 'heart', size: 20, color: '#ef4444' }, style: {}, children: [] }],
+          },
+        },
+      ],
+    });
+
+    const safe = generateExpoProject(baseProject('safe-area'));
+    expect(safe.files['App.tsx']).toContain("import { useFonts } from 'expo-font';");
+    expect(safe.files['App.tsx']).toContain('useFonts(Ionicons.font)');
+    expect(safe.files['App.tsx']).toContain('<SafeAreaView');
+    expect(safe.files['App.tsx']).toContain('translucent={false}');
+    expect(JSON.parse(safe.files['app.json']!).expo.plugins).toEqual(['expo-font']);
+
+    const compact = generateExpoProject(baseProject('compact'));
+    expect(compact.files['App.tsx']).toContain('paddingHorizontal: 12, paddingVertical: 8');
+
+    const full = generateExpoProject(baseProject('fullscreen'));
+    expect(full.files['App.tsx']).not.toContain('<SafeAreaView');
+    expect(full.files['App.tsx']).toContain('<SafeAreaProvider>');
+  });
 });

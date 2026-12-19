@@ -9,6 +9,7 @@ export const projectMetadataSchema = z.object({
   versionName: z.string().min(1).max(30).default('1.0.0'),
   versionCode: z.number().int().positive().default(1),
   packageName: z.string().min(1).max(200).regex(/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/).default('com.dhoop.app'),
+  displayMode: z.enum(['safe-area', 'fullscreen', 'compact']).optional(),
 }).strict();
 
 export const designTokensSchema = z.object({

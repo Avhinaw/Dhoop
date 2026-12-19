@@ -15,7 +15,8 @@ const primaryClass =
 const activeStatuses = new Set(['queued', 'dispatching', 'in_progress']);
 
 type PublishTab = 'mobile' | 'web' | 'expo-go';
-type BuildTarget = 'android-apk' | 'android-aab' | 'ios-ipa';
+type BuildTarget = 'android-apk' | 'android-aab';
+type DisplayMode = 'safe-area' | 'compact' | 'fullscreen';
 
 function defaultPackageName(name: string): string {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'app';
@@ -64,6 +65,7 @@ function buildQrGrid(seedText: string): boolean[][] {
 export function BuildPanel({ onClose }: { onClose: () => void }) {
   const active = useCloudStore((state) => state.activeProject);
   const project = useEditorStore((state) => state.project);
+  const updateProjectFoundation = useEditorStore((state) => state.updateProjectFoundation);
   const projectName = project.name;
   const metadata = project.metadata;
 
@@ -73,6 +75,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
   const [packageName, setPackageName] = useState(metadata?.packageName ?? defaultPackageName(projectName));
   const [versionName, setVersionName] = useState(metadata?.versionName ?? '1.0.0');
   const [versionCode, setVersionCode] = useState(String(metadata?.versionCode ?? 1));
+  const [displayMode, setDisplayMode] = useState<DisplayMode>(metadata?.displayMode ?? 'safe-area');
   const [buildType, setBuildType] = useState<'debug' | 'release'>('release');
   const [build, setBuild] = useState<BuildRecord | null>(null);
   const [history, setHistory] = useState<BuildRecord[]>([]);
@@ -122,8 +125,8 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError(null);
     setLogs(null);
-    const platform = target === 'ios-ipa' ? 'ios' : 'android';
-    const artifactFormat = target === 'android-aab' ? 'aab' : target === 'ios-ipa' ? 'ipa' : 'apk';
+    const platform = 'android';
+    const artifactFormat = target === 'android-aab' ? 'aab' : 'apk';
     try {
       const created = await apiRequest<BuildRecord>('/builds', {
         method: 'POST',
@@ -195,7 +198,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
         <header className="flex items-center justify-between border-b border-stone-200 bg-white px-5 py-4">
           <div>
             <h1 className="text-base font-semibold">Publish & Build Studio</h1>
-            <p className="text-xs text-stone-500">Build Android APK/AAB, iOS IPA, deploy Web, or preview in Expo Go.</p>
+            <p className="text-xs text-stone-500">Build Android APK/AAB, deploy Web, or preview in Expo Go.</p>
           </div>
           <button className={buttonClass} onClick={onClose} type="button">
             <X className="h-3.5 w-3.5" /> Close
@@ -216,9 +219,8 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                tab === id ? 'bg-orange-100 text-orange-800' : 'text-stone-600 hover:bg-stone-100'
-              }`}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${tab === id ? 'bg-orange-100 text-orange-800' : 'text-stone-600 hover:bg-stone-100'
+                }`}
             >
               <Icon className="h-3.5 w-3.5" aria-hidden />
               {label}
@@ -238,7 +240,6 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
                   <select className={`${inputClass} mt-1`} value={target} onChange={(e) => setTarget(e.target.value as BuildTarget)}>
                     <option value="android-apk">Android APK (Direct install)</option>
                     <option value="android-aab">Android AAB (Google Play Store)</option>
-                    <option value="ios-ipa">iOS IPA (App Store / TestFlight)</option>
                   </select>
                 </label>
                 <label className="text-xs font-medium text-stone-600">App name<input className={`${inputClass} mt-1`} value={appName} onChange={(event) => setAppName(event.target.value)} /></label>
@@ -246,10 +247,34 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
                 <label className="text-xs font-medium text-stone-600">Version name<input className={`${inputClass} mt-1`} value={versionName} onChange={(event) => setVersionName(event.target.value)} /></label>
                 <label className="text-xs font-medium text-stone-600">Version code<input className={`${inputClass} mt-1`} type="number" min="1" value={versionCode} onChange={(event) => setVersionCode(event.target.value)} /></label>
                 <label className="text-xs font-medium text-stone-600">Build type<select className={`${inputClass} mt-1`} value={buildType} onChange={(event) => setBuildType(event.target.value as 'debug' | 'release')}><option value="release">Release</option><option value="debug">Debug</option></select></label>
+                <label className="text-xs font-medium text-stone-600 sm:col-span-2">
+                  App screen size &amp; safe area
+                  <select
+                    className={`${inputClass} mt-1`}
+                    value={displayMode}
+                    onChange={(event) => {
+                      const nextMode = event.target.value as DisplayMode;
+                      setDisplayMode(nextMode);
+                      updateProjectFoundation({
+                        metadata: {
+                          description: metadata?.description ?? '',
+                          versionName,
+                          versionCode: Number(versionCode) || 1,
+                          packageName,
+                          displayMode: nextMode,
+                        },
+                      });
+                    }}
+                  >
+                    <option value="safe-area">Safe Area (Below status bar)</option>
+                    <option value="compact">Compact (Padded frame)</option>
+                    <option value="fullscreen">Full Screen (Edge-to-edge)</option>
+                  </select>
+                </label>
               </div>
               <button className={primaryClass} disabled={busy || !active} onClick={() => void startBuild()} type="button">
                 {busy && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}
-                Queue {target === 'android-aab' ? 'AAB' : target === 'ios-ipa' ? 'iOS' : 'APK'} build
+                Queue {target === 'android-aab' ? 'AAB' : 'APK'} build
               </button>
               {build && <BuildStatusCard record={build} onLogs={() => void showLogs(build)} onDownload={() => void saveApk(build)} />}
               {logs && <pre className="max-h-64 overflow-auto rounded-lg bg-stone-900 p-3 text-[11px] text-stone-100">{logs}</pre>}
@@ -294,7 +319,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
               <div className="min-w-0 flex-1 space-y-2">
                 <h2 className="text-sm font-semibold text-stone-900">Preview on Phone with Expo Go</h2>
                 <p className="text-xs text-stone-500">
-                  Download the Expo project ZIP, run <code className="font-mono text-stone-800">npx expo start</code>, and scan the terminal QR code with Expo Go on iOS or Android.
+                  Download the Expo project ZIP, run <code className="font-mono text-stone-800">npx expo start</code>, and scan the terminal QR code with Expo Go on Android.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button

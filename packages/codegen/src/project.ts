@@ -173,6 +173,17 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
   const packageName = metadata?.packageName ?? 'com.dhoop.app';
   const versionName = metadata?.versionName ?? '1.0.0';
   const versionCode = metadata?.versionCode ?? 1;
+  const displayMode = metadata?.displayMode ?? 'safe-area';
+  const hasGradient = project.screens.some((screen) =>
+    hasNode(
+      screen.root,
+      (node) =>
+        node.type === 'LinearGradient' ||
+        Boolean(node.style.backgroundGradientStart && node.style.backgroundGradientEnd),
+    ),
+  );
+  const hasMapView = project.screens.some((screen) => hasNode(screen.root, (node) => node.type === 'MapView'));
+  const hasIcon = project.screens.some((screen) => hasNode(screen.root, (node) => node.type === 'Icon'));
 
   const supportsNavigation =
     project.screens.length > 1 || project.screens.some((screen) => hasConfiguredNavigation(screen.root));
@@ -272,8 +283,17 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
   if (hasPersistentVars) {
     appImports.push("import AsyncStorage from '@react-native-async-storage/async-storage';");
   }
+  if (hasIcon) {
+    appImports.push("import { Ionicons } from '@expo/vector-icons';");
+    appImports.push("import { useFonts } from 'expo-font';");
+  }
+  appImports.push("import { StatusBar } from 'expo-status-bar';");
+  appImports.push(
+    displayMode === 'fullscreen'
+      ? "import { SafeAreaProvider } from 'react-native-safe-area-context';"
+      : "import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';",
+  );
   if (supportsNavigation) {
-    appImports.push("import { SafeAreaProvider } from 'react-native-safe-area-context';");
     appImports.push("import { NavigationContainer } from '@react-navigation/native';");
     if (navMode === 'tabs') {
       appImports.push("import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';");
@@ -321,6 +341,9 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
   }
 
   const appLines = ['export default function App() {'];
+  if (hasIcon) {
+    appLines.push('  const [fontsLoaded, fontError] = useFonts(Ionicons.font);');
+  }
   if (hasRuntime) {
     appLines.push(
       '  const [apiData, setApiData] = useState<Record<string, unknown>>({});',
@@ -354,27 +377,56 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
     ? ' apiData={apiData} inputValues={inputValues} setInputValue={setInputValue}' +
       (requests.length > 0 ? ' runApiRequest={runApiRequest}' : '')
     : '';
+  const statusBarEl =
+    displayMode === 'fullscreen'
+      ? `      <StatusBar style=${JSON.stringify(theme === 'dark' ? 'light' : 'dark')} />`
+      : `      <StatusBar style=${JSON.stringify(theme === 'dark' ? 'light' : 'dark')} translucent={false} />`;
+  const safeWrapperOpen =
+    displayMode === 'compact'
+      ? `      <SafeAreaView style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 8 }} edges={['top', 'bottom', 'left', 'right']}>`
+      : displayMode === 'safe-area'
+        ? `      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom', 'left', 'right']}>`
+        : null;
+  const safeWrapperClose = safeWrapperOpen ? '      </SafeAreaView>' : null;
+
+  if (hasIcon) {
+    appLines.push('  if (!fontsLoaded && !fontError) return null;');
+  }
   if (!first) {
     appLines.push('  return null;');
   } else if (supportsNavigation) {
     const hasLinking = preAppDecls.some((d) => d.startsWith('const linking'));
     const screenOptions = navMode === 'modal' ? ' screenOptions={{ presentation: "modal" }}' : '';
+    const indent = safeWrapperOpen ? '  ' : '';
     appLines.push(
       `  return (`,
       `    <SafeAreaProvider>`,
-      `      <NavigationContainer${hasLinking ? ' linking={linking}' : ''}>`,
-      `        <Nav.Navigator initialRouteName={${JSON.stringify(initialScreenId)}}${screenOptions}>`,
+      statusBarEl,
+      ...(safeWrapperOpen ? [safeWrapperOpen] : []),
+      `${indent}      <NavigationContainer${hasLinking ? ' linking={linking}' : ''}>`,
+      `${indent}        <Nav.Navigator initialRouteName={${JSON.stringify(initialScreenId)}}${screenOptions}>`,
       ...project.screens.map(
         (screen, index) =>
-          `          <Nav.Screen name={${JSON.stringify(screen.id)}} options={{ title: ${JSON.stringify(screen.name)} }}>\n            {({ navigation }: { navigation: { navigate: (id: string) => void } }) => (\n              <${screens[index]?.componentName} navigate={(nextId) => navigation.navigate(nextId)}${runtimeProps} />\n            )}\n          </Nav.Screen>`,
+          `${indent}          <Nav.Screen name={${JSON.stringify(screen.id)}} options={{ title: ${JSON.stringify(screen.name)} }}>\n${indent}            {({ navigation }: { navigation: { navigate: (id: string) => void } }) => (\n${indent}              <${screens[index]?.componentName} navigate={(nextId) => navigation.navigate(nextId)}${runtimeProps} />\n${indent}            )}\n${indent}          </Nav.Screen>`,
       ),
-      `        </Nav.Navigator>`,
-      `      </NavigationContainer>`,
+      `${indent}        </Nav.Navigator>`,
+      `${indent}      </NavigationContainer>`,
+      ...(safeWrapperClose ? [safeWrapperClose] : []),
       `    </SafeAreaProvider>`,
       `  );`,
     );
   } else {
-    appLines.push(`  return <${first.componentName}${runtimeProps} />;`);
+    const indent = safeWrapperOpen ? '  ' : '';
+    appLines.push(
+      `  return (`,
+      `    <SafeAreaProvider>`,
+      statusBarEl,
+      ...(safeWrapperOpen ? [safeWrapperOpen] : []),
+      `${indent}      <${first.componentName}${runtimeProps} />`,
+      ...(safeWrapperClose ? [safeWrapperClose] : []),
+      `    </SafeAreaProvider>`,
+      `  );`,
+    );
   }
   appLines.push('}');
 
@@ -386,22 +438,10 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
   ];
   files['App.tsx'] = `${appBlocks.join('\n\n')}\n`;
 
-  const hasGradient = project.screens.some((screen) =>
-    hasNode(
-      screen.root,
-      (node) =>
-        node.type === 'LinearGradient' ||
-        Boolean(node.style.backgroundGradientStart && node.style.backgroundGradientEnd),
-    ),
-  );
-  const hasMapView = project.screens.some((screen) => hasNode(screen.root, (node) => node.type === 'MapView'));
-  const hasIcon = project.screens.some((screen) => hasNode(screen.root, (node) => node.type === 'Icon'));
-
   const navDeps: Record<string, string> = supportsNavigation
     ? {
         '@react-navigation/native': '^7.0.0',
         'react-native-screens': '~4.4.0',
-        'react-native-safe-area-context': '4.12.0',
         ...(navMode === 'tabs'
           ? { '@react-navigation/bottom-tabs': '^7.0.0' }
           : navMode === 'drawer'
@@ -428,6 +468,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
         ...(hasIcon ? { '@expo/vector-icons': '~14.0.2', 'expo-font': '~13.0.4', 'expo-asset': '~11.0.5' } : {}),
         ...(hasMapView ? { 'react-native-maps': '1.18.0' } : {}),
         ...(hasPersistentVars ? { '@react-native-async-storage/async-storage': '1.23.1' } : {}),
+        'react-native-safe-area-context': '4.12.0',
         ...navDeps,
         'expo-status-bar': '~2.0.0',
         react: '18.3.1',
@@ -455,6 +496,7 @@ export function generateExpoProject(input: Project): GeneratedExpoProject {
         ...(metadata?.description ? { description: metadata.description } : {}),
         orientation: 'portrait',
         userInterfaceStyle: theme,
+        ...(hasIcon ? { plugins: ['expo-font'] } : {}),
         android: {
           package: packageName,
           versionCode,
