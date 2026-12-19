@@ -20,12 +20,11 @@ import { DragGhost } from './editor/canvas/DragGhost';
 import { useShortcuts } from './editor/shortcuts';
 import { TopBar } from './editor/TopBar';
 import { AiModal } from './editor/AiModal';
-import { CloudPanel } from './editor/CloudPanel';
 import { DiagnosticsDrawer } from './editor/DiagnosticsDrawer';
 import { FlowBuilder } from './editor/FlowBuilder';
 import { Templates } from './editor/Templates';
 import { BuildPanel } from './editor/BuildPanel';
-import { WorkspaceDashboard } from './editor/WorkspaceDashboard';
+import { WorkspaceDashboard, type DashboardTab } from './editor/WorkspaceDashboard';
 import { useEditorStore } from './editor/store';
 import { useUiStore, type LeftTab, type RightTab } from './editor/uiStore';
 import { TabBar } from './ui/primitives';
@@ -50,12 +49,12 @@ export function App() {
 
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
-  const [cloudOpen, setCloudOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [buildOpen, setBuildOpen] = useState(false);
   const [flowOpen, setFlowOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [dashboardOpen, setDashboardOpen] = useState(false);
+  const [dashboardTab, setDashboardTab] = useState<DashboardTab>('projects');
   const appRef = useRef<HTMLDivElement>(null);
   const mode = useUiStore((s) => s.mode);
   const previewMode = useUiStore((s) => s.previewMode);
@@ -157,18 +156,19 @@ export function App() {
     return () => ctx.revert();
   }, []);
 
+  const openDashboard = (tab: DashboardTab = 'projects') => {
+    setDashboardTab(tab);
+    setDashboardOpen(true);
+  };
+
   if (dashboardOpen) {
     return (
       <>
         <WorkspaceDashboard
+          initialTab={dashboardTab}
           onBackToEditor={() => setDashboardOpen(false)}
-          onOpenAuth={() => {
-            setDashboardOpen(false);
-            setCloudOpen(true);
-          }}
           onOpenBuild={() => setBuildOpen(true)}
         />
-        {cloudOpen && <CloudPanel onClose={() => setCloudOpen(false)} />}
         {buildOpen && <BuildPanel onClose={() => setBuildOpen(false)} />}
       </>
     );
@@ -182,8 +182,8 @@ export function App() {
       <TopBar
         onOpenThemes={() => setThemesOpen(true)}
         onOpenFlow={() => setFlowOpen(true)}
-        onOpenCloud={() => setCloudOpen(true)}
-        onOpenDashboard={() => setDashboardOpen(true)}
+        onOpenCloud={() => openDashboard('account')}
+        onOpenDashboard={() => openDashboard('projects')}
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -272,7 +272,7 @@ export function App() {
                 onClose={() => setAiOpen(false)}
                 onOpenCloud={() => {
                   setAiOpen(false);
-                  setCloudOpen(true);
+                  openDashboard('account');
                 }}
               />
             </div>
@@ -364,7 +364,6 @@ export function App() {
           />
         </button>
       )}
-      {cloudOpen && <CloudPanel onClose={() => setCloudOpen(false)} />}
       {flowOpen && <FlowBuilder onClose={() => setFlowOpen(false)} />}
       {themesOpen && <Templates onClose={() => setThemesOpen(false)} />}
       {buildOpen && <BuildPanel onClose={() => setBuildOpen(false)} />}

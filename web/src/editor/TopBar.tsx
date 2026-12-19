@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Cloud, LayoutGrid, Pencil, Play, Redo2, Undo2, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, LayoutGrid, Pencil, Play, Redo2, Undo2, XCircle } from 'lucide-react';
 import type { AppTheme } from '@dhoop/schema';
 import dhoopLogo from '../assets/Dhoop Builder Sunset Logo_withou.webp';
 import { IconButton, Segmented, useCommitError } from '../ui/primitives';
@@ -215,17 +215,12 @@ export function TopBar({
         <button type="button" onClick={onOpenThemes} className="inline-flex h-8 items-center rounded-lg px-2 text-xs font-medium">
           Themes
         </button>
-        <button type="button" onClick={onOpenFlow} className="inline-flex h-8 items-center rounded-lg bg-orange-600 px-2.5 text-xs font-semibold text-white">
-          Logic flow
-        </button>
         <button
           type="button"
-          onClick={onOpenCloud}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
-          title="Manage cloud projects and account"
+          onClick={onOpenFlow}
+          className="inline-flex h-8 items-center rounded-lg bg-orange-600 px-2.5 text-xs font-semibold text-white"
         >
-          <Cloud className="h-3.5 w-3.5" aria-hidden />
-          Projects
+          Logic flow
         </button>
         <button
           type="button"

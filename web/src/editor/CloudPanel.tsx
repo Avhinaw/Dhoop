@@ -31,7 +31,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
-function applyProject(
+export function applyCloudProjectData(
   summary: Pick<ProjectSummary, 'id' | 'name' | 'revision'>,
   data: ProjectData,
 ): void {
@@ -125,7 +125,13 @@ export async function exportActiveCloudProjectZip(slug = 'dhoop-app'): Promise<v
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function AuthForm({ onSignedIn }: { onSignedIn: (user: AuthUser) => void }) {
+export function AuthForm({
+  onSignedIn,
+  dark = false,
+}: {
+  onSignedIn: (user: AuthUser) => void;
+  dark?: boolean;
+}) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -152,32 +158,58 @@ function AuthForm({ onSignedIn }: { onSignedIn: (user: AuthUser) => void }) {
     }
   };
 
+  const inputClass = dark
+    ? 'w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder:text-stone-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20'
+    : fieldClass;
+
   return (
-    <form onSubmit={submit} className="mx-auto w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-      <h2 className="text-lg font-semibold text-stone-900">{mode === 'login' ? 'Sign in to Dhoop' : 'Create your account'}</h2>
-      <p className="mb-5 mt-1 text-sm text-stone-500">Save, manage, and restore your app projects from the cloud.</p>
+    <form
+      onSubmit={submit}
+      className={`mx-auto w-full max-w-sm rounded-2xl border p-6 shadow-sm ${
+        dark
+          ? 'border-stone-800 bg-stone-900 text-stone-100'
+          : 'border-stone-200 bg-white text-stone-900'
+      }`}
+    >
+      <h2 className={`text-lg font-semibold ${dark ? 'text-stone-100' : 'text-stone-900'}`}>
+        {mode === 'login' ? 'Sign in to Dhoop' : 'Create your account'}
+      </h2>
+      <p className={`mb-5 mt-1 text-sm ${dark ? 'text-stone-400' : 'text-stone-500'}`}>
+        Save, manage, and restore your app projects from the cloud.
+      </p>
       {mode === 'signup' && (
-        <label className="mb-3 block text-xs font-medium text-stone-600">
+        <label className={`mb-3 block text-xs font-medium ${dark ? 'text-stone-300' : 'text-stone-600'}`}>
           Name
-          <input required maxLength={80} autoComplete="name" className={`${fieldClass} mt-1`} value={name} onChange={(event) => setName(event.target.value)} />
+          <input required maxLength={80} autoComplete="name" className={`${inputClass} mt-1`} value={name} onChange={(event) => setName(event.target.value)} />
         </label>
       )}
-      <label className="mb-3 block text-xs font-medium text-stone-600">
+      <label className={`mb-3 block text-xs font-medium ${dark ? 'text-stone-300' : 'text-stone-600'}`}>
         Email
-        <input required type="email" autoComplete="email" className={`${fieldClass} mt-1`} value={email} onChange={(event) => setEmail(event.target.value)} />
+        <input required type="email" autoComplete="email" className={`${inputClass} mt-1`} value={email} onChange={(event) => setEmail(event.target.value)} />
       </label>
-      <label className="mb-4 block text-xs font-medium text-stone-600">
+      <label className={`mb-4 block text-xs font-medium ${dark ? 'text-stone-300' : 'text-stone-600'}`}>
         Password
-        <input required type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className={`${fieldClass} mt-1`} value={password} onChange={(event) => setPassword(event.target.value)} />
+        <input required type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className={`${inputClass} mt-1`} value={password} onChange={(event) => setPassword(event.target.value)} />
       </label>
-      {error && <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className={`mb-3 rounded-lg px-3 py-2 text-xs ${
+            dark ? 'border border-red-800/60 bg-red-950/50 text-red-300' : 'bg-red-50 text-red-700'
+          }`}
+        >
+          {error}
+        </p>
+      )}
       <button type="submit" className={`${primaryButtonClass} w-full`} disabled={busy}>
         {busy && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}
         {mode === 'login' ? 'Sign in' : 'Create account'}
       </button>
       <button
         type="button"
-        className="mt-4 w-full text-center text-xs text-stone-500 hover:text-orange-700"
+        className={`mt-4 w-full text-center text-xs ${
+          dark ? 'text-stone-400 hover:text-orange-400' : 'text-stone-500 hover:text-orange-700'
+        }`}
         onClick={() => {
           setMode((current) => (current === 'login' ? 'signup' : 'login'));
           setError(null);
@@ -297,13 +329,13 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
       theme?: Project['theme'];
       apiRequests?: Project['apiRequests'];
     }>(`${projectPath(project.id)}/data`);
-    applyProject(project, data);
+    applyCloudProjectData(project, data);
     onClose();
   };
 
   const openProject = async (project: ProjectSummary) => {
     const data = await apiRequest<ProjectData>(`${projectPath(project.id)}/data`);
-    applyProject({ id: project.id, name: project.name, revision: data.revision ?? project.revision }, data);
+    applyCloudProjectData({ id: project.id, name: project.name, revision: data.revision ?? project.revision }, data);
     onClose();
   };
 
@@ -353,7 +385,7 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
   const applyVersion = (project: ProjectSummary, version: ProjectVersion) => {
     const detail = versionDetails[version.id];
     if (!detail) return;
-    applyProject({ id: project.id, name: project.name, revision: activeProject?.revision ?? project.revision }, detail);
+    applyCloudProjectData({ id: project.id, name: project.name, revision: activeProject?.revision ?? project.revision }, detail);
     useCloudStore.getState().setSaveMessage('Snapshot loaded into the editor; save to replace the current cloud data.');
     onClose();
   };
@@ -371,7 +403,7 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
       assets?: Project['assets'];
       customCode?: Project['customCode'];
     }>(`${versionPath(project.id, version.id)}/restore`, { method: 'POST' });
-    applyProject(restored, restored);
+    applyCloudProjectData(restored, restored);
     await loadProjects();
     await loadVersions(project.id);
     setNotice('Snapshot restored.');
