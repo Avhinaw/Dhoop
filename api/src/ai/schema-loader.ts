@@ -31,10 +31,18 @@ export interface SchemaStyleField {
   options?: readonly string[];
 }
 
+export interface SchemaBlockDefinition {
+  id: string;
+  name: string;
+  description: string;
+  build: (newId: (type: string) => string) => Record<string, unknown>;
+}
+
 export interface SchemaRuntime {
   listComponents(): SchemaComponentDefinition[];
   getComponent(type: string): SchemaComponentDefinition | undefined;
   styleFields: readonly SchemaStyleField[];
+  blocks?: readonly SchemaBlockDefinition[];
   nodeSchema: {
     safeParse(data: unknown): { success: true; data: Record<string, unknown> } | { success: false; error: { issues: { message: string; path: (string | number)[] }[] } };
   };

@@ -1,6 +1,7 @@
 import { BadGatewayException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AiService } from './ai.service';
+import type { RagService } from './rag.service';
 
 function makeConfig(values: Record<string, unknown>): ConfigService {
   return {
@@ -203,5 +204,69 @@ describe('AiService', () => {
     expect(callArg.config.systemInstruction).toContain('do not use named colors');
     const lastUserMessage = callArg.contents[callArg.contents.length - 1]?.parts[0]?.text ?? '';
     expect(lastUserMessage).toContain('Existing screen IDs (for navigateTo): ["ig-feed","ig-profile"]');
+  });
+
+  it('injects retrieved RAG patterns into the user prompt in generate mode', async () => {
+    const mockRag = {
+      retrieve: jest.fn().mockResolvedValue([
+        {
+          id: 'login-form',
+          title: 'Login Card',
+          description: 'Authentication login card',
+          score: 0.92,
+          example: { id: 'login-card', type: 'Card', props: {}, style: {}, children: [] },
+        },
+      ]),
+    } as unknown as RagService;
+
+    const service = new AiService(
+      makeConfig({ GEMINI_API_KEY: 'test-key', AI_MODEL: 'gemini-2.5-flash' }),
+      mockRag,
+    );
+
+    const mockGenerateContent = jest.fn().mockResolvedValue({
+      text: JSON.stringify({
+        summary: 'Created login card',
+        node: { id: 'c1', type: 'Card', props: {}, style: {}, children: [] },
+      }),
+    });
+    (service as unknown as { client: unknown }).client = {
+      models: { generateContent: mockGenerateContent },
+    };
+
+    await service.generate({ prompt: 'Create a login card' });
+
+    expect(mockRag.retrieve).toHaveBeenCalledWith('Create a login card', 'generate', 2);
+    const callArg = mockGenerateContent.mock.calls[0]?.[0] as {
+      contents: Array<{ parts: Array<{ text: string }> }>;
+    };
+    const lastUserMessage = callArg.contents[callArg.contents.length - 1]?.parts[0]?.text ?? '';
+    expect(lastUserMessage).toContain('Reference UI patterns');
+    expect(lastUserMessage).toContain('Login Card');
+  });
+
+  it('continues normal AI generation if RagService throws', async () => {
+    const mockRag = {
+      retrieve: jest.fn().mockRejectedValue(new Error('Embedding service unavailable')),
+    } as unknown as RagService;
+
+    const service = new AiService(
+      makeConfig({ GEMINI_API_KEY: 'test-key', AI_MODEL: 'gemini-2.5-flash' }),
+      mockRag,
+    );
+
+    const mockGenerateContent = jest.fn().mockResolvedValue({
+      text: JSON.stringify({
+        summary: 'Created text',
+        node: { id: 't1', type: 'Text', props: { text: 'Ok' }, style: {}, children: [] },
+      }),
+    });
+    (service as unknown as { client: unknown }).client = {
+      models: { generateContent: mockGenerateContent },
+    };
+
+    const res = await service.generate({ prompt: 'Create hello text' });
+    expect(res.node?.type).toBe('Text');
+    expect(mockGenerateContent).toHaveBeenCalledTimes(1);
   });
 });

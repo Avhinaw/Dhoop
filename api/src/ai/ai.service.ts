@@ -3,6 +3,7 @@ import {
   BadGatewayException,
   Injectable,
   Logger,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -15,6 +16,7 @@ import type {
   AiStatusResponseDto,
 } from './dto/ai-generate.dto';
 import { getSchemaRuntime, type SchemaRuntime } from './schema-loader';
+import { RagService, type RetrievedPattern } from './rag.service';
 
 const MAX_GENERATED_NODES = 200;
 const MAX_GENERATED_DEPTH = 20;
@@ -36,7 +38,10 @@ export class AiService {
   private readonly maxOutputTokens: number;
   private client: GoogleGenAI | null = null;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    @Optional() private readonly ragService?: RagService,
+  ) {
     const rawKey = this.config.get<string>('GEMINI_API_KEY')?.trim();
     this.apiKey = rawKey && rawKey.length > 0 ? rawKey : undefined;
     this.model = this.config.get<string>('AI_MODEL') ?? 'gemini-2.5-flash';
@@ -60,7 +65,16 @@ export class AiService {
     const mode: AiMode = dto.mode ?? 'generate';
     const runtime = getSchemaRuntime();
     const systemInstruction = this.buildSystemInstruction(runtime, mode);
-    const userPrompt = this.buildUserPrompt(dto, mode);
+    let retrievedPatterns: RetrievedPattern[] = [];
+    if (this.ragService && mode !== 'edit') {
+      try {
+        retrievedPatterns = await this.ragService.retrieve(dto.prompt, mode, 2);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        this.logger.warn(`RAG retrieval failed, continuing without examples: ${message}`);
+      }
+    }
+    const userPrompt = this.buildUserPrompt(dto, mode, retrievedPatterns);
 
     const contents: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
     if (dto.history?.length) {
@@ -220,13 +234,28 @@ export class AiService {
     ].join('\n');
   }
 
-  private buildUserPrompt(dto: AiGenerateRequestDto, mode: AiMode): string {
+  private buildUserPrompt(
+    dto: AiGenerateRequestDto,
+    mode: AiMode,
+    retrievedPatterns: RetrievedPattern[] = [],
+  ): string {
     const parts: string[] = [`Mode: ${mode}`, `User request: ${dto.prompt}`];
     if (dto.screenName) parts.push(`Active screen: ${dto.screenName}`);
     if (dto.screenIds?.length) parts.push(`Existing screen IDs (for navigateTo): ${JSON.stringify(dto.screenIds)}`);
     if (dto.parentNodeType) parts.push(`Target parent container type: ${dto.parentNodeType}`);
     if (dto.theme) parts.push(`App theme: ${JSON.stringify(dto.theme)}`);
     if (dto.selectedNode) parts.push(`Selected node context: ${JSON.stringify(dto.selectedNode)}`);
+    if (retrievedPatterns.length > 0) {
+      parts.push(
+        `Reference UI patterns (use as structural/styling inspiration; adapt to the user request and keep valid schema):\n${JSON.stringify(
+          retrievedPatterns.map((p) => ({
+            title: p.title,
+            description: p.description,
+            example: p.example,
+          })),
+        )}`,
+      );
+    }
     return parts.join('\n\n');
   }
 
