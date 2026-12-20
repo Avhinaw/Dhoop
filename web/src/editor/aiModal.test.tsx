@@ -95,7 +95,7 @@ describe('AiModal', () => {
 
     render(<AiModal onClose={() => {}} onOpenCloud={() => {}} />);
 
-    await waitFor(() => expect(screen.getByText('gemini-2.5-flash')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Ready')).toBeTruthy());
 
     const input = screen.getByPlaceholderText(/Describe the UI to generate/i);
     fireEvent.change(input, { target: { value: 'Add a welcome card' } });
@@ -140,7 +140,7 @@ describe('AiModal', () => {
 
     render(<AiModal onClose={() => {}} onOpenCloud={() => {}} />);
 
-    await waitFor(() => expect(screen.getByText('gemini-2.5-flash')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Ready')).toBeTruthy());
 
     const input = screen.getByPlaceholderText(/Describe the change to apply/i);
     fireEvent.change(input, { target: { value: 'Make background dark' } });

@@ -86,6 +86,13 @@ export function AiModal({
   const chatScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 44), 180)}px`;
+  }, [prompt]);
+
+  useEffect(() => {
     if (isSidebar && isOpen) {
       const timer = window.setTimeout(() => {
         inputRef.current?.focus({ preventScroll: true });
@@ -165,10 +172,10 @@ export function AiModal({
 
     const effectiveMode: AiMode =
       mode === 'generate' &&
-      (activeScreen?.root.children.length ?? 0) > 0 &&
-      /^(remove|delete|drop|get rid of|take out|move|reorder|replace|rename|change|update|restyle|modify|hide|wire|connect|attach|make this)\b/i.test(
-        trimmed,
-      )
+        (activeScreen?.root.children.length ?? 0) > 0 &&
+        /^(remove|delete|drop|get rid of|take out|move|reorder|replace|rename|change|update|restyle|modify|hide|wire|connect|attach|make this)\b/i.test(
+          trimmed,
+        )
         ? 'edit'
         : mode;
 
@@ -206,13 +213,13 @@ export function AiModal({
           : {}),
         ...(project.apiRequests?.length
           ? {
-              apiRequests: project.apiRequests.map((r) => ({
-                id: r.id,
-                name: r.name,
-                method: r.method,
-                screenId: r.screenId,
-              })),
-            }
+            apiRequests: project.apiRequests.map((r) => ({
+              id: r.id,
+              name: r.name,
+              method: r.method,
+              screenId: r.screenId,
+            })),
+          }
           : {}),
         ...(effectiveMode === 'generate' && targetContainerType
           ? { parentNodeType: targetContainerType }
@@ -297,9 +304,6 @@ export function AiModal({
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold leading-tight">Dhoop AI</h2>
-            <p className="truncate text-[11px] text-stone-500 dark:text-stone-400">
-              Generate components or edit the selected node with natural language
-            </p>
           </div>
         </div>
 
@@ -321,7 +325,7 @@ export function AiModal({
               ) : status?.enabled ? (
                 <>
                   <CheckCircle2 className="h-3 w-3" aria-hidden />
-                  {status.model}
+                  Ready
                 </>
               ) : (
                 <>
@@ -550,12 +554,12 @@ export function AiModal({
           e.preventDefault();
           void submitPrompt();
         }}
-        className="border-t border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-950"
+        className="border-t border-stone-200 bg-white p-3 dark:border-stone-800 dark:bg-stone-950"
       >
-        <div className="flex items-end gap-2">
+        <div className="flex items-end gap-1.5 rounded-2xl border border-stone-300 bg-white p-1.5 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-100 dark:border-stone-700 dark:bg-stone-900">
           <textarea
             ref={inputRef}
-            rows={2}
+            rows={1}
             maxLength={4000}
             value={prompt}
             disabled={aiDisabled || loading}
@@ -571,19 +575,20 @@ export function AiModal({
                 ? 'Describe the UI to generate (e.g., "A modern pricing card with 3 tiers")…'
                 : 'Describe the change to apply (e.g., "Make it rounded with a dark background")…'
             }
-            className="min-h-[54px] flex-1 resize-none rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+            className="min-h-[44px] max-h-[180px] flex-1 resize-none overflow-y-auto bg-transparent px-2.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:text-stone-100"
           />
           <button
             type="submit"
             disabled={aiDisabled || loading || !prompt.trim()}
-            className="inline-flex h-[54px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-4 text-xs font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label={mode === 'generate' ? 'Generate' : mode === 'app' ? 'Build App' : 'Apply'}
+            title={mode === 'generate' ? 'Generate' : mode === 'app' ? 'Build App' : 'Apply'}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-orange-600 text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {loading ? (
               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
             ) : (
-              <Send className="h-4 w-4" aria-hidden />
+              <Send className="h-3.5 w-3.5" aria-hidden />
             )}
-            {mode === 'generate' ? 'Generate' : mode === 'app' ? 'Build App' : 'Apply'}
           </button>
         </div>
       </form>

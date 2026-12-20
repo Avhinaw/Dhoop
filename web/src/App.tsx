@@ -50,6 +50,7 @@ export function App() {
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [aiHintDismissed, setAiHintDismissed] = useState(false);
   const [buildOpen, setBuildOpen] = useState(false);
   const [flowOpen, setFlowOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
@@ -346,22 +347,32 @@ export function App() {
       {!isPlay && (
         <button
           type="button"
-          onClick={() => setAiOpen((prev) => !prev)}
+          onClick={() => {
+            setAiHintDismissed(true);
+            setAiOpen((prev) => !prev);
+          }}
           aria-expanded={aiOpen}
           aria-label={aiOpen ? 'Close AI Assistant' : 'Open AI Assistant'}
           title={aiOpen ? 'Close AI Assistant' : 'Open AI Assistant'}
-          className={`fixed bottom-4 left-4 z-40 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border bg-orange-50 shadow-lg transition-all duration-200 hover:scale-105 hover:bg-orange-100 active:scale-95 ${
+          className={`fixed bottom-4 right-4 z-40 flex h-11 items-center justify-center rounded-full border bg-stone-900 shadow-[0_8px_24px_rgba(0,0,0,0.28)] transition-all duration-300 hover:bg-stone-800 active:scale-95 ${
+            !aiHintDismissed && !aiOpen ? 'gap-2 pl-1.5 pr-3.5' : 'w-11'
+          } ${
             aiOpen
-              ? 'border-orange-500 ring-2 ring-orange-400/60'
-              : 'border-orange-200'
+              ? 'border-orange-500 ring-2 ring-orange-500/30'
+              : 'border-stone-700 hover:border-orange-500/60'
           }`}
         >
           <img
             src="/favicon.png"
             alt=""
             aria-hidden="true"
-            className="h-full w-full object-cover"
+            className="h-8 w-8 shrink-0 rounded-full object-cover"
           />
+          {!aiHintDismissed && !aiOpen && (
+            <span className="text-xs font-semibold tracking-tight text-stone-100">
+              AI
+            </span>
+          )}
         </button>
       )}
       {flowOpen && <FlowBuilder onClose={() => setFlowOpen(false)} />}
