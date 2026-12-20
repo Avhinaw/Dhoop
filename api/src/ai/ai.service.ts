@@ -68,7 +68,9 @@ export class AiService {
     let retrievedPatterns: RetrievedPattern[] = [];
     if (this.ragService && mode !== 'edit') {
       try {
-        retrievedPatterns = await this.ragService.retrieve(dto.prompt, mode, 2);
+        retrievedPatterns = dto.appContext
+          ? await this.ragService.retrieve(dto.prompt, mode, 2, dto.appContext)
+          : await this.ragService.retrieve(dto.prompt, mode, 2);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         this.logger.warn(`RAG retrieval failed, continuing without examples: ${message}`);
@@ -253,6 +255,11 @@ EDIT RULES:
     retrievedPatterns: RetrievedPattern[] = [],
   ): string {
     const parts: string[] = [`Mode: ${mode}`, `User request: ${dto.prompt}`];
+    if (dto.appContext?.trim()) {
+      parts.push(
+        `App context (always follow these app details, theme & guidelines):\n${dto.appContext.trim()}`,
+      );
+    }
     if (dto.screenName) parts.push(`Active screen: ${dto.screenName}`);
     if (dto.screenIds?.length) parts.push(`Existing screen IDs (for navigateTo): ${JSON.stringify(dto.screenIds)}`);
     if (dto.parentNodeType) parts.push(`Target parent container type: ${dto.parentNodeType}`);

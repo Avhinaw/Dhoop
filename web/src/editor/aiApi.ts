@@ -19,6 +19,7 @@ export interface AiGenerateRequest {
   screenRoot?: Record<string, unknown>;
   variables?: Array<Record<string, unknown>>;
   apiRequests?: Array<Record<string, unknown>>;
+  appContext?: string;
   parentNodeType?: string;
   history?: AiMessage[];
 }

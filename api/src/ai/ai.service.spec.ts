@@ -379,4 +379,43 @@ describe('AiService', () => {
     expect(lastUserMessage).toContain('Project variables:');
     expect(lastUserMessage).toContain('Project API requests:');
   });
+
+  it('passes appContext to RagService and includes it in the user prompt', async () => {
+    const mockRag = {
+      retrieve: jest.fn().mockResolvedValue([]),
+    } as unknown as RagService;
+
+    const service = new AiService(
+      makeConfig({ GEMINI_API_KEY: 'test-key', AI_MODEL: 'gemini-2.5-flash' }),
+      mockRag,
+    );
+
+    const mockGenerateContent = jest.fn().mockResolvedValue({
+      text: JSON.stringify({
+        summary: 'Created themed card',
+        node: { id: 'c1', type: 'Card', props: {}, style: {}, children: [] },
+      }),
+    });
+    (service as unknown as { client: unknown }).client = {
+      models: { generateContent: mockGenerateContent },
+    };
+
+    await service.generate({
+      prompt: 'Build a card',
+      appContext: 'Fitness tracker app, dark slate theme with orange accents',
+    });
+
+    expect(mockRag.retrieve).toHaveBeenCalledWith(
+      'Build a card',
+      'generate',
+      2,
+      'Fitness tracker app, dark slate theme with orange accents',
+    );
+    const callArg = mockGenerateContent.mock.calls[0]?.[0] as {
+      contents: Array<{ parts: Array<{ text: string }> }>;
+    };
+    const lastUserMessage = callArg.contents[callArg.contents.length - 1]?.parts[0]?.text ?? '';
+    expect(lastUserMessage).toContain('App context (always follow these app details, theme & guidelines):');
+    expect(lastUserMessage).toContain('Fitness tracker app, dark slate theme with orange accents');
+  });
 });

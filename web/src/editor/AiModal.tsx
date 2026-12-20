@@ -80,6 +80,36 @@ export function AiModal({
   const [statusLoading, setStatusLoading] = useState(signedIn);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [entries, setEntries] = useState<AiChatEntry[]>([]);
+  const [contextOpen, setContextOpen] = useState(false);
+  const contextStorageKey = `dhoop_ai_context_${project.name || 'default'}`;
+  const [appContext, setAppContext] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(`dhoop_ai_context_${project.name || 'default'}`) ?? '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      setAppContext(window.localStorage.getItem(contextStorageKey) ?? '');
+    } catch {
+      setAppContext('');
+    }
+  }, [contextStorageKey]);
+
+  const updateAppContext = (next: string) => {
+    setAppContext(next);
+    try {
+      if (next.trim()) {
+        window.localStorage.setItem(contextStorageKey, next);
+      } else {
+        window.localStorage.removeItem(contextStorageKey);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
@@ -221,6 +251,7 @@ export function AiModal({
             })),
           }
           : {}),
+        ...(appContext.trim() ? { appContext: appContext.trim() } : {}),
         ...(effectiveMode === 'generate' && targetContainerType
           ? { parentNodeType: targetContainerType }
           : {}),
@@ -394,8 +425,62 @@ export function AiModal({
               Target: <strong>{editTargetNode ? `${editTargetNode.type} (${editTargetNode.id})` : 'None'}</strong>
             </span>
           )}
+          <button
+            type="button"
+            onClick={() => setContextOpen((prev) => !prev)}
+            aria-expanded={contextOpen}
+            title="Add optional app info, theme, or guidelines sent with every message"
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium transition ${
+              appContext.trim()
+                ? 'border-orange-300 bg-orange-50 text-orange-700 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-300'
+                : 'border-stone-200 bg-white text-stone-600 hover:border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300'
+            }`}
+          >
+            <span>{appContext.trim() ? 'Context • On' : '+ Context'}</span>
+          </button>
         </div>
       </div>
+
+      {/* Collapsible App Context Panel */}
+      {contextOpen && (
+        <div className="border-b border-stone-200 bg-stone-50/90 px-4 py-3 dark:border-stone-800 dark:bg-stone-900/80">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label
+              htmlFor="dhoop-ai-app-context"
+              className="text-[11px] font-semibold text-stone-700 dark:text-stone-200"
+            >
+              App Context <span className="font-normal text-stone-500">(optional, sent with every message)</span>
+            </label>
+            <div className="flex items-center gap-2">
+              {appContext.trim() && (
+                <button
+                  type="button"
+                  onClick={() => updateAppContext('')}
+                  className="text-[11px] font-medium text-stone-500 transition hover:text-red-600"
+                >
+                  Clear
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setContextOpen(false)}
+                className="text-[11px] font-semibold text-orange-600 transition hover:text-orange-700"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+          <textarea
+            id="dhoop-ai-app-context"
+            rows={3}
+            maxLength={2000}
+            value={appContext}
+            onChange={(e) => updateAppContext(e.target.value)}
+            placeholder="Describe your app, brand/theme colors, audience, or rules (e.g. 'Fitness tracker app, dark slate theme with orange accents, keep copy concise')…"
+            className="w-full resize-y rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+          />
+        </div>
+      )}
 
       {/* Auth or Server Status Banner */}
       {!signedIn && (

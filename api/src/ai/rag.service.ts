@@ -323,8 +323,17 @@ export class RagService {
    * Never throws: on any embedding or runtime failure, falls back to lexical
    * matching or returns an empty array so AI generation is never disrupted.
    */
-  async retrieve(query: string, mode: AiMode, topK = 2): Promise<RetrievedPattern[]> {
-    if (!this.enabled || !query.trim() || topK <= 0) {
+  async retrieve(
+    query: string,
+    mode: AiMode,
+    topK = 2,
+    appContext?: string,
+  ): Promise<RetrievedPattern[]> {
+    const combinedQuery = appContext?.trim()
+      ? `${query.trim()}\n${appContext.trim()}`
+      : query.trim();
+
+    if (!this.enabled || !combinedQuery || topK <= 0) {
       return [];
     }
 
@@ -335,14 +344,14 @@ export class RagService {
       if (this.apiKey && !this.embeddingsDisabled) {
         await this.ensureIndexed(candidates);
         if (!this.embeddingsDisabled && this.patternEmbeddings.size > 0) {
-          const queryVec = await this.embedText(query);
+          const queryVec = await this.embedText(combinedQuery);
           if (queryVec) {
             return this.rankByVector(candidates, queryVec, topK);
           }
         }
       }
 
-      return this.rankByLexical(candidates, query, topK);
+      return this.rankByLexical(candidates, combinedQuery, topK);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this.logger.warn(`RAG retrieval skipped due to error: ${message}`);

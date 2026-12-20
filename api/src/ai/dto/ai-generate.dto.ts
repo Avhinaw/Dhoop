@@ -95,6 +95,12 @@ export class AiGenerateRequestDto {
   @MaxLength(50)
   parentNodeType?: string;
 
+  @ApiPropertyOptional({ description: 'Optional persistent app context (app info, theme, brand, rules) sent with every message' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  appContext?: string;
+
   @ApiPropertyOptional({ type: [AiMessageDto], description: 'Recent conversation turns (max 10)' })
   @IsOptional()
   @IsArray()

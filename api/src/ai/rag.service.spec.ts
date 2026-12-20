@@ -52,4 +52,16 @@ describe('RagService', () => {
     const results = await rag.retrieve('Create a login form', 'generate', 2);
     expect(results).toEqual([]);
   });
+
+  it('uses appContext alongside prompt when retrieving matching patterns', async () => {
+    const rag = new RagService(makeConfig({}));
+    const results = await rag.retrieve(
+      'Create a card',
+      'generate',
+      2,
+      'This is an ecommerce shop store with product prices and cart',
+    );
+    expect(results.length).toBeGreaterThan(0);
+    expect(results[0].id).toBe('product-card');
+  });
 });
