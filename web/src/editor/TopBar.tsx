@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, LayoutGrid, Pencil, Play, Redo2, Undo2, XCircle } from 'lucide-react';
 import type { AppTheme } from '@dhoop/schema';
 import dhoopLogo from '../assets/Dhoop Builder Sunset Logo_withou.webp';
+import { LoadingScreen } from '../ui/LoadingScreen';
 import { IconButton, Segmented, useCommitError } from '../ui/primitives';
 import { analyzeProjectDiagnostics } from './diagnostics';
 import { useEditorStore } from './store';
@@ -41,6 +42,7 @@ export function TopBar({
   }, [name]);
 
   const [themeError, reportTheme] = useCommitError();
+  const [savingCloud, setSavingCloud] = useState(false);
 
   const mode = useUiStore((s) => s.mode);
   const setMode = useUiStore((s) => s.setMode);
@@ -224,26 +226,34 @@ export function TopBar({
         </button>
         <button
           type="button"
+          disabled={savingCloud}
           onClick={() => {
             if (activeCloudProject) {
-              void saveActiveCloudProject();
+              setSavingCloud(true);
+              void saveActiveCloudProject().finally(() => setSavingCloud(false));
             } else if (hasSavedSession()) {
-              void saveCurrentEditorAsCloudProject().catch((error: unknown) => {
-                const msg = error instanceof Error ? error.message : 'Save failed';
-                useCloudStore.getState().setSaveMessage(`Save failed: ${msg}`);
-              });
+              setSavingCloud(true);
+              void saveCurrentEditorAsCloudProject()
+                .catch((error: unknown) => {
+                  const msg = error instanceof Error ? error.message : 'Save failed';
+                  useCloudStore.getState().setSaveMessage(`Save failed: ${msg}`);
+                })
+                .finally(() => setSavingCloud(false));
             } else {
               onOpenCloud?.();
             }
           }}
-          className="inline-flex h-8 items-center rounded-lg bg-orange-600 px-2.5 text-xs font-semibold text-white transition hover:bg-orange-700"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-orange-600 px-2.5 text-xs font-semibold text-white transition hover:bg-orange-700 disabled:opacity-70"
           title={
             activeCloudProject
               ? `Save ${activeCloudProject.name} to the Cloud`
               : 'Save current app to the Cloud'
           }
         >
-          Save to Cloud
+          {savingCloud && (
+            <span className="glass-loader-ring h-3 w-3 shrink-0 rounded-full" aria-hidden="true" />
+          )}
+          {savingCloud ? 'Saving…' : 'Save to Cloud'}
         </button>
         <IconButton label="Undo" onClick={undo} disabled={!canUndo}>
           <Undo2 className="h-3.5 w-3.5" aria-hidden />
@@ -253,7 +263,12 @@ export function TopBar({
           <Redo2 className="h-3.5 w-3.5" aria-hidden />
         </IconButton>
       </div>
-      {saveMessage && (
+      {savingCloud && (
+        <div className="pointer-events-none absolute right-20 top-12 z-40">
+          <LoadingScreen variant="pill" title="Saving to Dhoop Cloud…" />
+        </div>
+      )}
+      {!savingCloud && saveMessage && (
         <span role="status" className={`absolute right-20 top-11 z-40 max-w-sm rounded-lg border px-3 py-2 text-[11px] shadow ${
           saveMessage.startsWith('Save failed') ? 'border-red-200 bg-red-50 text-red-700' : 'border-green-200 bg-green-50 text-green-700'
         }`}>

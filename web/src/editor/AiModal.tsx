@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { Segmented } from '../ui/primitives';
+import dhoopLogo from '../assets/Dhoop_logo.webp';
 import {
   generateAiUi,
   getAiStatus,
@@ -480,10 +481,23 @@ export function AiModal({
         )}
 
         {loading && (
-          <div className="flex justify-start">
-            <div className="inline-flex items-center gap-2 rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300">
-              <LoaderCircle className="h-3.5 w-3.5 animate-spin text-orange-600" aria-hidden />
-              {mode === 'generate' ? 'Generating component tree…' : 'Applying AI edits…'}
+          <div className="flex justify-start" role="status" aria-live="polite">
+            <div className="glass-loader-card w-full max-w-[85%] rounded-2xl px-4 py-3 text-xs text-stone-100">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src={dhoopLogo}
+                  alt=""
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 rounded object-contain"
+                />
+                <span className="glass-loader-ring h-3.5 w-3.5 shrink-0 rounded-full" aria-hidden="true" />
+                <span className="font-medium">
+                  {mode === 'generate' ? 'Generating component tree…' : 'Applying AI edits…'}
+                </span>
+              </div>
+              <div className="glass-shimmer-track mt-2.5 h-1 w-full rounded-full" aria-hidden="true">
+                <div className="glass-shimmer-bar rounded-full" />
+              </div>
             </div>
           </div>
         )}

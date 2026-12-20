@@ -4,6 +4,7 @@ import type { ApiRequest, Node } from '@dhoop/schema';
 import { useEditorStore } from '../store';
 import { executeApiRequest, displayApiValue } from '../apiClient';
 import { useApiRuntimeStore } from '../apiRuntimeStore';
+import { LoadingScreen } from '../../ui/LoadingScreen';
 
 const API_BINDING_MIME = 'application/x-dhoop-api-binding';
 const INPUT_TOKEN_MIME = 'application/x-dhoop-input-token';
@@ -384,9 +385,17 @@ export function DataPanel() {
             disabled={loading}
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-orange-600 px-3 py-2.5 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-60"
           >
-            <Play className="h-4 w-4" aria-hidden />
+            {loading ? (
+              <span className="glass-loader-ring h-4 w-4 shrink-0 rounded-full" aria-hidden="true" />
+            ) : (
+              <Play className="h-4 w-4" aria-hidden />
+            )}
             {loading ? 'Sending…' : 'Send request'}
           </button>
+
+          {loading && (
+            <LoadingScreen variant="pill" title="Fetching API response…" className="w-full justify-center" />
+          )}
 
           {requestError && <p role="alert" className="rounded-lg bg-red-50 p-2 text-xs text-red-700">{requestError}</p>}
           {hasResponse && (

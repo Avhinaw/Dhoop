@@ -7,7 +7,91 @@
     <title>Dhoop</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div
+        aria-label="Loading Dhoop Studio"
+        role="status"
+        style="
+          position: fixed;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+          background:
+            radial-gradient(circle at 30% 25%, rgba(255, 138, 76, 0.16), transparent 55%),
+            radial-gradient(circle at 75% 75%, rgba(139, 92, 246, 0.18), transparent 55%),
+            #09090c;
+          color: #f8fafc;
+          font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 340px;
+            padding: 36px 28px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(16, 15, 22, 0.78);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 24px 64px rgba(0, 0, 0, 0.45);
+            text-align: center;
+          "
+        >
+          <img
+            src="/Dhoop%20Builder%20Sunset%20Logo_withou.webp"
+            alt="Dhoop Builder"
+            style="height: 44px; width: auto; max-width: 200px; object-fit: contain; margin-bottom: 22px;"
+          />
+          <div
+            style="
+              position: relative;
+              width: 180px;
+              height: 4px;
+              margin-bottom: 18px;
+              border-radius: 9999px;
+              overflow: hidden;
+              background: rgba(255, 255, 255, 0.08);
+            "
+          >
+            <div
+              style="
+                position: absolute;
+                inset: 0;
+                width: 45%;
+                border-radius: 9999px;
+                background: linear-gradient(90deg, transparent, #ff8a4c, #ec4899, #8b5cf6, transparent);
+                animation: dhoopBootShimmer 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+              "
+            ></div>
+          </div>
+          <div style="font-size: 14px; font-weight: 600; letter-spacing: -0.01em">
+            Loading Dhoop Studio…
+          </div>
+          <div style="margin-top: 4px; font-size: 12px; color: rgba(255, 255, 255, 0.65)">
+            Preparing glass workspace
+          </div>
+        </div>
+        <style>
+          @keyframes dhoopBootShimmer {
+            0% {
+              transform: translateX(-100%);
+            }
+            100% {
+              transform: translateX(220%);
+            }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            [role='status'] div[style*='dhoopBootShimmer'] {
+              animation: none !important;
+            }
+          }
+        </style>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

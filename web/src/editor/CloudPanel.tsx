@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Cloud, LoaderCircle, LogOut, RefreshCw, X } from 'lucide-react';
 import type { Project } from '@dhoop/schema';
 import dhoopLogo from '../assets/Dhoop Builder Sunset Logo_withou.webp';
+import { LoadingScreen } from '../ui/LoadingScreen';
 import {
   apiRequest,
   clearSession,
@@ -137,6 +138,7 @@ export function AuthForm({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState('Syncing with Dhoop Cloud…');
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (event: FormEvent) => {
@@ -230,6 +232,7 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
   const [search, setSearch] = useState('');
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState('Syncing with Dhoop Cloud…');
   const [error, setError] = useState<string | null>(null);
   const [health, setHealth] = useState<string>('Checking API…');
   const [profileName, setProfileName] = useState('');
@@ -241,8 +244,9 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
   const [versionDetails, setVersionDetails] = useState<Record<string, { screens: Project['screens']; schemaVersion: number; theme?: Project['theme']; apiRequests?: Project['apiRequests'] }>>({});
   const [notice, setNotice] = useState<string | null>(null);
 
-  const perform = async (action: () => Promise<void>) => {
+  const perform = async (action: () => Promise<void>, label = 'Syncing with Dhoop Cloud…') => {
     setBusy(true);
+    setBusyLabel(label);
     setError(null);
     setNotice(null);
     try {
@@ -504,7 +508,7 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
                         <p className="mt-1 text-xs text-stone-500">Revision {project.revision} · {project.screenCount} screen{project.screenCount === 1 ? '' : 's'} · Updated {new Date(project.updatedAt).toLocaleString()}</p>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
-                        <button className={primaryButtonClass} type="button" disabled={busy} onClick={() => void perform(() => openProject(project))}>Open</button>
+                        <button className={primaryButtonClass} type="button" disabled={busy} onClick={() => void perform(() => openProject(project), `Opening ${project.name}…`)}>Open</button>
                         <button className={buttonClass} type="button" disabled={busy} onClick={() => void perform(() => renameProject(project))}>Rename</button>
                         <button className={buttonClass} type="button" disabled={busy} onClick={() => void perform(() => duplicateProject(project))}>Duplicate</button>
                         <button className={buttonClass} type="button" disabled={busy} onClick={() => void perform(() => loadVersions(project.id))}>Versions</button>
@@ -541,7 +545,11 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
                     )}
                   </article>
                 ))}
-                {projects.length === 0 && <p className="rounded-xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">No projects found. Create your first cloud project above.</p>}
+                {busy && projects.length === 0 ? (
+                  <LoadingScreen variant="skeleton" title="Loading cloud projects…" count={3} />
+                ) : projects.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">No projects found. Create your first cloud project above.</p>
+                ) : null}
               </div>
             </section>
 
@@ -574,7 +582,14 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </main>
-      {busy && <div className="pointer-events-none absolute bottom-4 right-4 flex items-center gap-2 rounded-lg bg-stone-900 px-3 py-2 text-xs text-white shadow-lg"><LoaderCircle className="h-3.5 w-3.5 animate-spin" /> Working…</div>}
+      {busy && projects.length > 0 && (
+        <LoadingScreen variant="overlay" title={busyLabel} subtitle="Please wait a moment" />
+      )}
+      {busy && projects.length === 0 && !user && (
+        <div className="pointer-events-none absolute bottom-4 right-4 z-40">
+          <LoadingScreen variant="pill" title={busyLabel} />
+        </div>
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { apiRequest, buildPath, downloadBuild, type BuildRecord } from './cloudA
 import { exportActiveCloudProjectZip } from './CloudPanel';
 import { useCloudStore } from './cloudStore';
 import { useEditorStore } from './store';
+import { LoadingScreen } from '../ui/LoadingScreen';
 
 const inputClass =
   'w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder:text-stone-500 transition-colors duration-200 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20';
@@ -128,6 +129,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
   const [logs, setLogs] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState('Working…');
   const [copiedCmd, setCopiedCmd] = useState(false);
 
   const generated = useMemo(() => {
@@ -215,6 +217,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
       return;
     }
     setBusy(true);
+    setBusyLabel(`Queuing ${target === 'android-aab' ? 'AAB' : 'APK'} build…`);
     setError(null);
     setLogs(null);
     const platform = 'android';
@@ -245,6 +248,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
 
   const showLogs = async (record: BuildRecord) => {
     setBusy(true);
+    setBusyLabel('Fetching build logs…');
     setError(null);
     try {
       setLogs(await apiRequest<string>(`${buildPath(record.id)}/logs`));
@@ -257,6 +261,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
 
   const saveApk = async (record: BuildRecord) => {
     setBusy(true);
+    setBusyLabel('Downloading build artifact…');
     setError(null);
     try {
       const url = URL.createObjectURL(await downloadBuild(record.id));
@@ -274,6 +279,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
 
   const downloadWebBundle = async () => {
     setBusy(true);
+    setBusyLabel('Packaging Expo ZIP…');
     setError(null);
     try {
       await exportActiveCloudProjectZip(slug);
@@ -288,7 +294,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-stone-950/70 p-4 backdrop-blur-xs">
       <section
         style={{ colorScheme: 'dark' }}
-        className="animate-modal-enter flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-stone-800 bg-stone-950 text-stone-100 shadow-2xl"
+        className="animate-modal-enter relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-stone-800 bg-stone-950 text-stone-100 shadow-2xl"
       >
         <header className="flex items-center justify-between border-b border-stone-800 bg-stone-900 px-5 py-4">
           <div>
@@ -674,6 +680,13 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
           )}
           </div>
         </main>
+        {busy && (
+          <LoadingScreen
+            variant="overlay"
+            title={busyLabel}
+            subtitle="Publish & Build Studio"
+          />
+        )}
       </section>
     </div>
   );
@@ -790,12 +803,18 @@ function ColorField({
 }
 
 function BuildStatusCard({ record, onLogs, onDownload }: { record: BuildRecord; onLogs: () => void; onDownload: () => void }) {
+  const isRunning = activeStatuses.has(record.status);
   return (
     <article className="rounded-xl border border-stone-800 bg-stone-900 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><p className="text-sm font-medium capitalize text-stone-100">{record.status.replace('_', ' ')}</p><p className="text-xs text-stone-400">{record.stage} · {new Date(record.createdAt).toLocaleString()}</p></div>
         <div className="flex gap-1.5">{record.status === 'succeeded' && record.artifactFilename && <button className={primaryClass} onClick={onDownload} type="button"><Download className="h-3.5 w-3.5" /> Download</button>}{record.status !== 'queued' && <button className={buttonClass} onClick={onLogs} type="button"><FileText className="h-3.5 w-3.5" /> Logs</button>}</div>
       </div>
+      {isRunning && (
+        <div className="glass-shimmer-track mt-2.5 h-1.5 w-full rounded-full" aria-hidden="true">
+          <div className="glass-shimmer-bar rounded-full" />
+        </div>
+      )}
       {record.errorInfo && <p className="mt-2 text-xs text-red-400">{record.errorInfo}</p>}
     </article>
   );

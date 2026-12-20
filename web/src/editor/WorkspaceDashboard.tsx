@@ -6,7 +6,6 @@ import {
   FolderKanban,
   Hammer,
   Layers,
-  LoaderCircle,
   LogOut,
   Plus,
   RefreshCw,
@@ -18,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { Project } from '@dhoop/schema';
 import dhoopLogo from '../assets/Dhoop Builder Sunset Logo_withou.webp';
+import { LoadingScreen } from '../ui/LoadingScreen';
 import {
   applyCloudProjectData,
   AuthForm,
@@ -80,6 +80,7 @@ export function WorkspaceDashboard({
   const [search, setSearch] = useState('');
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState<string>('Syncing workspace…');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [health, setHealth] = useState<string>('Checking API…');
@@ -135,6 +136,7 @@ export function WorkspaceDashboard({
   const loadData = async (query = search) => {
     if (!user) return;
     setBusy(true);
+    setBusyLabel('Loading workspace projects…');
     setError(null);
     try {
       const [projRes, buildRes] = await Promise.all([
@@ -156,8 +158,9 @@ export function WorkspaceDashboard({
     void loadData();
   }, [user, search]);
 
-  const perform = async (action: () => Promise<void>) => {
+  const perform = async (action: () => Promise<void>, label = 'Working…') => {
     setBusy(true);
+    setBusyLabel(label);
     setError(null);
     setNotice(null);
     try {
@@ -366,7 +369,7 @@ export function WorkspaceDashboard({
   };
 
   return (
-    <div data-editor-theme="dark" className="flex h-full flex-col bg-stone-950 text-stone-100">
+    <div data-editor-theme="dark" className="relative flex h-full flex-col bg-stone-950 text-stone-100">
       <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stone-800 bg-stone-900 px-4 py-2 lg:h-14 lg:flex-nowrap lg:px-6 lg:py-0">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 lg:flex-none lg:flex-nowrap lg:gap-4">
           <img src={dhoopLogo} alt="Dhoop logo" className="h-9 w-auto max-w-[140px] shrink-0 rounded-md object-contain" />
@@ -519,9 +522,11 @@ export function WorkspaceDashboard({
                   </form>
 
                   {busy && projects.length === 0 ? (
-                    <div className="flex items-center gap-2 text-xs text-stone-400">
-                      <LoaderCircle className="h-4 w-4 animate-spin" /> Loading projects...
-                    </div>
+                    <LoadingScreen
+                      variant="skeleton"
+                      title="Loading projects…"
+                      count={3}
+                    />
                   ) : projects.length === 0 ? (
                     <p className="rounded-2xl border border-dashed border-stone-800 bg-stone-900/60 p-8 text-center text-sm text-stone-400">
                       No projects found. Save your current app or create a blank project above.
@@ -547,7 +552,7 @@ export function WorkspaceDashboard({
                             <button
                               type="button"
                               disabled={busy}
-                              onClick={() => void perform(() => openProjectInEditor(p))}
+                              onClick={() => void perform(() => openProjectInEditor(p), `Opening ${p.name}…`)}
                               className="rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs font-semibold text-stone-900 hover:bg-white disabled:opacity-50"
                             >
                               Open
@@ -555,7 +560,7 @@ export function WorkspaceDashboard({
                             <button
                               type="button"
                               disabled={busy}
-                              onClick={() => void perform(() => exportZip(p))}
+                              onClick={() => void perform(() => exportZip(p), `Exporting ${p.name} ZIP…`)}
                               className={buttonClass}
                             >
                               <Archive className="h-3 w-3" /> Export ZIP
@@ -762,7 +767,9 @@ export function WorkspaceDashboard({
                   <Download className="h-3.5 w-3.5" /> Build APK / Publish
                 </button>
               </div>
-              {builds.length === 0 ? (
+              {busy && builds.length === 0 ? (
+                <LoadingScreen variant="skeleton" title="Loading build history…" count={3} />
+              ) : builds.length === 0 ? (
                 <p className="text-xs text-stone-400">No builds recorded yet.</p>
               ) : (
                 <div className="space-y-2">
@@ -896,6 +903,13 @@ export function WorkspaceDashboard({
           )}
         </div>
       </main>
+      {busy && (projects.length > 0 || tab === 'account' || tab === 'project') && (
+        <LoadingScreen
+          variant="overlay"
+          title={busyLabel}
+          subtitle="Syncing with Dhoop Cloud"
+        />
+      )}
     </div>
   );
 }
