@@ -77,6 +77,18 @@ export class AiGenerateRequestDto {
   @IsObject()
   screenRoot?: Record<string, unknown>;
 
+  @ApiPropertyOptional({ type: [Object], description: 'Project variables for logic wiring (setVariable, conditions, etc.)' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  variables?: Array<Record<string, unknown>>;
+
+  @ApiPropertyOptional({ type: [Object], description: 'Project API requests for apiRequest logic actions' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  apiRequests?: Array<Record<string, unknown>>;
+
   @ApiPropertyOptional({ description: 'Type of the parent container where a generated node will be inserted' })
   @IsOptional()
   @IsString()
@@ -93,8 +105,8 @@ export class AiGenerateRequestDto {
 }
 
 export class AiPatchOperationDto {
-  @ApiProperty({ enum: ['updateProps', 'updateStyle', 'addNode', 'removeNode', 'moveNode', 'replaceNode'] })
-  type!: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode' | 'moveNode' | 'replaceNode';
+  @ApiProperty({ enum: ['updateProps', 'updateStyle', 'addNode', 'removeNode', 'moveNode', 'replaceNode', 'updateLogic'] })
+  type!: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode' | 'moveNode' | 'replaceNode' | 'updateLogic';
 
   @ApiProperty({ description: 'Target node ID (or parent node ID for addNode)' })
   targetId!: string;
@@ -115,6 +127,16 @@ export class AiPatchOperationDto {
   @IsOptional()
   @IsString()
   newParentId?: string;
+
+  @ApiPropertyOptional({ type: [Object], description: 'Logic actions array for updateLogic' })
+  @IsOptional()
+  @IsArray()
+  actions?: Array<Record<string, unknown>>;
+
+  @ApiPropertyOptional({ type: [Object], description: 'Conditional behaviors array for updateLogic' })
+  @IsOptional()
+  @IsArray()
+  conditionalBehaviors?: Array<Record<string, unknown>>;
 }
 
 export class AiGenerateResponseDto {

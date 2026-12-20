@@ -1,4 +1,4 @@
-import type { Node, Screen } from '@dhoop/schema';
+import type { ConditionalBehavior, LogicAction, Node, Screen } from '@dhoop/schema';
 import { apiRequest } from './cloudApi';
 
 export type AiMode = 'generate' | 'edit' | 'app';
@@ -17,17 +17,21 @@ export interface AiGenerateRequest {
   selectedNode?: Record<string, unknown>;
   selectedNodeId?: string;
   screenRoot?: Record<string, unknown>;
+  variables?: Array<Record<string, unknown>>;
+  apiRequests?: Array<Record<string, unknown>>;
   parentNodeType?: string;
   history?: AiMessage[];
 }
 
 export interface AiPatchOperation {
-  type: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode' | 'moveNode' | 'replaceNode';
+  type: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode' | 'moveNode' | 'replaceNode' | 'updateLogic';
   targetId: string;
   patch?: Record<string, unknown>;
   node?: Node;
   index?: number;
   newParentId?: string;
+  actions?: LogicAction[];
+  conditionalBehaviors?: ConditionalBehavior[];
 }
 
 export interface AiGenerateResponse {

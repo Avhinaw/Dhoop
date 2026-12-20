@@ -306,12 +306,14 @@ export function setTheme(project: Project, theme: AppTheme): EditResult {
 }
 
 export interface AiPatchOperationInput {
-  type: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode' | 'moveNode' | 'replaceNode';
+  type: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode' | 'moveNode' | 'replaceNode' | 'updateLogic';
   targetId: string;
   patch?: Record<string, unknown>;
   node?: Node;
   index?: number;
   newParentId?: string;
+  actions?: LogicAction[];
+  conditionalBehaviors?: ConditionalBehavior[];
 }
 
 /** Applies a batch of AI-generated patch operations atomically with full schema validation. */
@@ -372,6 +374,11 @@ export function applyAiOperations(project: Project, operations: AiPatchOperation
         if (!found.parent) return "A screen's root node can't be replaced directly";
         if (!op.node) return 'replaceNode operation is missing "node"';
         found.parent.children[found.index] = op.node;
+      } else if (op.type === 'updateLogic') {
+        const node = locateNode(draft, op.targetId)?.node;
+        if (!node) return `Node "${op.targetId}" not found`;
+        if (op.actions !== undefined) node.actions = op.actions;
+        if (op.conditionalBehaviors !== undefined) node.conditionalBehaviors = op.conditionalBehaviors;
       }
     }
   });

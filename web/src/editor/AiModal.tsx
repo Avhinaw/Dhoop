@@ -165,7 +165,7 @@ export function AiModal({
     const effectiveMode: AiMode =
       mode === 'generate' &&
       (activeScreen?.root.children.length ?? 0) > 0 &&
-      /^(remove|delete|drop|get rid of|take out|move|reorder|replace|rename|change|update|restyle|modify|hide)\b/i.test(
+      /^(remove|delete|drop|get rid of|take out|move|reorder|replace|rename|change|update|restyle|modify|hide|wire|connect|attach|make this)\b/i.test(
         trimmed,
       )
         ? 'edit'
@@ -200,6 +200,19 @@ export function AiModal({
           ? { screenRoot: activeScreen.root as unknown as Record<string, unknown> }
           : {}),
         ...(selectedNodeId ? { selectedNodeId } : {}),
+        ...(project.variables?.length
+          ? { variables: project.variables as unknown as Array<Record<string, unknown>> }
+          : {}),
+        ...(project.apiRequests?.length
+          ? {
+              apiRequests: project.apiRequests.map((r) => ({
+                id: r.id,
+                name: r.name,
+                method: r.method,
+                screenId: r.screenId,
+              })),
+            }
+          : {}),
         ...(effectiveMode === 'generate' && targetContainerType
           ? { parentNodeType: targetContainerType }
           : {}),

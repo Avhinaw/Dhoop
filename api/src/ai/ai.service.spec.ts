@@ -324,4 +324,59 @@ describe('AiService', () => {
     expect(lastUserMessage).toContain('Currently selected node ID ("this"): btn-1');
     expect(lastUserMessage).toContain('Active screen tree (full screen JSON):');
   });
+
+  it('validates updateLogic operations and passes variables/apiRequests in prompt', async () => {
+    const service = new AiService(
+      makeConfig({ GEMINI_API_KEY: 'test-key', AI_MODEL: 'gemini-2.5-flash' }),
+    );
+
+    const mockGenerateContent = jest.fn().mockResolvedValue({
+      text: JSON.stringify({
+        summary: 'Added increment and navigation logic to button',
+        operations: [
+          {
+            type: 'updateLogic',
+            targetId: 'btn-1',
+            actions: [
+              { type: 'incrementVariable', trigger: 'onPress', variableId: 'var_count', value: 1 },
+              { type: 'showMessage', trigger: 'onPress', message: 'Updated!' },
+            ],
+            conditionalBehaviors: [
+              {
+                condition: { variableId: 'var_count', operator: 'greaterThan', value: '5' },
+                actions: [{ type: 'navigate', trigger: 'onPress', screenId: 'screen-2' }],
+              },
+            ],
+          },
+        ],
+      }),
+    });
+    (service as unknown as { client: unknown }).client = {
+      models: { generateContent: mockGenerateContent },
+    };
+
+    const res = await service.generate({
+      mode: 'edit',
+      prompt: 'Wire btn-1 to increment count and navigate when count > 5',
+      variables: [{ id: 'var_count', name: 'count', scope: 'app', valueType: 'number', initialValue: 0 }],
+      apiRequests: [{ id: 'req_1', name: 'FetchProfile', method: 'GET', screenId: 'screen-1' }],
+    });
+
+    expect(res.operations).toHaveLength(1);
+    const op = res.operations?.[0];
+    expect(op?.type).toBe('updateLogic');
+    expect(op?.actions).toHaveLength(2);
+    expect(op?.actions?.[0]?.id).toMatch(/^ai_act_/);
+    expect(op?.conditionalBehaviors).toHaveLength(1);
+    expect(op?.conditionalBehaviors?.[0]?.id).toMatch(/^ai_beh_/);
+
+    const callArg = mockGenerateContent.mock.calls[0]?.[0] as {
+      contents: Array<{ parts: Array<{ text: string }> }>;
+      config: { systemInstruction: string };
+    };
+    expect(callArg.config.systemInstruction).toContain('LOGIC & INTERACTIVITY');
+    const lastUserMessage = callArg.contents[callArg.contents.length - 1]?.parts[0]?.text ?? '';
+    expect(lastUserMessage).toContain('Project variables:');
+    expect(lastUserMessage).toContain('Project API requests:');
+  });
 });

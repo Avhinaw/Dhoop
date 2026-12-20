@@ -46,6 +46,12 @@ export interface SchemaRuntime {
   nodeSchema: {
     safeParse(data: unknown): { success: true; data: Record<string, unknown> } | { success: false; error: { issues: { message: string; path: (string | number)[] }[] } };
   };
+  logicActionSchema?: {
+    safeParse(data: unknown): { success: true; data: Record<string, unknown> } | { success: false; error: { issues: { message: string; path: (string | number)[] }[] } };
+  };
+  conditionalBehaviorSchema?: {
+    safeParse(data: unknown): { success: true; data: Record<string, unknown> } | { success: false; error: { issues: { message: string; path: (string | number)[] }[] } };
+  };
 }
 
 let cachedRuntime: SchemaRuntime | null = null;

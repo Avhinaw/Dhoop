@@ -213,14 +213,16 @@ export class AiService {
     { "type": "addNode", "targetId": "<parentNodeId>", "index": 0, "node": { "id": "...", "type": "...", "props": {}, "style": {}, "children": [] } },
     { "type": "removeNode", "targetId": "<nodeId>" },
     { "type": "moveNode", "targetId": "<nodeId>", "newParentId": "<parentNodeId>", "index": 0 },
-    { "type": "replaceNode", "targetId": "<nodeId>", "node": { "id": "...", "type": "...", "props": {}, "style": {}, "children": [] } }
+    { "type": "replaceNode", "targetId": "<nodeId>", "node": { "id": "...", "type": "...", "props": {}, "style": {}, "children": [] } },
+    { "type": "updateLogic", "targetId": "<nodeId>", "actions": [ ... ], "conditionalBehaviors": [ ... ] }
   ]
 }
 EDIT RULES:
 - Use exact node IDs from the Active screen tree or Selected node context.
-- You may emit multiple operations in one response (for example, multiple removeNode operations to remove several items, or updateStyle + addNode).
+- You may emit multiple operations in one response (for example, multiple removeNode operations to remove several items, or updateStyle + addNode + updateLogic).
 - Never target the screen root node with removeNode or replaceNode.
-- "index" on addNode and "newParentId" / "index" on moveNode are optional.`;
+- "index" on addNode and "newParentId" / "index" on moveNode are optional.
+- On updateLogic, provide "actions" and/or "conditionalBehaviors" arrays to replace the target node's logic.`;
 
     return [
       'You are an expert mobile & web UI builder assistant for Dhoop App Builder.',
@@ -232,6 +234,10 @@ EDIT RULES:
       '3. Components with acceptsChildren: false MUST have "children": [].',
       '4. Use ONLY style keys listed in STYLE_FIELDS. Colors must be hex (#RGB, #RRGGBB, or #RRGGBBAA), rgb()/rgba(), or "transparent" (do not use named colors like "white" or "red").',
       '5. Use clean spacing, padding, gap, borderRadius, and colors matching the provided theme when given.',
+      '6. LOGIC & INTERACTIVITY: Nodes may optionally include "actions" (array of { id, type, trigger, ... }) and "conditionalBehaviors" (array of { id, condition: { operator, variableId?, requestId?, path?, inputNodeId?, value? }, actions: [...] }).',
+      '   - Allowed triggers: "onPress" (default), "onLoad", "onChange", "onFocus", "onSubmit".',
+      '   - Allowed action types & fields: "navigate" (screenId), "apiRequest" (requestId), "setVariable" (variableId, value), "toggleVariable" (variableId), "incrementVariable" (variableId, value?), "decrementVariable" (variableId, value?), "showMessage" (message), "wait" (delayMs), "setVisibility" (targetNodeId, visible).',
+      '   - Allowed condition operators: "equals", "notEquals", "contains", "greaterThan", "lessThan", "isEmpty", "isNotEmpty", "exists", "notExists".',
       '',
       outputFormat,
       '',
@@ -252,6 +258,8 @@ EDIT RULES:
     if (dto.parentNodeType) parts.push(`Target parent container type: ${dto.parentNodeType}`);
     if (dto.theme) parts.push(`App theme: ${JSON.stringify(dto.theme)}`);
     if (dto.selectedNodeId) parts.push(`Currently selected node ID ("this"): ${dto.selectedNodeId}`);
+    if (dto.variables?.length) parts.push(`Project variables: ${JSON.stringify(dto.variables)}`);
+    if (dto.apiRequests?.length) parts.push(`Project API requests: ${JSON.stringify(dto.apiRequests)}`);
     if (dto.screenRoot) parts.push(`Active screen tree (full screen JSON): ${JSON.stringify(dto.screenRoot)}`);
     if (dto.selectedNode) parts.push(`Selected node context: ${JSON.stringify(dto.selectedNode)}`);
     if (retrievedPatterns.length > 0) {
@@ -395,6 +403,81 @@ EDIT RULES:
         }
         this.assignFreshIds(validation.node);
         validatedOps.push({ type, targetId, node: validation.node });
+      } else if (type === 'updateLogic') {
+        if (op.actions === undefined && op.conditionalBehaviors === undefined) {
+          return { ok: false, error: `operations[${i}] updateLogic requires "actions" or "conditionalBehaviors"` };
+        }
+        const validatedActions: Array<Record<string, unknown>> | undefined = op.actions !== undefined ? [] : undefined;
+        if (op.actions !== undefined) {
+          if (!Array.isArray(op.actions)) {
+            return { ok: false, error: `operations[${i}].actions must be an array` };
+          }
+          for (let j = 0; j < op.actions.length; j++) {
+            const rawAct = op.actions[j];
+            if (typeof rawAct !== 'object' || rawAct === null || Array.isArray(rawAct)) {
+              return { ok: false, error: `operations[${i}].actions[${j}] must be an object` };
+            }
+            const act = { ...(rawAct as Record<string, unknown>) };
+            if (typeof act.id !== 'string' || act.id.trim().length === 0) {
+              act.id = `ai_act_${randomUUID().slice(0, 8)}`;
+            }
+            if (runtime.logicActionSchema) {
+              const check = runtime.logicActionSchema.safeParse(act);
+              if (!check.success) {
+                const msg = check.error.issues[0]?.message ?? 'Invalid logic action';
+                return { ok: false, error: `operations[${i}].actions[${j}]: ${msg}` };
+              }
+              validatedActions!.push(check.data);
+            } else {
+              validatedActions!.push(act);
+            }
+          }
+        }
+        const validatedBehaviors: Array<Record<string, unknown>> | undefined =
+          op.conditionalBehaviors !== undefined ? [] : undefined;
+        if (op.conditionalBehaviors !== undefined) {
+          if (!Array.isArray(op.conditionalBehaviors)) {
+            return { ok: false, error: `operations[${i}].conditionalBehaviors must be an array` };
+          }
+          for (let j = 0; j < op.conditionalBehaviors.length; j++) {
+            const rawBeh = op.conditionalBehaviors[j];
+            if (typeof rawBeh !== 'object' || rawBeh === null || Array.isArray(rawBeh)) {
+              return { ok: false, error: `operations[${i}].conditionalBehaviors[${j}] must be an object` };
+            }
+            const beh = { ...(rawBeh as Record<string, unknown>) };
+            if (typeof beh.id !== 'string' || beh.id.trim().length === 0) {
+              beh.id = `ai_beh_${randomUUID().slice(0, 8)}`;
+            }
+            if (Array.isArray(beh.actions)) {
+              beh.actions = beh.actions.map((a) => {
+                if (typeof a === 'object' && a !== null && !Array.isArray(a)) {
+                  const rec = { ...(a as Record<string, unknown>) };
+                  if (typeof rec.id !== 'string' || rec.id.trim().length === 0) {
+                    rec.id = `ai_act_${randomUUID().slice(0, 8)}`;
+                  }
+                  return rec;
+                }
+                return a;
+              });
+            }
+            if (runtime.conditionalBehaviorSchema) {
+              const check = runtime.conditionalBehaviorSchema.safeParse(beh);
+              if (!check.success) {
+                const msg = check.error.issues[0]?.message ?? 'Invalid conditional behavior';
+                return { ok: false, error: `operations[${i}].conditionalBehaviors[${j}]: ${msg}` };
+              }
+              validatedBehaviors!.push(check.data);
+            } else {
+              validatedBehaviors!.push(beh);
+            }
+          }
+        }
+        validatedOps.push({
+          type,
+          targetId,
+          ...(validatedActions !== undefined ? { actions: validatedActions } : {}),
+          ...(validatedBehaviors !== undefined ? { conditionalBehaviors: validatedBehaviors } : {}),
+        });
       } else {
         return { ok: false, error: `operations[${i}].type "${String(type)}" is not supported` };
       }
