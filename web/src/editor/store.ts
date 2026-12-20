@@ -243,7 +243,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     insertAiNode: (node, at) => {
       const target = at ?? defaultPlacement();
       if (!target) return { ok: false, error: 'The project has no screens' };
-      return commit(ops.insertNode(get().project, target.parentId, node, target.index), {
+      return commit(ops.insertAiNode(get().project, target.parentId, node, target.index), {
         after: () => ({ selectedNodeId: node.id }),
       });
     },

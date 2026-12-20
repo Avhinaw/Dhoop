@@ -316,6 +316,98 @@ export interface AiPatchOperationInput {
   conditionalBehaviors?: ConditionalBehavior[];
 }
 
+const VALID_VAR_ID_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+/**
+ * Ensures any variableId referenced by AI-generated nodes or logic exists in `draft.variables`,
+ * inferring a sensible initial type/value so `projectSchema` validation never rejects new state.
+ */
+function ensureAiVariables(
+  draft: Project,
+  nodes: Node[],
+  extraActions: LogicAction[] = [],
+  extraBehaviors: ConditionalBehavior[] = [],
+): void {
+  const existing = new Set((draft.variables ?? []).map((v) => v.id));
+  const inferred = new Map<string, { valueType: 'string' | 'number' | 'boolean'; initialValue: unknown }>();
+
+  const recordVar = (id: string | undefined, valueType: 'string' | 'number' | 'boolean', initialValue: unknown) => {
+    if (!id || existing.has(id) || !VALID_VAR_ID_RE.test(id) || id.length > 100) return;
+    if (!inferred.has(id)) {
+      inferred.set(id, { valueType, initialValue });
+    }
+  };
+
+  const scanAction = (action: LogicAction) => {
+    if (!action.variableId) return;
+    if (action.type === 'incrementVariable' || action.type === 'decrementVariable') {
+      recordVar(action.variableId, 'number', 0);
+    } else if (action.type === 'toggleVariable') {
+      recordVar(action.variableId, 'boolean', false);
+    } else if (action.type === 'setVariable') {
+      if (typeof action.value === 'number') recordVar(action.variableId, 'number', 0);
+      else if (typeof action.value === 'boolean') recordVar(action.variableId, 'boolean', false);
+      else recordVar(action.variableId, 'string', '');
+    } else {
+      recordVar(action.variableId, 'string', '');
+    }
+  };
+
+  const scanBehavior = (beh: ConditionalBehavior) => {
+    recordVar(beh.condition.variableId, 'string', '');
+    beh.actions.forEach(scanAction);
+  };
+
+  const scanNode = (node: Node) => {
+    if (node.visibilityCondition?.variableId) {
+      recordVar(node.visibilityCondition.variableId, 'string', '');
+    }
+    node.actions?.forEach(scanAction);
+    node.conditionalBehaviors?.forEach(scanBehavior);
+    node.children.forEach(scanNode);
+  };
+
+  nodes.forEach(scanNode);
+  extraActions.forEach(scanAction);
+  extraBehaviors.forEach(scanBehavior);
+
+  if (inferred.size > 0) {
+    const nextVars = [...(draft.variables ?? [])];
+    for (const [id, spec] of inferred) {
+      nextVars.push({
+        id,
+        name: id,
+        scope: 'app',
+        valueType: spec.valueType,
+        initialValue: spec.initialValue,
+      });
+    }
+    draft.variables = nextVars;
+  }
+}
+
+/** Inserts an AI-generated node and auto-provisions any new variables referenced by its logic. */
+export function insertAiNode(project: Project, parentId: string, node: Node, index?: number): EditResult {
+  return edit(project, (draft) => {
+    const parent = locateNode(draft, parentId)?.node;
+    if (!parent) return `Parent node "${parentId}" not found`;
+    ensureAiVariables(draft, [node]);
+    const at = Math.min(Math.max(index ?? parent.children.length, 0), parent.children.length);
+    parent.children.splice(at, 0, node);
+  });
+}
+
+/** Auto-provisions any new variables referenced by AI-generated screens in app mode. */
+export function prepareAiAppProject(project: Project, screens: Project['screens']): Project {
+  const next: Project = {
+    ...project,
+    screens,
+    variables: [...(project.variables ?? [])],
+  };
+  ensureAiVariables(next, screens.map((s) => s.root));
+  return next;
+}
+
 /** Applies a batch of AI-generated patch operations atomically with full schema validation. */
 export function applyAiOperations(project: Project, operations: AiPatchOperationInput[]): EditResult {
   if (operations.length === 0) return { ok: false, error: 'No AI operations to apply' };
@@ -340,6 +432,7 @@ export function applyAiOperations(project: Project, operations: AiPatchOperation
         const parent = locateNode(draft, op.targetId)?.node;
         if (!parent) return `Parent node "${op.targetId}" not found`;
         if (!op.node) return 'addNode operation is missing "node"';
+        ensureAiVariables(draft, [op.node]);
         if (op.index !== undefined) {
           const at = Math.max(0, Math.min(op.index, parent.children.length));
           parent.children.splice(at, 0, op.node);
@@ -373,10 +466,12 @@ export function applyAiOperations(project: Project, operations: AiPatchOperation
         if (!found) return `Node "${op.targetId}" not found`;
         if (!found.parent) return "A screen's root node can't be replaced directly";
         if (!op.node) return 'replaceNode operation is missing "node"';
+        ensureAiVariables(draft, [op.node]);
         found.parent.children[found.index] = op.node;
       } else if (op.type === 'updateLogic') {
         const node = locateNode(draft, op.targetId)?.node;
         if (!node) return `Node "${op.targetId}" not found`;
+        ensureAiVariables(draft, [], op.actions ?? [], op.conditionalBehaviors ?? []);
         if (op.actions !== undefined) node.actions = op.actions;
         if (op.conditionalBehaviors !== undefined) node.conditionalBehaviors = op.conditionalBehaviors;
       }

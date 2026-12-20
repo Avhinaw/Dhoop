@@ -22,6 +22,7 @@ import {
   type AiStatusResponse,
 } from './aiApi';
 import { hasSavedSession } from './cloudApi';
+import { prepareAiAppProject } from './operations';
 import { useEditorStore } from './store';
 
 interface AiChatEntry {
@@ -229,7 +230,7 @@ export function AiModal({
 
       if (response.mode === 'app' && response.screens?.length) {
         try {
-          replaceProject({ ...project, screens: response.screens });
+          replaceProject(prepareAiAppProject(project, response.screens));
           applyResult = { ok: true };
         } catch (err) {
           applyResult = { ok: false, error: err instanceof Error ? err.message : 'Could not apply generated screens.' };
