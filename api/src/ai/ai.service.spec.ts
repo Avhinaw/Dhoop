@@ -269,4 +269,59 @@ describe('AiService', () => {
     expect(res.node?.type).toBe('Text');
     expect(mockGenerateContent).toHaveBeenCalledTimes(1);
   });
+
+  it('validates moveNode, replaceNode, indexed addNode, and includes screenRoot/selectedNodeId in prompt', async () => {
+    const service = new AiService(
+      makeConfig({ GEMINI_API_KEY: 'test-key', AI_MODEL: 'gemini-2.5-flash' }),
+    );
+
+    const mockGenerateContent = jest.fn().mockResolvedValue({
+      text: JSON.stringify({
+        summary: 'Removed items, moved button, and replaced text',
+        operations: [
+          { type: 'removeNode', targetId: 'old-1' },
+          { type: 'removeNode', targetId: 'old-2' },
+          { type: 'moveNode', targetId: 'btn-1', newParentId: 'root-1', index: 0 },
+          {
+            type: 'addNode',
+            targetId: 'root-1',
+            index: 1,
+            node: { id: 'new-1', type: 'Text', props: { text: 'Added' }, style: {}, children: [] },
+          },
+          {
+            type: 'replaceNode',
+            targetId: 'text-1',
+            node: { id: 'rep-1', type: 'Button', props: { title: 'Replaced' }, style: {}, children: [] },
+          },
+        ],
+      }),
+    });
+    (service as unknown as { client: unknown }).client = {
+      models: { generateContent: mockGenerateContent },
+    };
+
+    const res = await service.generate({
+      mode: 'edit',
+      prompt: 'Remove old-1 and old-2, move btn-1 to top, add text, replace text-1',
+      selectedNodeId: 'btn-1',
+      screenRoot: { id: 'root-1', type: 'View', props: {}, style: {}, children: [] },
+    });
+
+    expect(res.operations).toHaveLength(5);
+    expect(res.operations?.[2]).toEqual({
+      type: 'moveNode',
+      targetId: 'btn-1',
+      newParentId: 'root-1',
+      index: 0,
+    });
+    expect(res.operations?.[3]?.index).toBe(1);
+    expect(res.operations?.[4]?.type).toBe('replaceNode');
+
+    const callArg = mockGenerateContent.mock.calls[0]?.[0] as {
+      contents: Array<{ parts: Array<{ text: string }> }>;
+    };
+    const lastUserMessage = callArg.contents[callArg.contents.length - 1]?.parts[0]?.text ?? '';
+    expect(lastUserMessage).toContain('Currently selected node ID ("this"): btn-1');
+    expect(lastUserMessage).toContain('Active screen tree (full screen JSON):');
+  });
 });

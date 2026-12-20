@@ -162,11 +162,20 @@ export function AiModal({
     setError(null);
     if (!overridePrompt) setPrompt('');
 
+    const effectiveMode: AiMode =
+      mode === 'generate' &&
+      (activeScreen?.root.children.length ?? 0) > 0 &&
+      /^(remove|delete|drop|get rid of|take out|move|reorder|replace|rename|change|update|restyle|modify|hide)\b/i.test(
+        trimmed,
+      )
+        ? 'edit'
+        : mode;
+
     const userEntry: AiChatEntry = {
       id: `user-${Date.now()}`,
       role: 'user',
       content: trimmed,
-      mode,
+      mode: effectiveMode,
     };
 
     const history: AiMessage[] = entries.slice(-10).map((e) => ({
@@ -180,15 +189,21 @@ export function AiModal({
     try {
       const response = await generateAiUi({
         prompt: trimmed,
-        mode,
+        mode: effectiveMode,
         theme: {
           mode: theme,
           ...(project.designTokens ? { designTokens: project.designTokens } : {}),
         },
         screenName: activeScreen?.name,
         screenIds: project.screens.map((s) => s.id),
-        ...(mode === 'generate' && targetContainerType ? { parentNodeType: targetContainerType } : {}),
-        ...(mode === 'edit' && editTargetNode
+        ...(activeScreen?.root
+          ? { screenRoot: activeScreen.root as unknown as Record<string, unknown> }
+          : {}),
+        ...(selectedNodeId ? { selectedNodeId } : {}),
+        ...(effectiveMode === 'generate' && targetContainerType
+          ? { parentNodeType: targetContainerType }
+          : {}),
+        ...(effectiveMode === 'edit' && editTargetNode
           ? { selectedNode: editTargetNode as unknown as Record<string, unknown> }
           : {}),
         ...(history.length > 0 ? { history } : {}),

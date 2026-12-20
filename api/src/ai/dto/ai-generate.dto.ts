@@ -4,11 +4,13 @@ import {
   ArrayMaxSize,
   IsArray,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
   MaxLength,
+  Min,
   ValidateNested,
 } from 'class-validator';
 
@@ -64,6 +66,17 @@ export class AiGenerateRequestDto {
   @IsObject()
   selectedNode?: Record<string, unknown>;
 
+  @ApiPropertyOptional({ description: 'Currently selected node ID (so "this" is unambiguous in full-screen edits)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  selectedNodeId?: string;
+
+  @ApiPropertyOptional({ description: 'Full active screen root node JSON for full-screen awareness' })
+  @IsOptional()
+  @IsObject()
+  screenRoot?: Record<string, unknown>;
+
   @ApiPropertyOptional({ description: 'Type of the parent container where a generated node will be inserted' })
   @IsOptional()
   @IsString()
@@ -80,8 +93,8 @@ export class AiGenerateRequestDto {
 }
 
 export class AiPatchOperationDto {
-  @ApiProperty({ enum: ['updateProps', 'updateStyle', 'addNode', 'removeNode'] })
-  type!: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode';
+  @ApiProperty({ enum: ['updateProps', 'updateStyle', 'addNode', 'removeNode', 'moveNode', 'replaceNode'] })
+  type!: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode' | 'moveNode' | 'replaceNode';
 
   @ApiProperty({ description: 'Target node ID (or parent node ID for addNode)' })
   targetId!: string;
@@ -89,8 +102,19 @@ export class AiPatchOperationDto {
   @ApiPropertyOptional({ description: 'Props or style patch object for updateProps / updateStyle' })
   patch?: Record<string, unknown>;
 
-  @ApiPropertyOptional({ description: 'Full validated Node object for addNode' })
+  @ApiPropertyOptional({ description: 'Full validated Node object for addNode / replaceNode' })
   node?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'Optional 0-based child index for addNode or moveNode' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  index?: number;
+
+  @ApiPropertyOptional({ description: 'Target parent container ID for moveNode (defaults to current parent)' })
+  @IsOptional()
+  @IsString()
+  newParentId?: string;
 }
 
 export class AiGenerateResponseDto {

@@ -15,15 +15,19 @@ export interface AiGenerateRequest {
   screenName?: string;
   screenIds?: string[];
   selectedNode?: Record<string, unknown>;
+  selectedNodeId?: string;
+  screenRoot?: Record<string, unknown>;
   parentNodeType?: string;
   history?: AiMessage[];
 }
 
 export interface AiPatchOperation {
-  type: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode';
+  type: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode' | 'moveNode' | 'replaceNode';
   targetId: string;
   patch?: Record<string, unknown>;
   node?: Node;
+  index?: number;
+  newParentId?: string;
 }
 
 export interface AiGenerateResponse {

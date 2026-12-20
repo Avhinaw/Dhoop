@@ -210,10 +210,17 @@ export class AiService {
   "operations": [
     { "type": "updateProps", "targetId": "<nodeId>", "patch": { ... } },
     { "type": "updateStyle", "targetId": "<nodeId>", "patch": { ... } },
-    { "type": "addNode", "targetId": "<parentNodeId>", "node": { "id": "...", "type": "...", "props": {}, "style": {}, "children": [] } },
-    { "type": "removeNode", "targetId": "<nodeId>" }
+    { "type": "addNode", "targetId": "<parentNodeId>", "index": 0, "node": { "id": "...", "type": "...", "props": {}, "style": {}, "children": [] } },
+    { "type": "removeNode", "targetId": "<nodeId>" },
+    { "type": "moveNode", "targetId": "<nodeId>", "newParentId": "<parentNodeId>", "index": 0 },
+    { "type": "replaceNode", "targetId": "<nodeId>", "node": { "id": "...", "type": "...", "props": {}, "style": {}, "children": [] } }
   ]
-}`;
+}
+EDIT RULES:
+- Use exact node IDs from the Active screen tree or Selected node context.
+- You may emit multiple operations in one response (for example, multiple removeNode operations to remove several items, or updateStyle + addNode).
+- Never target the screen root node with removeNode or replaceNode.
+- "index" on addNode and "newParentId" / "index" on moveNode are optional.`;
 
     return [
       'You are an expert mobile & web UI builder assistant for Dhoop App Builder.',
@@ -244,6 +251,8 @@ export class AiService {
     if (dto.screenIds?.length) parts.push(`Existing screen IDs (for navigateTo): ${JSON.stringify(dto.screenIds)}`);
     if (dto.parentNodeType) parts.push(`Target parent container type: ${dto.parentNodeType}`);
     if (dto.theme) parts.push(`App theme: ${JSON.stringify(dto.theme)}`);
+    if (dto.selectedNodeId) parts.push(`Currently selected node ID ("this"): ${dto.selectedNodeId}`);
+    if (dto.screenRoot) parts.push(`Active screen tree (full screen JSON): ${JSON.stringify(dto.screenRoot)}`);
     if (dto.selectedNode) parts.push(`Selected node context: ${JSON.stringify(dto.selectedNode)}`);
     if (retrievedPatterns.length > 0) {
       parts.push(
@@ -354,10 +363,38 @@ export class AiService {
         if (!validation.ok) {
           return { ok: false, error: `operations[${i}].node: ${validation.error}` };
         }
+        if (op.index !== undefined && (!Number.isInteger(op.index) || (op.index as number) < 0)) {
+          return { ok: false, error: `operations[${i}].index must be a non-negative integer` };
+        }
         this.assignFreshIds(validation.node);
-        validatedOps.push({ type, targetId, node: validation.node });
+        validatedOps.push({
+          type,
+          targetId,
+          node: validation.node,
+          ...(op.index !== undefined ? { index: op.index as number } : {}),
+        });
       } else if (type === 'removeNode') {
         validatedOps.push({ type, targetId });
+      } else if (type === 'moveNode') {
+        if (op.newParentId !== undefined && (typeof op.newParentId !== 'string' || op.newParentId.trim().length === 0)) {
+          return { ok: false, error: `operations[${i}].newParentId must be a non-empty string` };
+        }
+        if (op.index !== undefined && (!Number.isInteger(op.index) || (op.index as number) < 0)) {
+          return { ok: false, error: `operations[${i}].index must be a non-negative integer` };
+        }
+        validatedOps.push({
+          type,
+          targetId,
+          ...(op.newParentId !== undefined ? { newParentId: (op.newParentId as string).trim() } : {}),
+          ...(op.index !== undefined ? { index: op.index as number } : {}),
+        });
+      } else if (type === 'replaceNode') {
+        const validation = this.validateNodeTree(op.node, runtime);
+        if (!validation.ok) {
+          return { ok: false, error: `operations[${i}].node: ${validation.error}` };
+        }
+        this.assignFreshIds(validation.node);
+        validatedOps.push({ type, targetId, node: validation.node });
       } else {
         return { ok: false, error: `operations[${i}].type "${String(type)}" is not supported` };
       }

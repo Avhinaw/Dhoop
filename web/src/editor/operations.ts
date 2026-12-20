@@ -306,10 +306,12 @@ export function setTheme(project: Project, theme: AppTheme): EditResult {
 }
 
 export interface AiPatchOperationInput {
-  type: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode';
+  type: 'updateProps' | 'updateStyle' | 'addNode' | 'removeNode' | 'moveNode' | 'replaceNode';
   targetId: string;
   patch?: Record<string, unknown>;
   node?: Node;
+  index?: number;
+  newParentId?: string;
 }
 
 /** Applies a batch of AI-generated patch operations atomically with full schema validation. */
@@ -336,12 +338,40 @@ export function applyAiOperations(project: Project, operations: AiPatchOperation
         const parent = locateNode(draft, op.targetId)?.node;
         if (!parent) return `Parent node "${op.targetId}" not found`;
         if (!op.node) return 'addNode operation is missing "node"';
-        parent.children.push(op.node);
+        if (op.index !== undefined) {
+          const at = Math.max(0, Math.min(op.index, parent.children.length));
+          parent.children.splice(at, 0, op.node);
+        } else {
+          parent.children.push(op.node);
+        }
       } else if (op.type === 'removeNode') {
         const found = locateNode(draft, op.targetId);
         if (!found) return `Node "${op.targetId}" not found`;
         if (!found.parent) return "A screen's root node can't be deleted";
         found.parent.children.splice(found.index, 1);
+      } else if (op.type === 'moveNode') {
+        const found = locateNode(draft, op.targetId);
+        if (!found) return `Node "${op.targetId}" not found`;
+        if (!found.parent) return "A screen's root node can't be moved";
+        const destParentId = op.newParentId ?? found.parent.id;
+        const destParent = locateNode(draft, destParentId)?.node;
+        if (!destParent) return `Target parent "${destParentId}" not found`;
+        if (isSelfOrDescendant(found.node, destParentId)) {
+          return `Cannot move "${op.targetId}" inside itself or its descendant`;
+        }
+        const [moved] = found.parent.children.splice(found.index, 1);
+        if (!moved) return `Node "${op.targetId}" could not be moved`;
+        const at =
+          op.index !== undefined
+            ? Math.max(0, Math.min(op.index, destParent.children.length))
+            : destParent.children.length;
+        destParent.children.splice(at, 0, moved);
+      } else if (op.type === 'replaceNode') {
+        const found = locateNode(draft, op.targetId);
+        if (!found) return `Node "${op.targetId}" not found`;
+        if (!found.parent) return "A screen's root node can't be replaced directly";
+        if (!op.node) return 'replaceNode operation is missing "node"';
+        found.parent.children[found.index] = op.node;
       }
     }
   });
