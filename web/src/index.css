@@ -47,15 +47,13 @@ textarea {
   overflow: hidden;
   isolation: isolate;
   --veil: rgba(40, 28, 22, .18);
-  --flute: repeating-linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.045) 0px,
-    rgba(255, 255, 255, 0.015) 4px,
-    transparent 10px,
-    rgba(0, 0, 0, 0.035) 15px,
-    rgba(0, 0, 0, 0.06) 17.5px,
-    rgba(255, 255, 255, 0.045) 18px
-  );
+  --flute: repeating-linear-gradient(90deg,
+      rgba(255, 255, 255, 0.045) 0px,
+      rgba(255, 255, 255, 0.015) 4px,
+      transparent 10px,
+      rgba(0, 0, 0, 0.035) 15px,
+      rgba(0, 0, 0, 0.06) 17.5px,
+      rgba(255, 255, 255, 0.045) 18px);
   --bg-px: 0px;
   --bg-py: 0px;
   background-color: #2b211e !important;
@@ -364,16 +362,30 @@ textarea {
   animation: glassColorPop 0.26s cubic-bezier(0.22, 1.28, 0.36, 1) both;
 }
 
-.glass-color-popover > * {
+.glass-color-popover>* {
   will-change: transform, opacity;
   animation: glassColorItemIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.glass-color-popover > *:nth-child(2) { animation-delay: 0.02s; }
-.glass-color-popover > *:nth-child(3) { animation-delay: 0.04s; }
-.glass-color-popover > *:nth-child(4) { animation-delay: 0.06s; }
-.glass-color-popover > *:nth-child(5) { animation-delay: 0.08s; }
-.glass-color-popover > *:nth-child(6) { animation-delay: 0.1s; }
+.glass-color-popover>*:nth-child(2) {
+  animation-delay: 0.02s;
+}
+
+.glass-color-popover>*:nth-child(3) {
+  animation-delay: 0.04s;
+}
+
+.glass-color-popover>*:nth-child(4) {
+  animation-delay: 0.06s;
+}
+
+.glass-color-popover>*:nth-child(5) {
+  animation-delay: 0.08s;
+}
+
+.glass-color-popover>*:nth-child(6) {
+  animation-delay: 0.1s;
+}
 
 .glass-app .glass-color-popover {
   background: rgba(16, 15, 24, 0.92) !important;
@@ -409,8 +421,9 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .glass-color-popover,
-  .glass-color-popover > * {
+  .glass-color-popover>* {
     animation: none !important;
   }
 }
@@ -537,16 +550,20 @@ textarea {
   0% {
     transform: translateX(-100%);
   }
+
   100% {
     transform: translateX(200%);
   }
 }
 
 @keyframes glassOrbPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 0.55;
     transform: scale(1);
   }
+
   50% {
     opacity: 0.9;
     transform: scale(1.08);
@@ -612,6 +629,7 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .glass-loader-orb,
   .glass-loader-ring,
   .glass-shimmer-bar,
@@ -711,8 +729,58 @@ textarea {
   background: rgba(10, 16, 27, 0.68) !important;
 }
 
-.glass-app .glass-viewport-trigger:hover {
-  background: rgba(255, 255, 255, 0.1) !important;
+.glass-app .glass-viewport-trigger:hover,
+.glass-app .glass-viewport .hover\:bg-stone-100:hover {
+  background: transparent !important;
+}
+
+.glass-app [aria-label='Play activity log'] {
+  border-color: var(--glass-border) !important;
+  background: rgba(10, 16, 27, 0.72) !important;
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--rim) !important;
+}
+
+.glass-app [aria-label='Play activity log'] :is(.bg-stone-100, .bg-stone-50) {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glass-app .glass-playbar {
+  border-color: var(--glass-border) !important;
+  background: rgba(10, 16, 27, 0.68) !important;
+}
+
+.glass-app .glass-play-badge {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border: 1px solid rgba(52, 211, 153, 0.32) !important;
+  color: #6ee7b7 !important;
+}
+
+.glass-app .glass-play-btn,
+.glass-app .glass-play-zoom {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: var(--glass-border) !important;
+  color: #f8fafc !important;
+}
+
+.glass-app .glass-play-btn:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+.glass-app .glass-play-zoom .hover\:bg-stone-100:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.glass-app .glass-play-exit {
+  background: var(--candy, var(--accent)) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 12px rgba(139, 92, 246, 0.35);
+}
+
+.glass-app .glass-play-exit:hover {
+  filter: brightness(1.08);
 }
 
 .glass-app .glass-viewport-trigger .text-stone-800 {
@@ -771,7 +839,7 @@ textarea {
   .bg-emerald-100,
   .bg-emerald-100 *,
   .bg-orange-100,
-  .bg-orange-100 *):not([data-mobile-preview] *) {
+  .bg-orange-100 *):not([data-mobile-preview] *, .glass-play-badge, .glass-play-badge *) {
   color: #17151c !important;
 }
 
@@ -781,6 +849,7 @@ textarea {
     opacity: 0;
     transform: translate3d(0, 6px, 0);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -792,6 +861,7 @@ textarea {
     opacity: 0;
     transform: translate3d(0, 10px, 0) scale(0.985);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
@@ -831,10 +901,12 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .animate-panel-enter,
   .animate-modal-enter {
     animation: none;
   }
+
   .smooth-scroll {
     scroll-behavior: auto;
   }
@@ -854,8 +926,8 @@ textarea {
     max-width: calc(100% - 24px);
   }
 
-  .glass-app .glass-topbar > div,
-  .glass-app .glass-topbar > div > div {
+  .glass-app .glass-topbar>div,
+  .glass-app .glass-topbar>div>div {
     flex-wrap: wrap;
     max-width: 100%;
     flex-shrink: 1;
@@ -867,7 +939,7 @@ textarea {
     flex-shrink: 1;
   }
 
-  .glass-app .glass-topbar + div {
+  .glass-app .glass-topbar+div {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
@@ -879,19 +951,19 @@ textarea {
 }
 
 @media (max-width: 767px) {
-  .glass-app .glass-topbar + div {
+  .glass-app .glass-topbar+div {
     flex-direction: column;
     overflow-x: hidden;
     overflow-y: auto;
   }
 
-  .glass-app .glass-topbar + div > aside.glass-sidebar {
+  .glass-app .glass-topbar+div>aside.glass-sidebar {
     width: 100% !important;
     max-height: 360px;
     margin-left: 0 !important;
   }
 
-  .glass-app .glass-topbar + div > main.glass-workspace {
+  .glass-app .glass-topbar+div>main.glass-workspace {
     min-height: 540px;
     width: 100%;
   }

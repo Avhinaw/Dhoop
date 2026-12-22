@@ -303,17 +303,17 @@ export function Canvas() {
     <div data-editor-theme={editorTheme} className="relative flex min-h-0 flex-1 flex-col">
       <div data-entrance="structure" className="z-10 shrink-0 border-b border-stone-200/70 bg-white/80 p-3">
         {isPlay ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-                <Play className="h-3 w-3 fill-current" aria-hidden />
+          <div className="glass-playbar flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white/95 px-3 py-1.5 shadow-sm">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="glass-play-badge inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                <Play className="h-2.5 w-2.5 fill-current" aria-hidden />
                 Interactive Play
               </span>
               <button
                 type="button"
                 onClick={handlePlayBack}
                 disabled={playHistory.length <= 1}
-                className="inline-flex h-7 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+                className="glass-play-btn inline-flex h-7 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 text-xs font-medium text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
                 Back
@@ -321,18 +321,18 @@ export function Canvas() {
               <button
                 type="button"
                 onClick={handlePlayRestart}
-                className="inline-flex h-7 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
+                className="glass-play-btn inline-flex h-7 items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
                 title="Restart from initial screen"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                 Restart
               </button>
-              <span className="ml-1 text-xs text-stone-500">
+              <span className="ml-1 text-[11px] text-stone-500">
                 Screen: <strong className="font-medium text-stone-800">{screen?.name ?? 'None'}</strong>
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-1.5 py-0.5">
+            <div className="flex items-center gap-1.5">
+              <div className="glass-play-zoom flex items-center gap-0.5 rounded-lg border border-stone-200 bg-white px-1 py-0.5">
                 <button
                   type="button"
                   aria-label="Zoom out"
@@ -370,7 +370,7 @@ export function Canvas() {
               <button
                 type="button"
                 onClick={() => useUiStore.getState().setPreviewMode('edit')}
-                className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-stone-900 px-3 text-xs font-semibold text-white transition hover:bg-stone-800"
+                className="glass-play-exit inline-flex h-7 items-center gap-1.5 rounded-lg bg-stone-900 px-2.5 text-xs font-semibold text-white transition hover:bg-stone-800"
               >
                 <Pencil className="h-3 w-3" aria-hidden />
                 Back to Edit

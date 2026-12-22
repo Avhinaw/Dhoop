@@ -210,12 +210,6 @@ export function ViewportControls({ onFit }: { onFit?: () => void }) {
               {error}
             </p>
           )}
-
-          {!error && (width > 640 || height > 900) && (
-            <p className="basis-full text-center text-[10px] text-stone-400">
-              Scroll canvas to view the full screen.
-            </p>
-          )}
         </div>
       )}
     </div>
