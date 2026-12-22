@@ -251,7 +251,7 @@ export function TabBar<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="flex border-b border-stone-200 px-2">
+    <div role="tablist" aria-label={label} className="flex overflow-hidden border-b border-stone-200 px-2">
       {tabs.map((t) => (
         <button
           key={t.value}
@@ -259,7 +259,7 @@ export function TabBar<T extends string>({
           role="tab"
           aria-selected={t.value === value}
           onClick={() => onChange(t.value)}
-          className={`-mb-px cursor-pointer border-b-2 px-3 py-2.5 text-sm font-medium transition-transform duration-200 ease-out hover:scale-[1.03] active:scale-95 ${
+          className={`min-w-0 flex-1 cursor-pointer truncate border-b-2 px-2 py-2.5 text-sm font-medium transition-transform duration-200 ease-out hover:scale-[1.02] active:scale-95 ${
             t.value === value ? 'border-orange-600 text-stone-900' : 'border-transparent text-stone-500'
           }`}
         >

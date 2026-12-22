@@ -8,8 +8,8 @@ import { useEditorStore } from '../store';
 
 const EMPTY_SYMBOLS: readonly ComponentSymbol[] = [];
 
-const card = 'cursor-grab touch-none select-none rounded-xl border border-stone-200 bg-white p-3 text-left transition hover:border-orange-300 hover:shadow-sm active:cursor-grabbing';
-const categories: readonly ComponentCategory[] = ['Basic', 'Layout', 'Form', 'Navigation', 'Media', 'Advanced'];
+const card = 'min-w-0 cursor-grab touch-none select-none rounded-xl border border-stone-200 bg-white p-3 text-left transition hover:border-orange-300 hover:shadow-sm active:cursor-grabbing';
+const categories: readonly ComponentCategory[] = ['Form', 'Media', 'Advanced'];
 
 /** Searchable component library. Drag items onto the canvas, or click to add near the selection. */
 export function AddPanel() {
@@ -22,23 +22,24 @@ export function AddPanel() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ComponentCategory | 'All'>('All');
   const normalizedQuery = query.trim().toLowerCase();
-  const filtered = useMemo(() => listComponents().filter((def) => {
+  const allComponents = useMemo(() => listComponents().filter((def) => def.type !== 'View'), []);
+  const filtered = useMemo(() => allComponents.filter((def) => {
     const matchesCategory = category === 'All' || def.category === category;
     const text = `${def.label} ${def.type} ${def.description ?? ''}`.toLowerCase();
     return matchesCategory && (!normalizedQuery || text.includes(normalizedQuery));
-  }), [category, normalizedQuery]);
+  }), [allComponents, category, normalizedQuery]);
 
   return (
-    <div className="p-4">
+    <div className="overflow-x-hidden p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className={sectionTitle}>Components</h2>
-        <span className="text-[10px] text-stone-400">{filtered.length}/{listComponents().length}</span>
+        <span className="text-[10px] text-stone-400">{filtered.length}/{allComponents.length}</span>
       </div>
       <label className="relative mb-3 block">
         <Search className="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-stone-400" aria-hidden />
         <input aria-label="Search components" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search components" className="w-full rounded-lg border border-stone-300 bg-white py-1.5 pl-8 pr-2 text-sm outline-none focus:border-orange-500" />
       </label>
-      <div role="tablist" aria-label="Component categories" className="mb-4 flex gap-1 overflow-x-auto pb-1">
+      <div role="tablist" aria-label="Component categories" className="mb-4 flex flex-wrap gap-1.5">
         {(['All', ...categories] as const).map((item) => (
           <button key={item} type="button" role="tab" aria-selected={category === item} onClick={() => setCategory(item)} className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium ${category === item ? 'bg-orange-100 text-orange-800' : 'bg-stone-100 text-stone-500 hover:text-stone-800'}`}>
             {item}

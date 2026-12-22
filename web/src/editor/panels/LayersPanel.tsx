@@ -14,7 +14,7 @@ export function LayersPanel() {
 
   if (!root) return <p className="p-4 text-sm text-stone-500">No screens</p>;
   return (
-    <div className="relative">
+    <div className="relative overflow-x-hidden">
       <p className="px-3 pb-2 pt-3 text-xs leading-relaxed text-stone-400">
         Drag layers to reorder or nest them. From Add, drag an element onto a container on the canvas to add it inside.
       </p>
