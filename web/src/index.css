@@ -47,7 +47,15 @@ textarea {
   overflow: hidden;
   isolation: isolate;
   --veil: rgba(40, 28, 22, .18);
-  --dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='2' cy='2' r='1.35' fill='white' fill-opacity='.22'/%3E%3C/svg%3E");
+  --flute: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.045) 0px,
+    rgba(255, 255, 255, 0.015) 4px,
+    transparent 10px,
+    rgba(0, 0, 0, 0.035) 15px,
+    rgba(0, 0, 0, 0.06) 17.5px,
+    rgba(255, 255, 255, 0.045) 18px
+  );
   --bg-px: 0px;
   --bg-py: 0px;
   background-color: #2b211e !important;
@@ -61,8 +69,8 @@ textarea {
   inset: -28px;
   z-index: -1;
   pointer-events: none;
-  background-image: var(--dots), linear-gradient(var(--veil), var(--veil)), url('./assets/Moody Alpine Lake Sunset.png');
-  background-size: 22px 22px, cover, cover;
+  background-image: var(--flute), linear-gradient(var(--veil), var(--veil)), url('./assets/Moody Alpine Lake Sunset.png');
+  background-size: 18px 100%, cover, cover;
   background-position: 0 0, center, center;
   filter: blur(3.5px);
   transform: translate3d(0, 0, 0) scale(1.04);
@@ -119,39 +127,10 @@ textarea {
 }
 
 .glass-app main>div,
-.glass-app main>div>div {
+.glass-app main>div>div,
+.glass-app .canvas-bg {
   background: transparent !important;
   border: 0 !important;
-}
-
-.glass-app .canvas-bg {
-  border: 0 !important;
-  background-color: rgba(40, 28, 22, 0.08) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
-  backdrop-filter: blur(14px) saturate(135%);
-  background-image: repeating-linear-gradient(
-    90deg,
-    rgba(255, 236, 220, 0.045) 0px,
-    rgba(255, 236, 220, 0.02) 5px,
-    rgba(255, 138, 76, 0.01) 11px,
-    rgba(24, 16, 20, 0.025) 17px,
-    rgba(24, 16, 20, 0.045) 21px,
-    rgba(255, 236, 220, 0.045) 22px
-  ) !important;
-  background-size: 22px 100% !important;
-}
-
-.glass-app:has(> header[data-editor-theme='dark']) .canvas-bg {
-  background-color: rgba(8, 8, 12, 0.16) !important;
-  background-image: repeating-linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.028) 0px,
-    rgba(255, 255, 255, 0.012) 5px,
-    rgba(124, 92, 255, 0.01) 11px,
-    rgba(6, 6, 10, 0.035) 17px,
-    rgba(6, 6, 10, 0.06) 21px,
-    rgba(255, 255, 255, 0.028) 22px
-  ) !important;
 }
 
 .glass-app main>div>div:first-child {
