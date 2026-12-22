@@ -6,14 +6,14 @@ import { useEditorStore } from '../editor/store';
 const HEX6 = /^#[0-9a-fA-F]{6}$/;
 
 const THEME_ACCENTS = [
+  '#231e2c',
+  '#ece7e0',
+  '#ff7342',
+  '#ffb463',
+  '#ff999c',
+  '#09e4e4',
+  '#05d478',
   '#8b5cf6',
-  '#ec4899',
-  '#d9ff5c',
-  '#0ea5e9',
-  '#10b981',
-  '#f59e0b',
-  '#f8fafc',
-  '#111827',
 ];
 
 interface Hsv {
@@ -310,7 +310,7 @@ export function CustomColorPicker({
       {/* Hex readout + input */}
       <div className="mb-2.5 flex items-center gap-2">
         <span
-          className="glass-color-preview h-7 w-7 shrink-0 rounded-lg border border-white/25 shadow-inner"
+          className="glass-color-preview glass-color-swatch h-7 w-7 shrink-0"
           style={{ backgroundColor: validHex }}
         />
         <input
@@ -337,7 +337,7 @@ export function CustomColorPicker({
               setHexDraft(accent);
               onChange(accent);
             }}
-            className={`h-5 w-5 cursor-pointer rounded-full border border-white/30 transition-transform duration-200 ease-out hover:scale-120 active:scale-95 ${
+            className={`glass-color-swatch h-6 w-6 cursor-pointer ${
               validHex.toLowerCase() === accent ? 'ring-2 ring-[#d9ff5c]' : ''
             }`}
             style={{ backgroundColor: accent }}
@@ -368,7 +368,7 @@ export function CustomColorPicker({
                     }
                     onChange(hex);
                   }}
-                  className={`h-5 w-5 cursor-pointer rounded-full border border-white/35 transition-transform duration-200 ease-out hover:scale-120 active:scale-95 ${
+                  className={`glass-color-swatch h-6 w-6 cursor-pointer ${
                     validHex.toLowerCase() === hex.toLowerCase() ? 'ring-2 ring-[#d9ff5c]' : ''
                   }`}
                   style={{ backgroundColor: hex }}
@@ -431,10 +431,11 @@ export function CustomColorPicker({
         className="glass-color-trigger inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full border border-stone-300 bg-white px-2 text-[11px] font-medium text-stone-700 shadow-sm transition-transform duration-200 ease-out hover:scale-105 active:scale-95"
       >
         <span
-          className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/40 shadow-inner"
+          className="glass-color-swatch h-4 w-4 shrink-0"
           style={{
-            background: value && HEX6.test(value)
-              ? value
+            backgroundColor: value && HEX6.test(value) ? value : '#8b5cf6',
+            backgroundImage: value && HEX6.test(value)
+              ? undefined
               : 'conic-gradient(from 0deg, #8b5cf6, #ec4899, #f59e0b, #10b981, #0ea5e9, #8b5cf6)',
           }}
         />

@@ -102,13 +102,13 @@ const SWATCHES = [
   '#f5f5f4',
   '#a8a29e',
   '#44403c',
-  '#1c1917',
-  '#ea580c',
-  '#f59e0b',
-  '#16a34a',
-  '#0ea5e9',
-  '#6366f1',
-  '#ec4899',
+  '#231e2c',
+  '#ece7e0',
+  '#ff7342',
+  '#ffb463',
+  '#ff999c',
+  '#09e4e4',
+  '#05d478',
   '#dc2626',
 ];
 
@@ -131,7 +131,7 @@ export function ColorField({
           aria-label={`${label} none`}
           title="None"
           onClick={() => onChange(undefined)}
-          className={`h-6 w-6 cursor-pointer rounded-full border text-[10px] leading-none text-stone-400 transition-transform duration-200 ease-out hover:scale-115 active:scale-95 ${
+          className={`h-6 w-6 cursor-pointer rounded-[30%] border text-[10px] leading-none text-stone-400 transition-transform duration-200 ease-out hover:scale-115 active:scale-95 ${
             value === undefined ? 'border-orange-500 ring-2 ring-orange-200' : 'border-stone-300'
           }`}
         >
@@ -145,8 +145,8 @@ export function ColorField({
             title={c}
             onClick={() => onChange(c)}
             style={{ backgroundColor: c }}
-            className={`h-6 w-6 cursor-pointer rounded-full border transition-transform duration-200 ease-out hover:scale-120 hover:shadow-md active:scale-95 ${
-              value?.toLowerCase() === c ? 'border-orange-500 ring-2 ring-orange-200' : 'border-stone-300'
+            className={`glass-color-swatch h-6 w-6 cursor-pointer ${
+              value?.toLowerCase() === c ? 'ring-2 ring-orange-400' : ''
             }`}
           />
         ))}
@@ -163,8 +163,8 @@ export function ColorField({
               title={`${name} · ${hex}`}
               onClick={() => onChange(hex)}
               style={{ backgroundColor: hex }}
-              className={`h-5 w-5 cursor-pointer rounded-full border transition-transform duration-200 ease-out hover:scale-120 hover:shadow-md active:scale-95 ${
-                value?.toLowerCase() === hex.toLowerCase() ? 'border-orange-500 ring-2 ring-orange-200' : 'border-stone-300'
+              className={`glass-color-swatch h-5 w-5 cursor-pointer ${
+                value?.toLowerCase() === hex.toLowerCase() ? 'ring-2 ring-orange-400' : ''
               }`}
             />
           ))}

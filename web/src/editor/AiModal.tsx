@@ -339,34 +339,6 @@ export function AiModal({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {signedIn && (
-            <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusLoading
-                ? 'border-stone-200 bg-stone-50 text-stone-600'
-                : status?.enabled
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-amber-200 bg-amber-50 text-amber-800'
-                }`}
-            >
-              {statusLoading ? (
-                <>
-                  <LoaderCircle className="h-3 w-3 animate-spin" aria-hidden />
-                  Checking AI…
-                </>
-              ) : status?.enabled ? (
-                <>
-                  <CheckCircle2 className="h-3 w-3" aria-hidden />
-                  Ready
-                </>
-              ) : (
-                <>
-                  <AlertCircle className="h-3 w-3" aria-hidden />
-                  Unavailable
-                </>
-              )}
-            </span>
-          )}
-
           {entries.length > 0 && (
             <button
               type="button"
@@ -430,11 +402,10 @@ export function AiModal({
             onClick={() => setContextOpen((prev) => !prev)}
             aria-expanded={contextOpen}
             title="Add optional app info, theme, or guidelines sent with every message"
-            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium transition ${
-              appContext.trim()
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium transition ${appContext.trim()
                 ? 'border-orange-300 bg-orange-50 text-orange-700 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-300'
                 : 'border-stone-200 bg-white text-stone-600 hover:border-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300'
-            }`}
+              }`}
           >
             <span>{appContext.trim() ? 'Context • On' : '+ Context'}</span>
           </button>

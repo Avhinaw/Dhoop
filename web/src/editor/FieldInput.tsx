@@ -29,7 +29,7 @@ function parseDraft(kind: FieldKind, draft: string): { value: unknown } | { erro
   return Number.isNaN(n) ? { error: kind === 'size' ? 'Enter a number or a percentage' : 'Enter a number' } : { value: n };
 }
 
-const SWATCHES = ['#ffffff', '#111827', '#8b5cf6', '#ec4899', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6'];
+const SWATCHES = ['#231e2c', '#ece7e0', '#ff7342', '#ffb463', '#ff999c', '#09e4e4', '#0ce8b4', '#05d478'];
 
 /** Slider range for a numeric field, guessed from its label: [min, max, step, resting value]. */
 function rangeFor(label: string): [number, number, number, number] {
@@ -148,7 +148,7 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
         <div className="flex w-full justify-between">
           {SWATCHES.map((c) => (
             <button key={c} type="button" aria-label={`${label} ${c}`} aria-pressed={draft === c} onClick={() => pick(c)}
-              className={`h-6 w-6 cursor-pointer rounded-full border border-white/40 transition-transform duration-200 ease-out hover:scale-120 hover:shadow-md active:scale-95 ${draft === c ? 'ring-2 ring-white' : ''}`} style={{ backgroundColor: c }} />
+              className={`glass-color-swatch h-6 w-6 cursor-pointer ${draft === c ? 'ring-2 ring-white' : ''}`} style={{ backgroundColor: c }} />
           ))}
         </div>
         <CustomColorPicker
@@ -171,7 +171,7 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
                 aria-label={`${label} app palette ${name}`}
                 title={`${name} · ${hex}`}
                 onClick={() => pick(hex)}
-                className={`h-5 w-5 cursor-pointer rounded-full border border-white/40 transition-transform duration-200 ease-out hover:scale-120 hover:shadow-md active:scale-95 ${
+                className={`glass-color-swatch h-5 w-5 cursor-pointer ${
                   draft.toLowerCase() === hex.toLowerCase() ? 'ring-2 ring-white' : ''
                 }`}
                 style={{ backgroundColor: hex }}
