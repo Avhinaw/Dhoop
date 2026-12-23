@@ -57,6 +57,7 @@ export const logicActionTypeSchema = z.enum([
   'goBack',
   'openUrl',
   'dataOp',
+  'loop',
 ]);
 export type LogicActionType = z.infer<typeof logicActionTypeSchema>;
 

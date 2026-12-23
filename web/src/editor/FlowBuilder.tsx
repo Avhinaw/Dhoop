@@ -23,6 +23,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Repeat,
   Rocket,
   Save,
   Search,
@@ -87,6 +88,7 @@ type Kind =
   | 'objGet'
   | 'objSet'
   | 'dataOp'
+  | 'loop'
   | 'toast'
   | 'wait';
 
@@ -490,6 +492,17 @@ const KINDS: Record<Kind, KindMeta> = {
     accent: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30',
     ring: 'border-indigo-400/60',
   },
+  loop: {
+    name: 'Loop',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Body', 'Done'],
+    a: 'Variable',
+    b: 'Loop config',
+    icon: Repeat,
+    accent: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+    ring: 'border-emerald-400/60',
+  },
   toggle: {
     name: 'Toggle state',
     badge: 'Logic',
@@ -828,6 +841,38 @@ const evaluateDataOp = (spec: DataOpSpec, rawInput: string): string => {
   return rawInput;
 };
 
+type LoopMode = 'repeat' | 'for' | 'forEach' | 'while' | 'break' | 'continue';
+type LoopSpec = {
+  mode: LoopMode;
+  count: string;
+  start: string;
+  end: string;
+  step: string;
+  itemVar: string;
+  op: IfOperator;
+  value: string;
+};
+const parseLoopSpec = (raw: string): LoopSpec => {
+  const defaults: LoopSpec = {
+    mode: 'repeat',
+    count: '3',
+    start: '0',
+    end: '3',
+    step: '1',
+    itemVar: 'item',
+    op: 'lessThan',
+    value: '3',
+  };
+  if (raw.startsWith('{')) {
+    try {
+      return { ...defaults, ...(JSON.parse(raw) as Partial<LoopSpec>) };
+    } catch {
+      /* fallback */
+    }
+  }
+  return defaults;
+};
+
 const applyTestVisuals = (
   node: Node,
   hidden: Record<string, boolean>,
@@ -861,6 +906,7 @@ function actionToBlock(act: LogicAction, x: number, y: number): Block | null {
   if (act.type === 'getObjectProperty') return { id: bId, kind: 'objGet', x, y, a: act.variableId ?? '', b: `${act.property ?? ''}:${act.targetVariableId ?? ''}` };
   if (act.type === 'setObjectProperty') return { id: bId, kind: 'objSet', x, y, a: act.variableId ?? '', b: `${act.property ?? ''}:${String(act.value ?? '')}` };
   if (act.type === 'dataOp') return { id: bId, kind: 'dataOp', x, y, a: act.variableId ?? '', b: JSON.stringify({ cat: 'String', op: act.operation ?? 'concat', arg: act.argument ?? '', target: act.targetVariableId ?? '' }) };
+  if (act.type === 'loop') return { id: bId, kind: 'loop', x, y, a: act.variableId ?? '', b: act.argument ?? JSON.stringify({ mode: act.operation ?? 'repeat' }) };
   if (act.type === 'toggleVariable') return { id: bId, kind: 'toggle', x, y, a: act.variableId ?? '', b: '' };
   if (act.type === 'incrementVariable') return { id: bId, kind: 'inc', x, y, a: act.variableId ?? '', b: '' };
   if (act.type === 'decrementVariable') return { id: bId, kind: 'dec', x, y, a: act.variableId ?? '', b: '' };
@@ -1194,6 +1240,19 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
               argument: spec.arg,
               ...(spec.target ? { targetVariableId: spec.target } : {}),
             });
+          } else if (b.kind === 'loop') {
+            const spec = parseLoopSpec(b.b);
+            result.push({
+              ...base,
+              type: 'loop',
+              operation: spec.mode,
+              ...(b.a ? { variableId: b.a } : {}),
+              ...(spec.itemVar ? { targetVariableId: spec.itemVar } : {}),
+              argument: JSON.stringify(spec),
+            });
+            result.push(...compileBranch(nextAll(b.id, 0), new Set(seen), trigger));
+            result.push(...compileBranch(nextAll(b.id, 1), new Set(seen), trigger));
+            continue;
           } else if (b.kind === 'toggle' && b.a) {
             result.push({ ...base, type: 'toggleVariable', variableId: b.a });
           } else if (b.kind === 'inc' && b.a) {
@@ -1487,16 +1546,84 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
     const vars: Record<string, string> = {};
     const steps: Array<{ block: Block; line: string; delay: number }> = [];
     const seen: string[] = [];
-    const visit = (id: string) => {
+    const visit = (id: string, insideLoop = false): 'normal' | 'break' | 'continue' => {
       const block = flow.blocks.find((b) => b.id === id);
-      if (!block) return;
-      if (seen.includes(id)) {
+      if (!block) return 'normal';
+      if (!insideLoop && seen.includes(id)) {
         steps.push({ block, line: 'Stopped: the flow loops back on itself.', delay: 300 });
-        return;
+        return 'normal';
       }
-      seen.push(id);
+      if (!seen.includes(id)) seen.push(id);
       const { kind, a, b } = block;
       const target = [...elements, ...screens, ...requests, ...variables].find((o) => o.value === a)?.label ?? (a || '(not set)');
+
+      if (kind === 'loop') {
+        const spec = parseLoopSpec(b);
+        if (spec.mode === 'break') {
+          steps.push({ block, line: 'Loop: Break', delay: 300 });
+          return 'break';
+        }
+        if (spec.mode === 'continue') {
+          steps.push({ block, line: 'Loop: Continue', delay: 300 });
+          return 'continue';
+        }
+        const bodyWires = flow.wires.filter((w) => w.from === id && w.port === 0);
+        const doneWires = flow.wires.filter((w) => w.from === id && w.port === 1);
+        const runBody = (): 'normal' | 'break' | 'continue' => {
+          for (const w of bodyWires) {
+            const sig = visit(w.to, true);
+            if (sig !== 'normal') return sig;
+          }
+          return 'normal';
+        };
+        const MAX_ITERS = 100;
+        let iters = 0;
+        if (spec.mode === 'repeat') {
+          const count = Math.min(MAX_ITERS, Math.max(0, Number(spec.count) || 0));
+          for (let i = 0; i < count; i += 1) {
+            if (a) vars[a] = String(i);
+            steps.push({ block, line: `Loop (Repeat ${i + 1}/${count})`, delay: 260 });
+            if (runBody() === 'break') break;
+          }
+        } else if (spec.mode === 'for') {
+          const s = Number(spec.start) || 0;
+          const e = Number(spec.end) || 0;
+          const st = Number(spec.step) || 1;
+          if (st !== 0) {
+            for (let i = s; (st > 0 ? i < e : i > e) && iters < MAX_ITERS; i += st, iters += 1) {
+              if (a) vars[a] = String(i);
+              steps.push({ block, line: `Loop (For ${a || 'i'}=${i})`, delay: 260 });
+              if (runBody() === 'break') break;
+            }
+          }
+        } else if (spec.mode === 'forEach') {
+          let arr: unknown[] = [];
+          try {
+            const parsed = JSON.parse(vars[a] || '[]');
+            if (Array.isArray(parsed)) arr = parsed;
+          } catch {
+            arr = vars[a] ? vars[a].split(',').map((x) => x.trim()) : [];
+          }
+          for (let i = 0; i < arr.length && i < MAX_ITERS; i += 1) {
+            const item = arr[i];
+            if (spec.itemVar) vars[spec.itemVar] = typeof item === 'string' ? item : JSON.stringify(item);
+            steps.push({ block, line: `Loop (ForEach ${spec.itemVar || 'item'}=${vars[spec.itemVar] ?? ''})`, delay: 260 });
+            if (runBody() === 'break') break;
+          }
+        } else if (spec.mode === 'while') {
+          while (evalIfCondition(vars[a], spec.op, spec.value) && iters < MAX_ITERS) {
+            iters += 1;
+            steps.push({ block, line: `Loop (While pass #${iters})`, delay: 260 });
+            if (runBody() === 'break') break;
+          }
+        }
+        for (const w of doneWires) {
+          const sig = visit(w.to, insideLoop);
+          if (sig !== 'normal') return sig;
+        }
+        return 'normal';
+      }
+
       let port = 0;
       if (kind === 'if' || kind === 'elseIf') {
         const spec = parseIfSpec(b);
@@ -1565,7 +1692,11 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       const delay = kind === 'wait' ? Math.min(1400, Math.max(350, (Number(a) || 1) * 500)) : 520;
       steps.push({ block, line, delay });
       const nextWires = flow.wires.filter((w) => w.from === id && w.port === port);
-      nextWires.forEach((w) => visit(w.to));
+      for (const w of nextWires) {
+        const sig = visit(w.to, insideLoop);
+        if (sig !== 'normal') return sig;
+      }
+      return 'normal';
     };
     const findRootTrigger = (startId: string): Block | undefined => {
       const visited = new Set<string>();
@@ -1704,6 +1835,15 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       const opLabel = DATA_OP_CATALOG[spec.cat].find((o) => o.id === spec.op)?.label ?? spec.op;
       return `${spec.cat}: ${opLabel}`;
     }
+    if (block.kind === 'loop') {
+      const spec = parseLoopSpec(block.b);
+      if (spec.mode === 'break') return 'Break loop';
+      if (spec.mode === 'continue') return 'Continue next iteration';
+      if (spec.mode === 'repeat') return `Repeat ${spec.count} times`;
+      if (spec.mode === 'for') return `For ${block.a || 'i'} = ${spec.start}..${spec.end}`;
+      if (spec.mode === 'forEach') return `ForEach ${spec.itemVar || 'item'} in ${lookup ?? (block.a || 'array')}`;
+      return `While ${lookup ?? (block.a || 'var')} ${spec.op} ${spec.value}`;
+    }
     if (block.kind === 'wait') return `Wait ${block.a || '1'}s`;
     if (block.kind === 'toast') return block.a || 'Enter message';
     return lookup || `Choose ${def.a ?? 'target'}`;
@@ -1712,7 +1852,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const selectedBlock = flow.blocks.find((b) => b.id === selectedBlockId) ?? null;
   const isElementPicker = selectedBlock ? KINDS[selectedBlock.kind].a === 'element' : false;
   const isVarBlock = selectedBlock
-    ? ['set', 'getVar', 'updateVar', 'deleteVar', 'arrayPush', 'arrayRemove', 'objGet', 'objSet', 'dataOp', 'if', 'elseIf', 'switchCase', 'notGate', 'toggle', 'inc', 'dec', 'varChange'].includes(selectedBlock.kind)
+    ? ['set', 'getVar', 'updateVar', 'deleteVar', 'arrayPush', 'arrayRemove', 'objGet', 'objSet', 'dataOp', 'loop', 'if', 'elseIf', 'switchCase', 'notGate', 'toggle', 'inc', 'dec', 'varChange'].includes(selectedBlock.kind)
     : false;
   const selectedOptions = selectedBlock
     ? selectedBlock.kind === 'tap' || KINDS[selectedBlock.kind].a === 'element'
@@ -2362,6 +2502,79 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
                             return { ok: true };
                           }}
                         />
+                      </div>
+                    );
+                  })() : selectedBlock.kind === 'loop' ? (() => {
+                    const spec = parseLoopSpec(selectedBlock.b);
+                    const updateLoop = (next: Partial<LoopSpec>) =>
+                      patch(selectedBlock.id, { b: JSON.stringify({ ...spec, ...next }) });
+                    return (
+                      <div className="space-y-2.5">
+                        <label className="block space-y-1.5">
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Loop mode</span>
+                          <select
+                            aria-label="Loop mode"
+                            value={spec.mode}
+                            onChange={(e) => updateLoop({ mode: e.target.value as LoopMode })}
+                            className={fieldClass}
+                          >
+                            <option value="repeat">Repeat N Times</option>
+                            <option value="for">For Loop</option>
+                            <option value="forEach">For Each (Array)</option>
+                            <option value="while">While Loop</option>
+                            <option value="break">Break (Exit loop)</option>
+                            <option value="continue">Continue (Next iteration)</option>
+                          </select>
+                        </label>
+                        {spec.mode === 'repeat' && (
+                          <label className="block space-y-1.5">
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Repeat count (N)</span>
+                            <input type="number" min={0} aria-label="Repeat count" value={spec.count} onChange={(e) => updateLoop({ count: e.target.value })} className={fieldClass} />
+                          </label>
+                        )}
+                        {spec.mode === 'for' && (
+                          <div className="grid grid-cols-3 gap-1.5">
+                            <label className="block space-y-1">
+                              <span className="text-[10px] font-semibold uppercase text-white/55">Start</span>
+                              <input type="number" aria-label="Loop start" value={spec.start} onChange={(e) => updateLoop({ start: e.target.value })} className={fieldClass} />
+                            </label>
+                            <label className="block space-y-1">
+                              <span className="text-[10px] font-semibold uppercase text-white/55">End</span>
+                              <input type="number" aria-label="Loop end" value={spec.end} onChange={(e) => updateLoop({ end: e.target.value })} className={fieldClass} />
+                            </label>
+                            <label className="block space-y-1">
+                              <span className="text-[10px] font-semibold uppercase text-white/55">Step</span>
+                              <input type="number" aria-label="Loop step" value={spec.step} onChange={(e) => updateLoop({ step: e.target.value })} className={fieldClass} />
+                            </label>
+                          </div>
+                        )}
+                        {spec.mode === 'forEach' && (
+                          <label className="block space-y-1.5">
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Item variable name</span>
+                            <input aria-label="Item variable" placeholder="item" value={spec.itemVar} onChange={(e) => updateLoop({ itemVar: e.target.value })} className={fieldClass} />
+                          </label>
+                        )}
+                        {spec.mode === 'while' && (
+                          <>
+                            <label className="block space-y-1.5">
+                              <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Operator</span>
+                              <select aria-label="While operator" value={spec.op} onChange={(e) => updateLoop({ op: e.target.value as IfOperator })} className={fieldClass}>
+                                <option value="equals">Equals (==)</option>
+                                <option value="notEquals">Does not equal (!=)</option>
+                                <option value="contains">Contains</option>
+                                <option value="greaterThan">Greater than (&gt;)</option>
+                                <option value="lessThan">Less than (&lt;)</option>
+                                <option value="isEmpty">Is empty</option>
+                              </select>
+                            </label>
+                            {spec.op !== 'isEmpty' && (
+                              <label className="block space-y-1.5">
+                                <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Value</span>
+                                <input aria-label="While value" value={spec.value} onChange={(e) => updateLoop({ value: e.target.value })} className={fieldClass} />
+                              </label>
+                            )}
+                          </>
+                        )}
                       </div>
                     );
                   })() : selectedBlock.kind === 'dataOp' ? (() => {

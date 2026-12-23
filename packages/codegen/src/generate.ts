@@ -90,6 +90,11 @@ function logicActionStatement(action: LogicAction): string | null {
     const outKey = JSON.stringify(action.targetVariableId || action.variableId);
     return `/* dataOp(${action.operation ?? 'concat'}): ${outKey} */`;
   }
+  if (action.type === 'loop') {
+    if (action.operation === 'break') return `break;`;
+    if (action.operation === 'continue') return `continue;`;
+    return `/* loop(${action.operation ?? 'repeat'}): ${JSON.stringify(action.variableId ?? '')} */`;
+  }
   return null;
 }
 
