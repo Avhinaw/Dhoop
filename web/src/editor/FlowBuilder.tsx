@@ -15,6 +15,7 @@ import {
   Globe,
   LayoutGrid,
   ListChecks,
+  LoaderCircle,
   MessageSquare,
   Minus,
   MousePointerClick,
@@ -34,12 +35,15 @@ import {
   Timer,
   ToggleLeft,
   Trash2,
+  Wand2,
   Wifi,
   X,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { PhoneFrame } from '../PhoneFrame';
+import { generateAiFlow } from './aiApi';
+import { hasSavedSession } from './cloudApi';
 import { ContextualInspector } from './ContextualInspector';
 import { FieldInput } from './FieldInput';
 import { useEditorStore } from './store';
@@ -1124,6 +1128,11 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const [testHidden, setTestHidden] = useState<Record<string, boolean>>({});
   const [testStyles, setTestStyles] = useState<Record<string, Record<string, unknown>>>({});
   const [testHighlightId, setTestHighlightId] = useState<string | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiAutoApply, setAiAutoApply] = useState(true);
   const canvasRef = useRef<HTMLDivElement>(null);
   const runTimerRef = useRef<number | null>(null);
 
@@ -1179,13 +1188,13 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
     setPickHint(null);
   };
 
-  const apply = () => {
+  const apply = (targetCollection: FlowCollection = collection, extraNotes: string[] = []) => {
     const { updateLogic, updateProjectFoundation } = useEditorStore.getState();
     const nodes = project.screens.flatMap((s) => walk(s.root));
-    const notes: string[] = [];
+    const notes: string[] = [...extraNotes];
     const perNodeActions = new Map<string, LogicAction[]>();
 
-    for (const named of collection.flows) {
+    for (const named of targetCollection.flows) {
       const f = named.flow;
       const nextAll = (id: string, port = 0) =>
         f.wires
@@ -1343,8 +1352,84 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       notes.push(result.ok ? `Saved ${actions.length} action(s) to ${node.type}.` : result.error);
     }
 
-    const saved = updateProjectFoundation({ flow: collection });
+    const saved = updateProjectFoundation({ flow: targetCollection });
     setLog(saved.ok ? notes : [...notes, saved.error]);
+  };
+
+  const handleAiGenerateFlow = async (overridePrompt?: string) => {
+    const trimmed = (overridePrompt ?? aiPrompt).trim();
+    if (!trimmed || aiLoading) return;
+    if (!hasSavedSession()) {
+      setAiError('Sign in via Cloud to use AI Flow generation.');
+      return;
+    }
+
+    setAiError(null);
+    setAiLoading(true);
+    try {
+      const response = await generateAiFlow({
+        prompt: trimmed,
+        currentFlow: flow,
+        flowName: activeNamedFlow?.name,
+        screens: project.screens.map((s) => ({ id: s.id, name: s.name })),
+        elements: elements.map((el) => ({
+          id: el.value,
+          screenId: el.screenId,
+          type: el.type,
+          label: el.label,
+        })),
+        variables: (project.variables ?? []).map((v) => ({
+          id: v.id,
+          name: v.name,
+          valueType: v.valueType,
+          initialValue: v.initialValue,
+        })),
+        apiRequests: (project.apiRequests ?? []).map((r) => ({
+          id: r.id,
+          name: r.name,
+          method: r.method,
+          url: r.url,
+        })),
+      });
+
+      const nextFlow: Flow = {
+        blocks: response.flow.blocks
+          .filter((b): b is Block => b.kind in KINDS)
+          .map((b) => ({
+            id: b.id,
+            kind: b.kind as Kind,
+            x: snap(b.x),
+            y: snap(b.y),
+            a: b.a ?? '',
+            b: b.b ?? '',
+          })),
+        wires: response.flow.wires,
+      };
+
+      const nextCollection: FlowCollection = {
+        ...collection,
+        flows: collection.flows.map((item) =>
+          item.id === collection.activeId ? { ...item, flow: nextFlow } : item,
+        ),
+      };
+
+      setCollection(nextCollection);
+      setSelectedBlockId(nextFlow.blocks[0]?.id ?? null);
+      setSelectedWire(null);
+      setLit([]);
+
+      if (aiAutoApply) {
+        apply(nextCollection, [`AI: ${response.summary}`]);
+      } else {
+        setLog([`AI: ${response.summary}`]);
+      }
+      setAiPrompt('');
+      setAiOpen(false);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Failed to generate flow.');
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const createNamedFlow = () => {
@@ -2016,6 +2101,20 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
           )}
         </div>
         <span className="flex-1" />
+        <button
+          type="button"
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+            aiOpen
+              ? 'border-orange-400/60 bg-orange-500/25 text-orange-200'
+              : 'border-orange-400/35 bg-orange-500/15 text-orange-200 hover:bg-orange-500/25'
+          }`}
+          onClick={() => {
+            setAiError(null);
+            setAiOpen((prev) => !prev);
+          }}
+        >
+          <Wand2 size={13} /> AI Flow
+        </button>
         <button type="button" className={pill} onClick={syncFromApp} title="Pull all existing app actions, navigation & conditions into this flow">
           <RefreshCw size={13} /> Sync from app
         </button>
@@ -2028,7 +2127,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           className="inline-flex items-center gap-1.5 rounded-full bg-orange-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow transition hover:bg-orange-500"
-          onClick={apply}
+          onClick={() => apply()}
         >
           <Save size={13} /> Save to app
         </button>
@@ -2039,6 +2138,59 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
           <X size={13} /> Close
         </button>
       </header>
+
+      {aiOpen && (
+        <section className="rounded-2xl border border-orange-400/35 bg-[#1c1719]/95 px-4 py-3 shadow-xl">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-orange-200">
+              <Sparkles size={14} className="text-orange-400" />
+              <span>AI Logic Flow Assistant</span>
+              <span className="font-normal text-white/50">
+                Describe triggers, conditions, API calls, variables, or navigation
+              </span>
+            </div>
+            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-white/75">
+              <input
+                type="checkbox"
+                checked={aiAutoApply}
+                onChange={(e) => setAiAutoApply(e.target.checked)}
+                className="accent-orange-500"
+              />
+              Auto-update app on generate
+            </label>
+          </div>
+          <form
+            className="mt-2.5 flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleAiGenerateFlow();
+            }}
+          >
+            <input
+              aria-label="AI logic flow prompt"
+              autoFocus
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              placeholder="e.g. When the Sign In button is tapped, run login API; on success navigate to Home, on error show toast"
+              disabled={aiLoading}
+              className="flex-1 rounded-xl border border-white/15 bg-[#130f11] px-3 py-2 text-xs text-white placeholder:text-white/40 focus:border-orange-400 focus:outline-none disabled:opacity-60"
+            />
+            <button
+              type="submit"
+              disabled={aiLoading || !aiPrompt.trim()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-orange-500 disabled:opacity-50"
+            >
+              {aiLoading ? <LoaderCircle size={13} className="animate-spin" /> : <Wand2 size={13} />}
+              {aiLoading ? 'Generating...' : 'Generate Flow'}
+            </button>
+          </form>
+          {aiError && (
+            <p role="alert" className="mt-2 rounded-lg border border-rose-400/30 bg-rose-500/15 px-3 py-1.5 text-xs text-rose-200">
+              {aiError}
+            </p>
+          )}
+        </section>
+      )}
 
       {/* 3-Pane Studio */}
       <div className="flex min-h-0 flex-1 gap-3">

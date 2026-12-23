@@ -59,3 +59,54 @@ export function generateAiUi(payload: AiGenerateRequest): Promise<AiGenerateResp
     body: payload,
   });
 }
+
+export interface AiFlowElement {
+  id: string;
+  screenId: string;
+  type: string;
+  label: string;
+}
+
+export interface AiFlowBlock {
+  id: string;
+  kind: string;
+  x: number;
+  y: number;
+  a: string;
+  b: string;
+}
+
+export interface AiFlowWire {
+  from: string;
+  port: number;
+  to: string;
+}
+
+export interface AiFlowGraph {
+  blocks: AiFlowBlock[];
+  wires: AiFlowWire[];
+}
+
+export interface AiFlowRequest {
+  prompt: string;
+  currentFlow?: AiFlowGraph;
+  flowName?: string;
+  screens?: Array<Record<string, unknown>>;
+  elements?: AiFlowElement[];
+  variables?: Array<Record<string, unknown>>;
+  apiRequests?: Array<Record<string, unknown>>;
+  history?: AiMessage[];
+}
+
+export interface AiFlowResponse {
+  summary: string;
+  flow: AiFlowGraph;
+  model: string;
+}
+
+export function generateAiFlow(payload: AiFlowRequest): Promise<AiFlowResponse> {
+  return apiRequest<AiFlowResponse>('/ai/flow', {
+    method: 'POST',
+    body: payload,
+  });
+}
