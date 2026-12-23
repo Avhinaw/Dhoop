@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Minus,
   MousePointerClick,
+  Palette,
   Pencil,
   Play,
   Plus,
@@ -27,10 +28,11 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PhoneFrame } from '../PhoneFrame';
+import { CustomColorPicker } from '../ui/CustomColorPicker';
 import { useEditorStore } from './store';
 import { useUiStore } from './uiStore';
 
-type Kind = 'tap' | 'if' | 'api' | 'show' | 'hide' | 'go' | 'set' | 'toggle' | 'inc' | 'dec' | 'toast' | 'wait';
+type Kind = 'tap' | 'if' | 'api' | 'show' | 'hide' | 'style' | 'go' | 'set' | 'toggle' | 'inc' | 'dec' | 'toast' | 'wait';
 type Category = 'all' | 'trigger' | 'logic' | 'action';
 type Block = { id: string; kind: Kind; x: number; y: number; a: string; b: string };
 type Wire = { from: string; port: number; to: string };
@@ -113,6 +115,17 @@ const KINDS: Record<Kind, KindMeta> = {
     accent: 'bg-teal-500/20 text-teal-300 border-teal-400/30',
     ring: 'border-teal-400/60',
   },
+  style: {
+    name: 'Change style',
+    badge: 'Action',
+    category: 'action',
+    outs: ['Then'],
+    a: 'element',
+    b: 'Style',
+    icon: Palette,
+    accent: 'bg-rose-500/20 text-rose-300 border-rose-400/30',
+    ring: 'border-rose-400/60',
+  },
   set: {
     name: 'Set variable',
     badge: 'Logic',
@@ -183,12 +196,30 @@ const snap = (v: number) => Math.round(v / GRID) * GRID;
 const uid = () => Math.random().toString(36).slice(2, 8);
 const start = (): Flow => ({ blocks: [{ id: uid(), kind: 'tap', x: 192, y: 48, a: '', b: '' }], wires: [] });
 const walk = (node: Node): Node[] => [node, ...node.children.flatMap(walk)];
-const applyTestVisibility = (node: Node, hidden: Record<string, boolean>): Node => ({
-  ...node,
-  children: node.children
-    .filter((c) => !hidden[c.id])
-    .map((c) => applyTestVisibility(c, hidden)),
-});
+const parseStyleSpec = (raw: string): { prop: string; value: string } => {
+  const idx = raw.indexOf(':');
+  if (idx === -1) return { prop: 'color', value: raw || '#ef4444' };
+  return { prop: raw.slice(0, idx) || 'color', value: raw.slice(idx + 1) || '#ef4444' };
+};
+
+const applyTestVisuals = (
+  node: Node,
+  hidden: Record<string, boolean>,
+  styles: Record<string, Record<string, unknown>>,
+): Node => {
+  const override = styles[node.id];
+  const nextColor = override?.color;
+  return {
+    ...node,
+    ...(override ? { style: { ...node.style, ...override } } : {}),
+    ...(typeof nextColor === 'string' && 'color' in node.props
+      ? { props: { ...node.props, color: nextColor } }
+      : {}),
+    children: node.children
+      .filter((c) => !hidden[c.id])
+      .map((c) => applyTestVisuals(c, hidden, styles)),
+  };
+};
 
 function actionToBlock(act: LogicAction, x: number, y: number): Block | null {
   const bId = uid();
@@ -200,6 +231,7 @@ function actionToBlock(act: LogicAction, x: number, y: number): Block | null {
   if (act.type === 'decrementVariable') return { id: bId, kind: 'dec', x, y, a: act.variableId ?? '', b: '' };
   if (act.type === 'wait') return { id: bId, kind: 'wait', x, y, a: String((act.delayMs ?? 1000) / 1000), b: '' };
   if (act.type === 'setVisibility') return { id: bId, kind: act.visible === false ? 'hide' : 'show', x, y, a: act.targetNodeId ?? '', b: '' };
+  if (act.type === 'setStyle') return { id: bId, kind: 'style', x, y, a: act.targetNodeId ?? '', b: `${act.styleProp ?? 'color'}:${String(act.value ?? '#ef4444')}` };
   if (act.type === 'apiRequest') return { id: bId, kind: 'api', x, y, a: act.requestId ?? '', b: '' };
   return null;
 }
@@ -377,6 +409,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const [testScreenId, setTestScreenId] = useState<string>(() => activeScreenId || project.screens[0]?.id || '');
   const [testToast, setTestToast] = useState<string | null>(null);
   const [testHidden, setTestHidden] = useState<Record<string, boolean>>({});
+  const [testStyles, setTestStyles] = useState<Record<string, Record<string, unknown>>>({});
   const [testHighlightId, setTestHighlightId] = useState<string | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const runTimerRef = useRef<number | null>(null);
@@ -469,6 +502,9 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
             result.push({ ...base, type: 'wait', delayMs: Math.round(seconds * 1000) });
           } else if ((b.kind === 'show' || b.kind === 'hide') && b.a) {
             result.push({ ...base, type: 'setVisibility', targetNodeId: b.a, visible: b.kind === 'show' });
+          } else if (b.kind === 'style' && b.a) {
+            const spec = parseStyleSpec(b.b);
+            result.push({ ...base, type: 'setStyle', targetNodeId: b.a, styleProp: spec.prop, value: spec.value });
           } else if (b.kind === 'api' && b.a) {
             const ok = next(b.id, 0);
             const fail = next(b.id, 1);
@@ -732,9 +768,24 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       const next = flow.wires.find((w) => w.from === id && w.port === port);
       if (next) visit(next.to);
     };
+    const findRootTap = (startId: string): Block | undefined => {
+      const visited = new Set<string>();
+      let cur = flow.blocks.find((b) => b.id === startId);
+      while (cur && !visited.has(cur.id)) {
+        if (cur.kind === 'tap') return cur;
+        visited.add(cur.id);
+        const incoming = flow.wires.find((w) => w.to === cur!.id);
+        cur = incoming ? flow.blocks.find((b) => b.id === incoming.from) : undefined;
+      }
+      return undefined;
+    };
+
+    const selectedRoot = !onlyTapBlockId && selectedBlockId ? findRootTap(selectedBlockId) : undefined;
     const roots = onlyTapBlockId
       ? flow.blocks.filter((b) => b.id === onlyTapBlockId)
-      : flow.blocks.filter((b) => b.kind === 'tap');
+      : selectedRoot
+        ? [selectedRoot]
+        : flow.blocks.filter((b) => b.kind === 'tap');
     roots.forEach((b) => visit(b.id));
     if (steps.length === 0) {
       setLog(['Add a "When tapped" block to test run.']);
@@ -747,6 +798,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
     const firstEl = firstTap ? elements.find((el) => el.value === firstTap.a) : undefined;
     setTestScreenId(firstEl?.screenId ?? (activeScreenId || project.screens[0]?.id || ''));
     setTestHidden({});
+    setTestStyles({});
     setTestToast(null);
     setTestHighlightId(null);
     setTestingPhone(true);
@@ -778,6 +830,13 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
         setTestHidden((h) => ({ ...h, [block.a]: false }));
       } else if (block.kind === 'hide' && block.a) {
         setTestHidden((h) => ({ ...h, [block.a]: true }));
+      } else if (block.kind === 'style' && block.a) {
+        const spec = parseStyleSpec(block.b);
+        const isNum = ['opacity', 'borderRadius', 'borderWidth', 'fontSize', 'padding'].includes(spec.prop);
+        setTestStyles((prev) => ({
+          ...prev,
+          [block.a]: { ...(prev[block.a] ?? {}), [spec.prop]: isNum ? Number(spec.value) || 0 : spec.value },
+        }));
       } else if (block.kind === 'toast') {
         setTestToast(block.a || 'Done');
       }
@@ -801,6 +860,10 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       return `${mode}${lookup || 'Choose element'}`;
     }
     if (block.kind === 'api') return lookup ? `${lookup} (${block.b === 'error' ? 'Error' : 'Success'})` : 'Select API request';
+    if (block.kind === 'style') {
+      const spec = parseStyleSpec(block.b);
+      return lookup ? `${lookup} · ${spec.prop}: ${spec.value}` : `Set ${spec.prop}: ${spec.value}`;
+    }
     if (block.kind === 'set') return lookup || block.a ? `${lookup ?? block.a} = ${block.b || '""'}` : 'Set variable';
     if (block.kind === 'toggle') return lookup || block.a ? `Toggle ${lookup ?? block.a}` : 'Toggle variable';
     if (block.kind === 'inc') return lookup || block.a ? `${lookup ?? block.a} + 1` : 'Increment variable';
@@ -1374,7 +1437,73 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
                         <option value="onLongPress">Long press (Hold)</option>
                       </select>
                     </label>
-                  ) : selectedBlock.kind === 'api' ? (
+                  ) : selectedBlock.kind === 'style' ? (() => {
+                    const spec = parseStyleSpec(selectedBlock.b);
+                    const sliderRanges: Record<string, { label: string; min: number; max: number; step: number; unit: string; def: string }> = {
+                      opacity: { label: 'Opacity', min: 0, max: 1, step: 0.05, unit: '', def: '0.5' },
+                      borderRadius: { label: 'Corner radius', min: 0, max: 48, step: 1, unit: 'px', def: '16' },
+                      borderWidth: { label: 'Border width', min: 0, max: 8, step: 1, unit: 'px', def: '2' },
+                      fontSize: { label: 'Font size', min: 10, max: 48, step: 1, unit: 'px', def: '18' },
+                      padding: { label: 'Padding', min: 0, max: 40, step: 2, unit: 'px', def: '12' },
+                    };
+                    const slider = sliderRanges[spec.prop];
+                    const isColor = !slider;
+                    return (
+                      <div className="space-y-3">
+                        <label className="block space-y-1.5">
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Style property</span>
+                          <select
+                            aria-label="Style property"
+                            value={spec.prop}
+                            onChange={(e) => {
+                              const nextProp = e.target.value;
+                              const nextRange = sliderRanges[nextProp];
+                              const nextVal = nextRange ? nextRange.def : (spec.value.startsWith('#') ? spec.value : '#ef4444');
+                              patch(selectedBlock.id, { b: `${nextProp}:${nextVal}` });
+                            }}
+                            className={fieldClass}
+                          >
+                            <option value="color">Text / Icon color</option>
+                            <option value="backgroundColor">Background color</option>
+                            <option value="borderColor">Border color</option>
+                            <option value="opacity">Opacity</option>
+                            <option value="borderRadius">Corner radius</option>
+                            <option value="borderWidth">Border width</option>
+                            <option value="fontSize">Font size</option>
+                            <option value="padding">Padding</option>
+                          </select>
+                        </label>
+                        {isColor ? (
+                          <div className="space-y-2">
+                            <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/55">Color</span>
+                            <CustomColorPicker
+                              label={spec.prop === 'backgroundColor' ? 'Background color' : spec.prop === 'borderColor' ? 'Border color' : 'Text / Icon color'}
+                              value={spec.value}
+                              ariaLabel="Pick color"
+                              onChange={(hex) => patch(selectedBlock.id, { b: `${spec.prop}:${hex}` })}
+                            />
+                          </div>
+                        ) : (
+                          <label className="block space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">{slider.label}</span>
+                              <span className="font-mono text-[11px] text-orange-300">{spec.value}{slider.unit}</span>
+                            </div>
+                            <input
+                              type="range"
+                              aria-label={slider.label}
+                              min={slider.min}
+                              max={slider.max}
+                              step={slider.step}
+                              value={Number(spec.value) || slider.min}
+                              onChange={(e) => patch(selectedBlock.id, { b: `${spec.prop}:${e.target.value}` })}
+                              className="w-full cursor-pointer accent-orange-500"
+                            />
+                          </label>
+                        )}
+                      </div>
+                    );
+                  })() : selectedBlock.kind === 'api' ? (
                     <div className="space-y-1.5">
                       <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Test simulation</span>
                       <button
@@ -1459,7 +1588,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
         const renderedRoot = currentScreen
           ? isPick
             ? currentScreen.root
-            : applyTestVisibility(currentScreen.root, testHidden)
+            : applyTestVisuals(currentScreen.root, testHidden, testStyles)
           : null;
 
         const handleTestTap = (event: MouseEvent<HTMLDivElement>, trigger: 'onPress' | 'onDoublePress' = 'onPress') => {

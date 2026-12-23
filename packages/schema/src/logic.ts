@@ -27,6 +27,7 @@ export const logicActionTypeSchema = z.enum([
   'showMessage',
   'wait',
   'setVisibility',
+  'setStyle',
 ]);
 export type LogicActionType = z.infer<typeof logicActionTypeSchema>;
 
@@ -42,6 +43,7 @@ export const logicActionSchema = z.object({
   delayMs: z.number().min(0).max(60_000).optional(),
   targetNodeId: z.string().min(1).optional(),
   visible: z.boolean().optional(),
+  styleProp: z.string().min(1).optional(),
 }).strict();
 export type LogicAction = z.infer<typeof logicActionSchema>;
 
