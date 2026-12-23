@@ -14,7 +14,7 @@ const logicConditionSchema = z.object({
 }).strict();
 type LogicCondition = z.infer<typeof logicConditionSchema>;
 
-export const logicTriggerSchema = z.enum(['onPress', 'onLoad', 'onChange', 'onFocus', 'onSubmit']);
+export const logicTriggerSchema = z.enum(['onPress', 'onDoublePress', 'onLongPress', 'onLoad', 'onChange', 'onFocus', 'onSubmit']);
 export type LogicTrigger = z.infer<typeof logicTriggerSchema>;
 
 export const logicActionTypeSchema = z.enum([

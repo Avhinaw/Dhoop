@@ -11,6 +11,7 @@ import {
   Globe,
   LayoutGrid,
   MessageSquare,
+  Minus,
   MousePointerClick,
   Pencil,
   Play,
@@ -19,6 +20,7 @@ import {
   Save,
   Search,
   Sliders,
+  ToggleLeft,
   Trash2,
   X,
   Zap,
@@ -28,7 +30,7 @@ import { PhoneFrame } from '../PhoneFrame';
 import { useEditorStore } from './store';
 import { useUiStore } from './uiStore';
 
-type Kind = 'tap' | 'if' | 'api' | 'show' | 'hide' | 'go' | 'set' | 'toast' | 'wait';
+type Kind = 'tap' | 'if' | 'api' | 'show' | 'hide' | 'go' | 'set' | 'toggle' | 'inc' | 'dec' | 'toast' | 'wait';
 type Category = 'all' | 'trigger' | 'logic' | 'action';
 type Block = { id: string; kind: Kind; x: number; y: number; a: string; b: string };
 type Wire = { from: string; port: number; to: string };
@@ -122,6 +124,36 @@ const KINDS: Record<Kind, KindMeta> = {
     accent: 'bg-pink-500/20 text-pink-300 border-pink-400/30',
     ring: 'border-pink-400/60',
   },
+  toggle: {
+    name: 'Toggle state',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Variable',
+    icon: ToggleLeft,
+    accent: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/30',
+    ring: 'border-fuchsia-400/60',
+  },
+  inc: {
+    name: 'Increment (+1)',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Variable',
+    icon: Plus,
+    accent: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30',
+    ring: 'border-cyan-400/60',
+  },
+  dec: {
+    name: 'Decrement (-1)',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Variable',
+    icon: Minus,
+    accent: 'bg-rose-500/20 text-rose-300 border-rose-400/30',
+    ring: 'border-rose-400/60',
+  },
   toast: {
     name: 'Show message',
     badge: 'Action',
@@ -163,16 +195,26 @@ function actionToBlock(act: LogicAction, x: number, y: number): Block | null {
   if (act.type === 'navigate') return { id: bId, kind: 'go', x, y, a: act.screenId ?? '', b: '' };
   if (act.type === 'showMessage') return { id: bId, kind: 'toast', x, y, a: act.message ?? '', b: '' };
   if (act.type === 'setVariable') return { id: bId, kind: 'set', x, y, a: act.variableId ?? '', b: String(act.value ?? '') };
+  if (act.type === 'toggleVariable') return { id: bId, kind: 'toggle', x, y, a: act.variableId ?? '', b: '' };
+  if (act.type === 'incrementVariable') return { id: bId, kind: 'inc', x, y, a: act.variableId ?? '', b: '' };
+  if (act.type === 'decrementVariable') return { id: bId, kind: 'dec', x, y, a: act.variableId ?? '', b: '' };
   if (act.type === 'wait') return { id: bId, kind: 'wait', x, y, a: String((act.delayMs ?? 1000) / 1000), b: '' };
   if (act.type === 'setVisibility') return { id: bId, kind: act.visible === false ? 'hide' : 'show', x, y, a: act.targetNodeId ?? '', b: '' };
   if (act.type === 'apiRequest') return { id: bId, kind: 'api', x, y, a: act.requestId ?? '', b: '' };
   return null;
 }
 
-function importFromProject(project: ReturnType<typeof useEditorStore.getState>['project']): Flow {
-  const blocks: Block[] = [];
-  const wires: Wire[] = [];
-  let col = 0;
+function importFlowsByScreen(project: ReturnType<typeof useEditorStore.getState>['project']): NamedFlow[] {
+  const nodeScreenMap = new Map<string, string>();
+  for (const screen of project.screens) {
+    for (const node of walk(screen.root)) {
+      nodeScreenMap.set(node.id, screen.id);
+    }
+  }
+
+  const screenBuckets = new Map<string, { name: string; blocks: Block[]; wires: Wire[]; col: number }>();
+  const multiScreen = { blocks: [] as Block[], wires: [] as Wire[], col: 0 };
+
   for (const screen of project.screens) {
     for (const node of walk(screen.root)) {
       const actions = node.actions ?? [];
@@ -181,16 +223,35 @@ function importFromProject(project: ReturnType<typeof useEditorStore.getState>['
       const hasNavProp = Boolean(navTarget) && !actions.some((a) => a.type === 'navigate' && a.screenId === navTarget);
       if (actions.length === 0 && !hasNavProp && behaviors.length === 0) continue;
 
+      const touchedScreens = new Set<string>([screen.id]);
+      if (hasNavProp) touchedScreens.add(navTarget);
+      for (const act of [...actions, ...behaviors.flatMap((b) => b.actions)]) {
+        if (act.type === 'navigate' && act.screenId) touchedScreens.add(act.screenId);
+        if (act.type === 'setVisibility' && act.targetNodeId) {
+          const targetScreen = nodeScreenMap.get(act.targetNodeId);
+          if (targetScreen) touchedScreens.add(targetScreen);
+        }
+      }
+
+      const isMulti = touchedScreens.size >= 2;
+      const bucket = isMulti
+        ? multiScreen
+        : (screenBuckets.get(screen.id) ?? (() => {
+            const created = { name: screen.name, blocks: [] as Block[], wires: [] as Wire[], col: 0 };
+            screenBuckets.set(screen.id, created);
+            return created;
+          })());
+
       const tapId = uid();
-      const x = 64 + col * 304;
-      blocks.push({ id: tapId, kind: 'tap', x, y: 48, a: node.id, b: '' });
+      const x = 64 + bucket.col * 304;
+      bucket.blocks.push({ id: tapId, kind: 'tap', x, y: 48, a: node.id, b: '' });
       let prevId = tapId;
       let row = 1;
 
       if (hasNavProp) {
         const goId = uid();
-        blocks.push({ id: goId, kind: 'go', x, y: 48 + row * 160, a: navTarget, b: '' });
-        wires.push({ from: prevId, port: 0, to: goId });
+        bucket.blocks.push({ id: goId, kind: 'go', x, y: 48 + row * 160, a: navTarget, b: '' });
+        bucket.wires.push({ from: prevId, port: 0, to: goId });
         prevId = goId;
         row += 1;
       }
@@ -198,15 +259,15 @@ function importFromProject(project: ReturnType<typeof useEditorStore.getState>['
       for (const act of actions) {
         const blk = actionToBlock(act, x, 48 + row * 160);
         if (!blk) continue;
-        blocks.push(blk);
-        wires.push({ from: prevId, port: 0, to: blk.id });
+        bucket.blocks.push(blk);
+        bucket.wires.push({ from: prevId, port: 0, to: blk.id });
         prevId = blk.id;
         row += 1;
       }
 
       for (const beh of behaviors) {
         const ifId = uid();
-        blocks.push({
+        bucket.blocks.push({
           id: ifId,
           kind: 'if',
           x,
@@ -214,14 +275,14 @@ function importFromProject(project: ReturnType<typeof useEditorStore.getState>['
           a: beh.condition.path || beh.condition.requestId || 'response',
           b: beh.condition.value ?? beh.condition.operator,
         });
-        wires.push({ from: prevId, port: 0, to: ifId });
+        bucket.wires.push({ from: prevId, port: 0, to: ifId });
         let branchPrev = ifId;
         let branchRow = row + 1;
         for (const act of beh.actions) {
           const blk = actionToBlock(act, x, 48 + branchRow * 160);
           if (!blk) continue;
-          blocks.push(blk);
-          wires.push({ from: branchPrev, port: 0, to: blk.id });
+          bucket.blocks.push(blk);
+          bucket.wires.push({ from: branchPrev, port: 0, to: blk.id });
           branchPrev = blk.id;
           branchRow += 1;
         }
@@ -229,10 +290,22 @@ function importFromProject(project: ReturnType<typeof useEditorStore.getState>['
         row = branchRow;
       }
 
-      col += 1;
+      bucket.col += 1;
     }
   }
-  return blocks.length > 0 ? { blocks, wires } : start();
+
+  const result: NamedFlow[] = [];
+  for (const [screenId, bucket] of screenBuckets.entries()) {
+    result.push({ id: `screen-${screenId}`, name: bucket.name, flow: { blocks: bucket.blocks, wires: bucket.wires } });
+  }
+  if (multiScreen.blocks.length > 0) {
+    result.push({ id: 'multi-screen', name: 'Multi-Screen Flows', flow: { blocks: multiScreen.blocks, wires: multiScreen.wires } });
+  }
+  if (result.length === 0) {
+    const first = project.screens[0];
+    result.push({ id: `screen-${first?.id ?? 'main'}`, name: first?.name ?? 'Main Flow', flow: start() });
+  }
+  return result;
 }
 
 function normalizeCollection(raw: unknown, project: ReturnType<typeof useEditorStore.getState>['project']): FlowCollection {
@@ -246,8 +319,8 @@ function normalizeCollection(raw: unknown, project: ReturnType<typeof useEditorS
     const id = 'app-logic';
     return { activeId: id, flows: [{ id, name: 'App Logic', flow: raw as Flow }] };
   }
-  const id = 'app-logic';
-  return { activeId: id, flows: [{ id, name: 'App Logic', flow: importFromProject(project) }] };
+  const flows = importFlowsByScreen(project);
+  return { activeId: flows[0]!.id, flows };
 }
 
 export function FlowBuilder({ onClose }: { onClose: () => void }) {
@@ -329,7 +402,6 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       shortLabel: `[${n.type}] ${String(n.props.title ?? n.props.text ?? n.id)}`,
     })),
   );
-  const tappableElements = elements.filter((e) => e.type === 'Button' || e.type === 'Pressable');
   const screens = project.screens.map((s) => ({ value: s.id, label: s.name }));
   const requests = (project.apiRequests ?? []).map((r) => ({ value: r.id, label: r.name }));
   const variables = (project.variables ?? []).map((v) => ({ value: v.id, label: v.name }));
@@ -353,10 +425,6 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
     const block = flow.blocks.find((b) => b.id === pickingForBlockId);
     const picked = elements.find((el) => el.value === pickedId);
     if (!block || !picked) return;
-    if (block.kind === 'tap' && picked.type !== 'Button' && picked.type !== 'Pressable') {
-      setPickHint(`Selected [${picked.type}] — click a Button or Pressable on the screen.`);
-      return;
-    }
     setFlow((f) => ({
       ...f,
       blocks: f.blocks.map((b) => (b.id === pickingForBlockId ? { ...b, a: pickedId } : b)),
@@ -369,22 +437,33 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
     const { updateLogic, updateProjectFoundation } = useEditorStore.getState();
     const nodes = project.screens.flatMap((s) => walk(s.root));
     const notes: string[] = [];
+    const perNodeActions = new Map<string, LogicAction[]>();
 
     for (const named of collection.flows) {
       const f = named.flow;
       const next = (id: string, port = 0) => f.blocks.find((b) => b.id === f.wires.find((w) => w.from === id && w.port === port)?.to);
 
-      const compileLinear = (startBlock: Block | undefined, seen: Set<string>): LogicAction[] => {
+      const compileLinear = (
+        startBlock: Block | undefined,
+        seen: Set<string>,
+        trigger: LogicAction['trigger'],
+      ): LogicAction[] => {
         const result: LogicAction[] = [];
         for (let b = startBlock; b && !seen.has(b.id); b = next(b.id)) {
           seen.add(b.id);
-          const base = { id: `flow-${b.id}`, trigger: 'onPress' as const };
+          const base = { id: `flow-${b.id}`, trigger };
           if (b.kind === 'go' && b.a) {
             result.push({ ...base, type: 'navigate', screenId: b.a });
           } else if (b.kind === 'toast') {
             result.push({ ...base, type: 'showMessage', message: b.a || 'Done' });
           } else if (b.kind === 'set' && b.a) {
             result.push({ ...base, type: 'setVariable', variableId: b.a, value: b.b });
+          } else if (b.kind === 'toggle' && b.a) {
+            result.push({ ...base, type: 'toggleVariable', variableId: b.a });
+          } else if (b.kind === 'inc' && b.a) {
+            result.push({ ...base, type: 'incrementVariable', variableId: b.a });
+          } else if (b.kind === 'dec' && b.a) {
+            result.push({ ...base, type: 'decrementVariable', variableId: b.a });
           } else if (b.kind === 'wait') {
             const seconds = Math.max(0, Number(b.a) || 1);
             result.push({ ...base, type: 'wait', delayMs: Math.round(seconds * 1000) });
@@ -402,7 +481,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
             });
             break;
           } else if (b.kind === 'if') {
-            const yesActions = compileLinear(next(b.id, 0), new Set(seen));
+            const yesActions = compileLinear(next(b.id, 0), new Set(seen), trigger);
             result.push(...yesActions);
             break;
           } else {
@@ -415,15 +494,24 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
 
       f.blocks.filter((b) => b.kind === 'tap').forEach((tap) => {
         const node = nodes.find((n) => n.id === tap.a);
-        if (!node || (node.type !== 'Button' && node.type !== 'Pressable')) {
-          return void notes.push(`[${named.name}] Not saved: "When tapped" needs a Button or Pressable.`);
+        if (!node) {
+          return void notes.push(`[${named.name}] Not saved: "When tapped" needs a target element.`);
         }
+        const trigger: LogicAction['trigger'] =
+          tap.b === 'onDoublePress' || tap.b === 'onLongPress' ? tap.b : 'onPress';
         const seen = new Set<string>();
-        const actions = compileLinear(next(tap.id), seen);
+        const actions = compileLinear(next(tap.id), seen, trigger);
         if (node.props.navigateTo) notes.push(`[${named.name}] Element also has its own "navigate to" setting.`);
-        const result = updateLogic(node.id, actions, node.conditionalBehaviors ?? []);
-        notes.push(result.ok ? `[${named.name}] Saved ${actions.length} action(s) to ${node.type}.` : result.error);
+        const existing = perNodeActions.get(node.id) ?? [];
+        perNodeActions.set(node.id, [...existing, ...actions]);
       });
+    }
+
+    for (const [nodeId, actions] of perNodeActions.entries()) {
+      const node = nodes.find((n) => n.id === nodeId);
+      if (!node) continue;
+      const result = updateLogic(node.id, actions, node.conditionalBehaviors ?? []);
+      notes.push(result.ok ? `Saved ${actions.length} action(s) to ${node.type}.` : result.error);
     }
 
     const saved = updateProjectFoundation({ flow: collection });
@@ -473,25 +561,31 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   };
 
   const syncFromApp = () => {
-    const imported = importFromProject(project);
-    setFlow(imported);
-    setSelectedBlockId(imported.blocks[0]?.id ?? null);
+    const syncedFlows = importFlowsByScreen(project);
+    setCollection((prev) => {
+      const customFlows = prev.flows.filter((f) => !f.id.startsWith('screen-') && f.id !== 'multi-screen' && f.id !== 'app-logic');
+      const merged = [...syncedFlows, ...customFlows];
+      const nextActive = merged.some((f) => f.id === prev.activeId) ? prev.activeId : syncedFlows[0]!.id;
+      const activeObj = merged.find((f) => f.id === nextActive);
+      setSelectedBlockId(activeObj?.flow.blocks[0]?.id ?? null);
+      return { activeId: nextActive, flows: merged };
+    });
     setSelectedWire(null);
     setLit([]);
-    setLog([`Synced ${imported.blocks.length} block(s) from app logic.`]);
+    setLog([`Synced ${syncedFlows.length} screen/multi-screen flow(s) from app logic.`]);
   };
 
   const patch = (id: string, change: Partial<Block>) =>
     setFlow((f) => ({ ...f, blocks: f.blocks.map((b) => (b.id === id ? { ...b, ...change } : b)) }));
 
-  const add = (kind: Kind) => {
+  const add = (kind: Kind, pos?: { x: number; y: number }) => {
     const newId = uid();
     setFlow((f) => {
       const selected = f.blocks.find((b) => b.id === selectedBlockId);
-      const x = selected ? selected.x : snap(192 + (f.blocks.length % 3) * 288);
-      const y = selected ? selected.y + 160 : snap(48 + Math.floor(f.blocks.length / 3) * 160);
+      const x = pos ? snap(Math.max(0, pos.x - W / 2)) : selected ? selected.x : snap(192 + (f.blocks.length % 3) * 288);
+      const y = pos ? snap(Math.max(0, pos.y - H / 2)) : selected ? selected.y + 160 : snap(48 + Math.floor(f.blocks.length / 3) * 160);
       const nextWires =
-        selected && kind !== 'tap' && !f.wires.some((w) => w.from === selected.id && w.port === 0)
+        !pos && selected && kind !== 'tap' && !f.wires.some((w) => w.from === selected.id && w.port === 0)
           ? [...f.wires, { from: selected.id, port: 0, to: newId }]
           : f.wires;
       return { blocks: [...f.blocks, { id: newId, kind, a: '', b: '', x, y }], wires: nextWires };
@@ -628,7 +722,11 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       if (kind === 'if') port = (vars[a] ?? '') === b ? 0 : 1;
       if (kind === 'api') port = b === 'error' ? 1 : 0;
       if (kind === 'set') vars[a] = b;
-      const line = `${KINDS[kind].name}: ${target}${kind === 'set' ? ` = ${b || '""'}` : ''}${kind === 'if' || kind === 'api' ? ` → ${KINDS[kind].outs[port]}` : ''}`;
+      if (kind === 'toggle') vars[a] = vars[a] === 'true' ? 'false' : 'true';
+      if (kind === 'inc') vars[a] = String((Number(vars[a]) || 0) + 1);
+      if (kind === 'dec') vars[a] = String((Number(vars[a]) || 0) - 1);
+      const tapSuffix = kind === 'tap' ? (b === 'onDoublePress' ? ' (2x)' : b === 'onLongPress' ? ' (Hold)' : '') : '';
+      const line = `${KINDS[kind].name}${tapSuffix}: ${target}${kind === 'set' || kind === 'toggle' || kind === 'inc' || kind === 'dec' ? ` = ${vars[a] ?? '""'}` : ''}${kind === 'if' || kind === 'api' ? ` → ${KINDS[kind].outs[port]}` : ''}`;
       const delay = kind === 'wait' ? Math.min(1400, Math.max(350, (Number(a) || 1) * 500)) : 520;
       steps.push({ block, line, delay });
       const next = flow.wires.find((w) => w.from === id && w.port === port);
@@ -698,8 +796,15 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const describeBlock = (block: Block) => {
     const def = KINDS[block.kind];
     const lookup = [...elements, ...screens, ...requests, ...variables].find((o) => o.value === block.a)?.label;
+    if (block.kind === 'tap') {
+      const mode = block.b === 'onDoublePress' ? '2x · ' : block.b === 'onLongPress' ? 'Hold · ' : '';
+      return `${mode}${lookup || 'Choose element'}`;
+    }
     if (block.kind === 'api') return lookup ? `${lookup} (${block.b === 'error' ? 'Error' : 'Success'})` : 'Select API request';
     if (block.kind === 'set') return lookup || block.a ? `${lookup ?? block.a} = ${block.b || '""'}` : 'Set variable';
+    if (block.kind === 'toggle') return lookup || block.a ? `Toggle ${lookup ?? block.a}` : 'Toggle variable';
+    if (block.kind === 'inc') return lookup || block.a ? `${lookup ?? block.a} + 1` : 'Increment variable';
+    if (block.kind === 'dec') return lookup || block.a ? `${lookup ?? block.a} - 1` : 'Decrement variable';
     if (block.kind === 'if') return lookup || block.a ? `If ${lookup ?? block.a} == ${block.b || '""'}` : 'Configure condition';
     if (block.kind === 'wait') return `Wait ${block.a || '1'}s`;
     if (block.kind === 'toast') return block.a || 'Enter message';
@@ -708,9 +813,12 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
 
   const selectedBlock = flow.blocks.find((b) => b.id === selectedBlockId) ?? null;
   const isElementPicker = selectedBlock ? KINDS[selectedBlock.kind].a === 'element' : false;
+  const isVarBlock = selectedBlock
+    ? ['set', 'if', 'toggle', 'inc', 'dec'].includes(selectedBlock.kind)
+    : false;
   const selectedOptions = selectedBlock
     ? selectedBlock.kind === 'tap' || KINDS[selectedBlock.kind].a === 'element'
-      ? (selectedBlock.kind === 'tap' ? tappableElements : elements)
+      ? elements
           .filter((el) => screenFilter === 'all' || el.screenId === screenFilter)
           .filter((el) => !elementQuery.trim() || el.label.toLowerCase().includes(elementQuery.trim().toLowerCase()))
           .map((el) => ({ value: el.value, label: screenFilter === 'all' ? el.label : el.shortLabel }))
@@ -718,7 +826,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
         ? screens
         : KINDS[selectedBlock.kind].a === 'request'
           ? requests
-          : (selectedBlock.kind === 'set' || selectedBlock.kind === 'if') && variables.length > 0
+          : isVarBlock && variables.length > 0
             ? variables
             : null
     : null;
@@ -920,8 +1028,13 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
                   <button
                     key={k}
                     type="button"
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('application/dhoop-flow-kind', k);
+                      e.dataTransfer.effectAllowed = 'copy';
+                    }}
                     onClick={() => add(k)}
-                    className="group relative flex flex-col items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] p-3 text-center transition hover:border-white/25 hover:bg-white/[0.1]"
+                    className="group relative flex cursor-grab flex-col items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] p-3 text-center transition hover:border-white/25 hover:bg-white/[0.1] active:cursor-grabbing"
                   >
                     <span className="absolute right-1.5 top-1.5 rounded-full bg-white/10 p-0.5 text-white/60 opacity-0 transition group-hover:opacity-100">
                       <Plus size={11} />
@@ -935,7 +1048,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
               })}
           </div>
           <p className="text-[11px] leading-relaxed text-white/50">
-            Click a tile to add it. Drag bottom dots to connect blocks.
+            Drag or click a tile to add it. Drag bottom dots to connect blocks.
           </p>
         </aside>
 
@@ -948,6 +1061,18 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
               'radial-gradient(circle, rgba(255, 255, 255, 0.18) 1.2px, transparent 1.2px), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.01) 4px, transparent 10px, rgba(0, 0, 0, 0.04) 16px, rgba(255, 255, 255, 0.02) 18px)',
             backgroundSize: `${22 * zoom}px ${22 * zoom}px, 18px 100%`,
             backgroundPosition: `${pan.x}px ${pan.y}px, 0 0`,
+          }}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes('application/dhoop-flow-kind')) {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
+            }
+          }}
+          onDrop={(e) => {
+            const droppedKind = e.dataTransfer.getData('application/dhoop-flow-kind') as Kind;
+            if (!droppedKind || !(droppedKind in KINDS)) return;
+            e.preventDefault();
+            add(droppedKind, toCanvas(e.clientX, e.clientY));
           }}
           onPointerDown={(e) => {
             if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.canvasLayer === 'true') {
@@ -1095,6 +1220,8 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
                   >
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-white/75">
                       {def.badge}
+                      {block.kind === 'tap' && block.b === 'onDoublePress' && ' · 2x'}
+                      {block.kind === 'tap' && block.b === 'onLongPress' && ' · Hold'}
                     </span>
                     <button
                       type="button"
@@ -1233,7 +1360,21 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
                     </div>
                   )}
 
-                  {selectedBlock.kind === 'api' ? (
+                  {selectedBlock.kind === 'tap' ? (
+                    <label className="block space-y-1.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Tap type</span>
+                      <select
+                        aria-label="Tap type"
+                        value={selectedBlock.b || 'onPress'}
+                        onChange={(e) => patch(selectedBlock.id, { b: e.target.value === 'onPress' ? '' : e.target.value })}
+                        className={fieldClass}
+                      >
+                        <option value="onPress">Single tap (1x)</option>
+                        <option value="onDoublePress">Double tap (2x · e.g. Like)</option>
+                        <option value="onLongPress">Long press (Hold)</option>
+                      </select>
+                    </label>
+                  ) : selectedBlock.kind === 'api' ? (
                     <div className="space-y-1.5">
                       <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Test simulation</span>
                       <button
@@ -1321,14 +1462,16 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
             : applyTestVisibility(currentScreen.root, testHidden)
           : null;
 
-        const handleTestTap = (event: MouseEvent<HTMLDivElement>) => {
+        const handleTestTap = (event: MouseEvent<HTMLDivElement>, trigger: 'onPress' | 'onDoublePress' = 'onPress') => {
           event.stopPropagation();
           const target = event.target instanceof Element ? event.target : null;
           const hit = target?.closest(`[id^="${EDITOR_ID_PREFIX}"]`);
           if (!hit) return;
           const tappedId = nodeIdFromDomId(hit.id);
           if (!tappedId) return;
-          const matchingTap = flow.blocks.find((b) => b.kind === 'tap' && b.a === tappedId);
+          const matchingTap = flow.blocks.find(
+            (b) => b.kind === 'tap' && b.a === tappedId && (b.b || 'onPress') === trigger,
+          );
           if (matchingTap) run(matchingTap.id);
         };
 
@@ -1362,8 +1505,8 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
                 )}
                 <span>
                   {isPick
-                    ? (pickHint ?? (pickingBlock?.kind === 'tap' ? 'Drag to move • Tap a Button or Pressable' : 'Drag to move • Tap any element'))
-                    : (activeBlock ? 'Running flow on screen...' : 'Drag to move • Tap wired buttons or Replay')}
+                    ? (pickHint ?? 'Drag to move • Tap any element')
+                    : (activeBlock ? 'Running flow on screen...' : 'Drag to move • Tap wired elements or Replay')}
                 </span>
                 {!isPick && (
                   <button
@@ -1404,7 +1547,8 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
                 <PhoneFrame width={viewportWidth} height={viewportHeight} deviceType={deviceType}>
                   <div
                     className="relative flex flex-1 cursor-pointer flex-col"
-                    onClick={isPick ? handleScreenElementClick : handleTestTap}
+                    onClick={isPick ? handleScreenElementClick : (e) => handleTestTap(e, 'onPress')}
+                    onDoubleClick={isPick ? undefined : (e) => handleTestTap(e, 'onDoublePress')}
                   >
                     {renderedRoot ? (
                       <NodeRenderer
