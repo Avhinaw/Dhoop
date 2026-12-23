@@ -3,6 +3,7 @@ import type { LogicAction, Node } from '@dhoop/schema';
 import { EDITOR_ID_PREFIX, NodeRenderer, nodeIdFromDomId } from '@dhoop/renderer';
 import {
   ArrowRightCircle,
+  Check,
   Clock,
   Eye,
   EyeOff,
@@ -11,8 +12,10 @@ import {
   LayoutGrid,
   MessageSquare,
   MousePointerClick,
+  Pencil,
   Play,
   Plus,
+  RefreshCw,
   Save,
   Search,
   Sliders,
@@ -30,6 +33,8 @@ type Category = 'all' | 'trigger' | 'logic' | 'action';
 type Block = { id: string; kind: Kind; x: number; y: number; a: string; b: string };
 type Wire = { from: string; port: number; to: string };
 type Flow = { blocks: Block[]; wires: Wire[] };
+type NamedFlow = { id: string; name: string; flow: Flow };
+type FlowCollection = { activeId: string; flows: NamedFlow[] };
 
 type KindMeta = {
   name: string;
@@ -146,6 +151,23 @@ const snap = (v: number) => Math.round(v / GRID) * GRID;
 const uid = () => Math.random().toString(36).slice(2, 8);
 const start = (): Flow => ({ blocks: [{ id: uid(), kind: 'tap', x: 192, y: 48, a: '', b: '' }], wires: [] });
 const walk = (node: Node): Node[] => [node, ...node.children.flatMap(walk)];
+const applyTestVisibility = (node: Node, hidden: Record<string, boolean>): Node => ({
+  ...node,
+  children: node.children
+    .filter((c) => !hidden[c.id])
+    .map((c) => applyTestVisibility(c, hidden)),
+});
+
+function actionToBlock(act: LogicAction, x: number, y: number): Block | null {
+  const bId = uid();
+  if (act.type === 'navigate') return { id: bId, kind: 'go', x, y, a: act.screenId ?? '', b: '' };
+  if (act.type === 'showMessage') return { id: bId, kind: 'toast', x, y, a: act.message ?? '', b: '' };
+  if (act.type === 'setVariable') return { id: bId, kind: 'set', x, y, a: act.variableId ?? '', b: String(act.value ?? '') };
+  if (act.type === 'wait') return { id: bId, kind: 'wait', x, y, a: String((act.delayMs ?? 1000) / 1000), b: '' };
+  if (act.type === 'setVisibility') return { id: bId, kind: act.visible === false ? 'hide' : 'show', x, y, a: act.targetNodeId ?? '', b: '' };
+  if (act.type === 'apiRequest') return { id: bId, kind: 'api', x, y, a: act.requestId ?? '', b: '' };
+  return null;
+}
 
 function importFromProject(project: ReturnType<typeof useEditorStore.getState>['project']): Flow {
   const blocks: Block[] = [];
@@ -153,29 +175,79 @@ function importFromProject(project: ReturnType<typeof useEditorStore.getState>['
   let col = 0;
   for (const screen of project.screens) {
     for (const node of walk(screen.root)) {
-      if ((node.type === 'Button' || node.type === 'Pressable') && node.actions && node.actions.length > 0) {
-        const tapId = uid();
-        const x = 64 + col * 304;
-        blocks.push({ id: tapId, kind: 'tap', x, y: 48, a: node.id, b: '' });
-        let prevId = tapId;
-        node.actions.forEach((act, idx) => {
-          const y = 48 + (idx + 1) * 160;
-          const bId = uid();
-          if (act.type === 'navigate') blocks.push({ id: bId, kind: 'go', x, y, a: act.screenId ?? '', b: '' });
-          else if (act.type === 'showMessage') blocks.push({ id: bId, kind: 'toast', x, y, a: act.message ?? '', b: '' });
-          else if (act.type === 'setVariable') blocks.push({ id: bId, kind: 'set', x, y, a: act.variableId ?? '', b: String(act.value ?? '') });
-          else if (act.type === 'wait') blocks.push({ id: bId, kind: 'wait', x, y, a: String((act.delayMs ?? 1000) / 1000), b: '' });
-          else if (act.type === 'setVisibility') blocks.push({ id: bId, kind: act.visible === false ? 'hide' : 'show', x, y, a: act.targetNodeId ?? '', b: '' });
-          else if (act.type === 'apiRequest') blocks.push({ id: bId, kind: 'api', x, y, a: act.requestId ?? '', b: '' });
-          else return;
-          wires.push({ from: prevId, port: 0, to: bId });
-          prevId = bId;
-        });
-        col += 1;
+      const actions = node.actions ?? [];
+      const navTarget = typeof node.props.navigateTo === 'string' && node.props.navigateTo ? node.props.navigateTo : '';
+      const behaviors = node.conditionalBehaviors ?? [];
+      const hasNavProp = Boolean(navTarget) && !actions.some((a) => a.type === 'navigate' && a.screenId === navTarget);
+      if (actions.length === 0 && !hasNavProp && behaviors.length === 0) continue;
+
+      const tapId = uid();
+      const x = 64 + col * 304;
+      blocks.push({ id: tapId, kind: 'tap', x, y: 48, a: node.id, b: '' });
+      let prevId = tapId;
+      let row = 1;
+
+      if (hasNavProp) {
+        const goId = uid();
+        blocks.push({ id: goId, kind: 'go', x, y: 48 + row * 160, a: navTarget, b: '' });
+        wires.push({ from: prevId, port: 0, to: goId });
+        prevId = goId;
+        row += 1;
       }
+
+      for (const act of actions) {
+        const blk = actionToBlock(act, x, 48 + row * 160);
+        if (!blk) continue;
+        blocks.push(blk);
+        wires.push({ from: prevId, port: 0, to: blk.id });
+        prevId = blk.id;
+        row += 1;
+      }
+
+      for (const beh of behaviors) {
+        const ifId = uid();
+        blocks.push({
+          id: ifId,
+          kind: 'if',
+          x,
+          y: 48 + row * 160,
+          a: beh.condition.path || beh.condition.requestId || 'response',
+          b: beh.condition.value ?? beh.condition.operator,
+        });
+        wires.push({ from: prevId, port: 0, to: ifId });
+        let branchPrev = ifId;
+        let branchRow = row + 1;
+        for (const act of beh.actions) {
+          const blk = actionToBlock(act, x, 48 + branchRow * 160);
+          if (!blk) continue;
+          blocks.push(blk);
+          wires.push({ from: branchPrev, port: 0, to: blk.id });
+          branchPrev = blk.id;
+          branchRow += 1;
+        }
+        prevId = ifId;
+        row = branchRow;
+      }
+
+      col += 1;
     }
   }
   return blocks.length > 0 ? { blocks, wires } : start();
+}
+
+function normalizeCollection(raw: unknown, project: ReturnType<typeof useEditorStore.getState>['project']): FlowCollection {
+  if (raw && typeof raw === 'object' && 'flows' in raw && Array.isArray((raw as FlowCollection).flows) && (raw as FlowCollection).flows.length > 0) {
+    const col = raw as FlowCollection;
+    const first = col.flows[0]!;
+    const activeExists = col.flows.some((f) => f.id === col.activeId);
+    return { activeId: activeExists ? col.activeId : first.id, flows: col.flows };
+  }
+  if (raw && typeof raw === 'object' && 'blocks' in raw && Array.isArray((raw as Flow).blocks)) {
+    const id = 'app-logic';
+    return { activeId: id, flows: [{ id, name: 'App Logic', flow: raw as Flow }] };
+  }
+  const id = 'app-logic';
+  return { activeId: id, flows: [{ id, name: 'App Logic', flow: importFromProject(project) }] };
 }
 
 export function FlowBuilder({ onClose }: { onClose: () => void }) {
@@ -185,15 +257,31 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const viewportWidth = useUiStore((s) => s.viewportWidth);
   const viewportHeight = useUiStore((s) => s.viewportHeight);
   const storageKey = `dhoop-flow:${project.name}`;
-  const [flow, setFlow] = useState<Flow>(() => {
+  const [collection, setCollection] = useState<FlowCollection>(() => {
     try {
-      if (project.flow) return project.flow as Flow;
+      if (project.flow) return normalizeCollection(project.flow, project);
       const saved = localStorage.getItem(storageKey);
-      return saved ? (JSON.parse(saved) as Flow) : importFromProject(project);
+      return normalizeCollection(saved ? JSON.parse(saved) : null, project);
     } catch {
-      return start();
+      return normalizeCollection(null, project);
     }
   });
+  const activeNamedFlow = collection.flows.find((f) => f.id === collection.activeId) ?? collection.flows[0];
+  const flow = activeNamedFlow?.flow ?? start();
+  const setFlow = (updater: Flow | ((prev: Flow) => Flow)) => {
+    setCollection((prev) => ({
+      ...prev,
+      flows: prev.flows.map((item) =>
+        item.id === prev.activeId
+          ? { ...item, flow: typeof updater === 'function' ? updater(item.flow) : updater }
+          : item,
+      ),
+    }));
+  };
+  const [creatingFlow, setCreatingFlow] = useState(false);
+  const [newFlowName, setNewFlowName] = useState('');
+  const [renamingFlow, setRenamingFlow] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
   const [category, setCategory] = useState<Category>('all');
   const [link, setLink] = useState<{ from: string; port: number; dragging: boolean } | null>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
@@ -212,6 +300,11 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const [log, setLog] = useState<string[]>([]);
   const [lit, setLit] = useState<string[]>([]);
   const [activeBlock, setActiveBlock] = useState<string | null>(null);
+  const [testingPhone, setTestingPhone] = useState(false);
+  const [testScreenId, setTestScreenId] = useState<string>(() => activeScreenId || project.screens[0]?.id || '');
+  const [testToast, setTestToast] = useState<string | null>(null);
+  const [testHidden, setTestHidden] = useState<Record<string, boolean>>({});
+  const [testHighlightId, setTestHighlightId] = useState<string | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const runTimerRef = useRef<number | null>(null);
 
@@ -221,11 +314,11 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(flow));
+      localStorage.setItem(storageKey, JSON.stringify(collection));
     } catch {
       /* storage unavailable */
     }
-  }, [flow, storageKey]);
+  }, [collection, storageKey]);
 
   const elements = project.screens.flatMap((s) =>
     walk(s.root).slice(1).map((n) => ({
@@ -275,61 +368,117 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const apply = () => {
     const { updateLogic, updateProjectFoundation } = useEditorStore.getState();
     const nodes = project.screens.flatMap((s) => walk(s.root));
-    const next = (id: string, port = 0) => flow.blocks.find((b) => b.id === flow.wires.find((w) => w.from === id && w.port === port)?.to);
     const notes: string[] = [];
 
-    const compileLinear = (startBlock: Block | undefined, seen: Set<string>): LogicAction[] => {
-      const result: LogicAction[] = [];
-      for (let b = startBlock; b && !seen.has(b.id); b = next(b.id)) {
-        seen.add(b.id);
-        const base = { id: `flow-${b.id}`, trigger: 'onPress' as const };
-        if (b.kind === 'go' && b.a) {
-          result.push({ ...base, type: 'navigate', screenId: b.a });
-        } else if (b.kind === 'toast') {
-          result.push({ ...base, type: 'showMessage', message: b.a || 'Done' });
-        } else if (b.kind === 'set' && b.a) {
-          result.push({ ...base, type: 'setVariable', variableId: b.a, value: b.b });
-        } else if (b.kind === 'wait') {
-          const seconds = Math.max(0, Number(b.a) || 1);
-          result.push({ ...base, type: 'wait', delayMs: Math.round(seconds * 1000) });
-        } else if ((b.kind === 'show' || b.kind === 'hide') && b.a) {
-          result.push({ ...base, type: 'setVisibility', targetNodeId: b.a, visible: b.kind === 'show' });
-        } else if (b.kind === 'api' && b.a) {
-          const ok = next(b.id, 0);
-          const fail = next(b.id, 1);
-          result.push({
-            ...base,
-            type: 'apiRequest',
-            requestId: b.a,
-            ...(ok?.kind === 'go' && ok.a ? { screenId: ok.a } : {}),
-            ...(fail?.kind === 'toast' ? { message: fail.a || 'Request failed' } : {}),
-          });
-          break;
-        } else if (b.kind === 'if') {
-          const yesActions = compileLinear(next(b.id, 0), new Set(seen));
-          result.push(...yesActions);
-          break;
-        } else {
-          notes.push(`Skipped incomplete "${KINDS[b.kind].name}" block.`);
-          break;
-        }
-      }
-      return result;
-    };
+    for (const named of collection.flows) {
+      const f = named.flow;
+      const next = (id: string, port = 0) => f.blocks.find((b) => b.id === f.wires.find((w) => w.from === id && w.port === port)?.to);
 
-    flow.blocks.filter((b) => b.kind === 'tap').forEach((tap) => {
-      const node = nodes.find((n) => n.id === tap.a);
-      if (!node || (node.type !== 'Button' && node.type !== 'Pressable')) {
-        return void notes.push('Not saved: "When tapped" needs a Button or Pressable.');
-      }
-      const seen = new Set<string>();
-      const actions = compileLinear(next(tap.id), seen);
-      if (node.props.navigateTo) notes.push('This element also has its own "navigate to" setting. Clear it to avoid a double jump.');
-      const result = updateLogic(node.id, actions, node.conditionalBehaviors ?? []);
-      notes.push(result.ok ? `Saved ${actions.length} action(s) to ${node.type}.` : result.error);
-    });
-    const saved = updateProjectFoundation({ flow });
+      const compileLinear = (startBlock: Block | undefined, seen: Set<string>): LogicAction[] => {
+        const result: LogicAction[] = [];
+        for (let b = startBlock; b && !seen.has(b.id); b = next(b.id)) {
+          seen.add(b.id);
+          const base = { id: `flow-${b.id}`, trigger: 'onPress' as const };
+          if (b.kind === 'go' && b.a) {
+            result.push({ ...base, type: 'navigate', screenId: b.a });
+          } else if (b.kind === 'toast') {
+            result.push({ ...base, type: 'showMessage', message: b.a || 'Done' });
+          } else if (b.kind === 'set' && b.a) {
+            result.push({ ...base, type: 'setVariable', variableId: b.a, value: b.b });
+          } else if (b.kind === 'wait') {
+            const seconds = Math.max(0, Number(b.a) || 1);
+            result.push({ ...base, type: 'wait', delayMs: Math.round(seconds * 1000) });
+          } else if ((b.kind === 'show' || b.kind === 'hide') && b.a) {
+            result.push({ ...base, type: 'setVisibility', targetNodeId: b.a, visible: b.kind === 'show' });
+          } else if (b.kind === 'api' && b.a) {
+            const ok = next(b.id, 0);
+            const fail = next(b.id, 1);
+            result.push({
+              ...base,
+              type: 'apiRequest',
+              requestId: b.a,
+              ...(ok?.kind === 'go' && ok.a ? { screenId: ok.a } : {}),
+              ...(fail?.kind === 'toast' ? { message: fail.a || 'Request failed' } : {}),
+            });
+            break;
+          } else if (b.kind === 'if') {
+            const yesActions = compileLinear(next(b.id, 0), new Set(seen));
+            result.push(...yesActions);
+            break;
+          } else {
+            notes.push(`[${named.name}] Skipped incomplete "${KINDS[b.kind].name}" block.`);
+            break;
+          }
+        }
+        return result;
+      };
+
+      f.blocks.filter((b) => b.kind === 'tap').forEach((tap) => {
+        const node = nodes.find((n) => n.id === tap.a);
+        if (!node || (node.type !== 'Button' && node.type !== 'Pressable')) {
+          return void notes.push(`[${named.name}] Not saved: "When tapped" needs a Button or Pressable.`);
+        }
+        const seen = new Set<string>();
+        const actions = compileLinear(next(tap.id), seen);
+        if (node.props.navigateTo) notes.push(`[${named.name}] Element also has its own "navigate to" setting.`);
+        const result = updateLogic(node.id, actions, node.conditionalBehaviors ?? []);
+        notes.push(result.ok ? `[${named.name}] Saved ${actions.length} action(s) to ${node.type}.` : result.error);
+      });
+    }
+
+    const saved = updateProjectFoundation({ flow: collection });
     setLog(saved.ok ? notes : [...notes, saved.error]);
+  };
+
+  const createNamedFlow = () => {
+    const trimmed = newFlowName.trim();
+    if (!trimmed) return;
+    const id = `flow-${uid()}`;
+    const fresh = start();
+    setCollection((prev) => ({
+      activeId: id,
+      flows: [...prev.flows, { id, name: trimmed, flow: fresh }],
+    }));
+    setSelectedBlockId(fresh.blocks[0]?.id ?? null);
+    setSelectedWire(null);
+    setLit([]);
+    setLog([]);
+    setCreatingFlow(false);
+    setNewFlowName('');
+  };
+
+  const commitRenameFlow = () => {
+    const trimmed = renameDraft.trim();
+    if (trimmed) {
+      setCollection((prev) => ({
+        ...prev,
+        flows: prev.flows.map((f) => (f.id === prev.activeId ? { ...f, name: trimmed } : f)),
+      }));
+    }
+    setRenamingFlow(false);
+  };
+
+  const deleteActiveFlow = () => {
+    if (collection.flows.length <= 1) return;
+    setCollection((prev) => {
+      const remaining = prev.flows.filter((f) => f.id !== prev.activeId);
+      const nextActive = remaining[0];
+      if (!nextActive) return prev;
+      setSelectedBlockId(nextActive.flow.blocks[0]?.id ?? null);
+      return { activeId: nextActive.id, flows: remaining };
+    });
+    setSelectedWire(null);
+    setLit([]);
+    setLog([]);
+  };
+
+  const syncFromApp = () => {
+    const imported = importFromProject(project);
+    setFlow(imported);
+    setSelectedBlockId(imported.blocks[0]?.id ?? null);
+    setSelectedWire(null);
+    setLit([]);
+    setLog([`Synced ${imported.blocks.length} block(s) from app logic.`]);
   };
 
   const patch = (id: string, change: Partial<Block>) =>
@@ -446,19 +595,30 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const run = () => {
+  const stopTest = () => {
+    if (runTimerRef.current !== null) {
+      window.clearTimeout(runTimerRef.current);
+      runTimerRef.current = null;
+    }
+    setTestingPhone(false);
+    setActiveBlock(null);
+    setTestToast(null);
+    setTestHighlightId(null);
+  };
+
+  const run = (onlyTapBlockId?: string) => {
     if (runTimerRef.current !== null) {
       window.clearTimeout(runTimerRef.current);
       runTimerRef.current = null;
     }
     const vars: Record<string, string> = {};
-    const steps: Array<{ id: string; line: string; delay: number }> = [];
+    const steps: Array<{ block: Block; line: string; delay: number }> = [];
     const seen: string[] = [];
     const visit = (id: string) => {
       const block = flow.blocks.find((b) => b.id === id);
       if (!block) return;
       if (seen.includes(id)) {
-        steps.push({ id, line: 'Stopped: the flow loops back on itself.', delay: 250 });
+        steps.push({ block, line: 'Stopped: the flow loops back on itself.', delay: 300 });
         return;
       }
       seen.push(id);
@@ -469,30 +629,62 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       if (kind === 'api') port = b === 'error' ? 1 : 0;
       if (kind === 'set') vars[a] = b;
       const line = `${KINDS[kind].name}: ${target}${kind === 'set' ? ` = ${b || '""'}` : ''}${kind === 'if' || kind === 'api' ? ` → ${KINDS[kind].outs[port]}` : ''}`;
-      const delay = kind === 'wait' ? Math.min(1200, Math.max(250, (Number(a) || 1) * 400)) : 320;
-      steps.push({ id, line, delay });
+      const delay = kind === 'wait' ? Math.min(1400, Math.max(350, (Number(a) || 1) * 500)) : 520;
+      steps.push({ block, line, delay });
       const next = flow.wires.find((w) => w.from === id && w.port === port);
       if (next) visit(next.to);
     };
-    flow.blocks.filter((b) => b.kind === 'tap').forEach((b) => visit(b.id));
+    const roots = onlyTapBlockId
+      ? flow.blocks.filter((b) => b.id === onlyTapBlockId)
+      : flow.blocks.filter((b) => b.kind === 'tap');
+    roots.forEach((b) => visit(b.id));
     if (steps.length === 0) {
       setLog(['Add a "When tapped" block to test run.']);
       setLit([]);
       setActiveBlock(null);
       return;
     }
+
+    const firstTap = roots[0];
+    const firstEl = firstTap ? elements.find((el) => el.value === firstTap.a) : undefined;
+    setTestScreenId(firstEl?.screenId ?? (activeScreenId || project.screens[0]?.id || ''));
+    setTestHidden({});
+    setTestToast(null);
+    setTestHighlightId(null);
+    setTestingPhone(true);
     setLog([]);
     setLit([]);
+
     const advance = (idx: number) => {
       const step = steps[idx];
       if (!step) {
         setActiveBlock(null);
+        setTestHighlightId(null);
         return;
       }
-      setActiveBlock(step.id);
-      setLit((prev) => (prev.includes(step.id) ? prev : [...prev, step.id]));
-      setLog((prev) => [...prev, step.line]);
-      runTimerRef.current = window.setTimeout(() => advance(idx + 1), step.delay);
+      const { block, line, delay } = step;
+      setActiveBlock(block.id);
+      setLit((prev) => (prev.includes(block.id) ? prev : [...prev, block.id]));
+      setLog((prev) => [...prev, line]);
+
+      if (block.kind === 'tap' && block.a) {
+        const el = elements.find((item) => item.value === block.a);
+        if (el) setTestScreenId(el.screenId);
+        setTestHighlightId(block.a);
+      } else {
+        setTestHighlightId(null);
+      }
+      if (block.kind === 'go' && block.a) {
+        setTestScreenId(block.a);
+      } else if (block.kind === 'show' && block.a) {
+        setTestHidden((h) => ({ ...h, [block.a]: false }));
+      } else if (block.kind === 'hide' && block.a) {
+        setTestHidden((h) => ({ ...h, [block.a]: true }));
+      } else if (block.kind === 'toast') {
+        setTestToast(block.a || 'Done');
+      }
+
+      runTimerRef.current = window.setTimeout(() => advance(idx + 1), delay);
     };
     advance(0);
   };
@@ -551,6 +743,8 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
           if (pickingForBlockId) {
             setPickingForBlockId(null);
             setPickHint(null);
+          } else if (testingPhone) {
+            stopTest();
           } else if (link) {
             setLink(null);
             setCursor(null);
@@ -580,12 +774,109 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
           <span className="text-white/55">Logic Flow</span>
           <span className="text-white/35">/</span>
           <strong className="font-semibold text-white">{project.name}</strong>
+          <span className="text-white/35">/</span>
+          {renamingFlow ? (
+            <form
+              className="flex items-center gap-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                commitRenameFlow();
+              }}
+            >
+              <input
+                aria-label="Flow name"
+                autoFocus
+                value={renameDraft}
+                onChange={(e) => setRenameDraft(e.target.value)}
+                onBlur={commitRenameFlow}
+                className="w-36 rounded-lg border border-orange-400/60 bg-[#161214] px-2 py-1 text-xs text-white focus:outline-none"
+              />
+              <button type="submit" aria-label="Save flow name" className="rounded p-1 text-emerald-300 hover:bg-white/10">
+                <Check size={13} />
+              </button>
+            </form>
+          ) : (
+            <div className="flex items-center gap-1">
+              <select
+                aria-label="Select automation flow"
+                value={collection.activeId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  const target = collection.flows.find((f) => f.id === nextId);
+                  setCollection((prev) => ({ ...prev, activeId: nextId }));
+                  setSelectedBlockId(target?.flow.blocks[0]?.id ?? null);
+                  setSelectedWire(null);
+                  setLit([]);
+                  setLog([]);
+                }}
+                className="rounded-lg border border-white/15 bg-[#161214]/90 px-2.5 py-1 text-xs font-medium text-white focus:border-orange-400 focus:outline-none"
+              >
+                {collection.flows.map((f) => (
+                  <option key={f.id} value={f.id}>{f.name}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                aria-label="Rename flow"
+                title="Rename flow"
+                className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+                onClick={() => {
+                  setRenameDraft(activeNamedFlow?.name ?? 'Flow');
+                  setRenamingFlow(true);
+                }}
+              >
+                <Pencil size={12} />
+              </button>
+              {collection.flows.length > 1 && (
+                <button
+                  type="button"
+                  aria-label="Delete flow"
+                  title="Delete flow"
+                  className="rounded-lg p-1.5 text-rose-300/75 hover:bg-rose-500/15 hover:text-rose-200"
+                  onClick={deleteActiveFlow}
+                >
+                  <Trash2 size={12} />
+                </button>
+              )}
+            </div>
+          )}
+          {creatingFlow ? (
+            <form
+              className="flex items-center gap-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                createNamedFlow();
+              }}
+            >
+              <input
+                aria-label="New flow name"
+                autoFocus
+                placeholder="e.g. Login Flow"
+                value={newFlowName}
+                onChange={(e) => setNewFlowName(e.target.value)}
+                className="w-36 rounded-lg border border-orange-400/60 bg-[#161214] px-2 py-1 text-xs text-white placeholder:text-white/40 focus:outline-none"
+              />
+              <button type="submit" className="rounded-full bg-orange-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-orange-500">
+                Create
+              </button>
+              <button type="button" onClick={() => { setCreatingFlow(false); setNewFlowName(''); }} className="rounded p-1 text-white/60 hover:text-white">
+                <X size={12} />
+              </button>
+            </form>
+          ) : (
+            <button type="button" className={pill} onClick={() => setCreatingFlow(true)}>
+              <Plus size={13} /> New Flow
+            </button>
+          )}
         </div>
         <span className="flex-1" />
+        <button type="button" className={pill} onClick={syncFromApp} title="Pull all existing app actions, navigation & conditions into this flow">
+          <RefreshCw size={13} /> Sync from app
+        </button>
         <button type="button" className={pill} onClick={autoLayout}>
           <LayoutGrid size={13} /> Auto-layout
         </button>
-        <button type="button" className={pill} onClick={run}>
+        <button type="button" className={pill} onClick={() => run()}>
           <Play size={13} /> Test Flow
         </button>
         <button
@@ -1019,77 +1310,124 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
         </aside>
       </div>
 
-      {/* Draggable Floating Phone Picker directly above Logic Flow (no background dimming) */}
-      {pickingBlock && (
-        <div className="pointer-events-none fixed inset-0 z-[110] flex items-center justify-center p-4">
-          <div
-            className="pointer-events-auto flex flex-col items-center gap-2"
-            style={{ transform: `translate(${phonePos.x}px, ${phonePos.y}px)` }}
-          >
-            <div
-              className="flex cursor-move touch-none select-none items-center gap-2 rounded-full border border-white/20 bg-[#1c1719]/90 px-3 py-1 text-xs text-white shadow-lg backdrop-blur-md"
-              onPointerDown={(e) => {
-                if ((e.target as HTMLElement).closest('button, select')) return;
-                e.currentTarget.setPointerCapture(e.pointerId);
-                setPhoneDrag({ startX: e.clientX, startY: e.clientY, origX: phonePos.x, origY: phonePos.y });
-              }}
-              onPointerMove={(e) => {
-                if (!phoneDrag) return;
-                setPhonePos({
-                  x: phoneDrag.origX + (e.clientX - phoneDrag.startX),
-                  y: phoneDrag.origY + (e.clientY - phoneDrag.startY),
-                });
-              }}
-              onPointerUp={() => setPhoneDrag(null)}
-              onPointerCancel={() => setPhoneDrag(null)}
-            >
-              <MousePointerClick size={14} className="shrink-0 text-orange-400" />
-              <span>{pickHint ?? (pickingBlock.kind === 'tap' ? 'Drag to move • Tap a Button or Pressable' : 'Drag to move • Tap any element')}</span>
-              {project.screens.length > 1 && (
-                <select
-                  aria-label="Screen to pick from"
-                  value={pickingScreenId}
-                  onChange={(e) => setPickingScreenId(e.target.value)}
-                  className="rounded-full border border-white/15 bg-black/40 px-2 py-0.5 text-[11px] text-white focus:outline-none"
-                >
-                  {project.screens.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-              )}
-              <button
-                type="button"
-                aria-label="Close screen picker"
-                onClick={() => { setPickingForBlockId(null); setPickHint(null); }}
-                className="rounded-full p-0.5 text-white/70 hover:bg-white/15 hover:text-white"
-              >
-                <X size={13} />
-              </button>
-            </div>
+      {/* Draggable Floating Phone (Pick from screen OR Live Test Flow) */}
+      {(pickingBlock || testingPhone) && (() => {
+        const isPick = Boolean(pickingBlock);
+        const currentScreenId = isPick ? pickingScreenId : testScreenId;
+        const currentScreen = project.screens.find((s) => s.id === currentScreenId) ?? project.screens[0];
+        const renderedRoot = currentScreen
+          ? isPick
+            ? currentScreen.root
+            : applyTestVisibility(currentScreen.root, testHidden)
+          : null;
 
+        const handleTestTap = (event: MouseEvent<HTMLDivElement>) => {
+          event.stopPropagation();
+          const target = event.target instanceof Element ? event.target : null;
+          const hit = target?.closest(`[id^="${EDITOR_ID_PREFIX}"]`);
+          if (!hit) return;
+          const tappedId = nodeIdFromDomId(hit.id);
+          if (!tappedId) return;
+          const matchingTap = flow.blocks.find((b) => b.kind === 'tap' && b.a === tappedId);
+          if (matchingTap) run(matchingTap.id);
+        };
+
+        return (
+          <div className="pointer-events-none fixed inset-0 z-[110] flex items-center justify-center p-4">
             <div
-              className="origin-top"
-              style={{
-                transform: 'scale(0.72)',
-                marginBottom: `-${Math.round(viewportHeight * 0.28)}px`,
-              }}
+              className="pointer-events-auto flex flex-col items-center gap-2"
+              style={{ transform: `translate(${phonePos.x}px, ${phonePos.y}px)` }}
             >
-              <PhoneFrame width={viewportWidth} height={viewportHeight} deviceType={deviceType}>
-                <div className="flex flex-1 cursor-pointer flex-col" onClick={handleScreenElementClick}>
-                  {pickingScreen ? (
-                    <NodeRenderer
-                      node={pickingScreen.root}
-                      editor={{ selectedId: pickingBlock.a || null }}
-                      theme="light"
-                      root
-                    />
-                  ) : (
-                    <p>No screens</p>
-                  )}
-                </div>
-              </PhoneFrame>
+              <div
+                className="flex cursor-move touch-none select-none items-center gap-2 rounded-full border border-white/20 bg-[#1c1719]/90 px-3 py-1 text-xs text-white shadow-lg backdrop-blur-md"
+                onPointerDown={(e) => {
+                  if ((e.target as HTMLElement).closest('button, select')) return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  setPhoneDrag({ startX: e.clientX, startY: e.clientY, origX: phonePos.x, origY: phonePos.y });
+                }}
+                onPointerMove={(e) => {
+                  if (!phoneDrag) return;
+                  setPhonePos({
+                    x: phoneDrag.origX + (e.clientX - phoneDrag.startX),
+                    y: phoneDrag.origY + (e.clientY - phoneDrag.startY),
+                  });
+                }}
+                onPointerUp={() => setPhoneDrag(null)}
+                onPointerCancel={() => setPhoneDrag(null)}
+              >
+                {isPick ? (
+                  <MousePointerClick size={14} className="shrink-0 text-orange-400" />
+                ) : (
+                  <Play size={13} className="shrink-0 text-lime-300" />
+                )}
+                <span>
+                  {isPick
+                    ? (pickHint ?? (pickingBlock?.kind === 'tap' ? 'Drag to move • Tap a Button or Pressable' : 'Drag to move • Tap any element'))
+                    : (activeBlock ? 'Running flow on screen...' : 'Drag to move • Tap wired buttons or Replay')}
+                </span>
+                {!isPick && (
+                  <button
+                    type="button"
+                    onClick={() => run()}
+                    className="rounded-full border border-lime-300/40 bg-lime-400/15 px-2 py-0.5 text-[11px] font-medium text-lime-200 hover:bg-lime-400/25"
+                  >
+                    Replay
+                  </button>
+                )}
+                {project.screens.length > 1 && (
+                  <select
+                    aria-label="Screen preview"
+                    value={currentScreenId}
+                    onChange={(e) => (isPick ? setPickingScreenId(e.target.value) : setTestScreenId(e.target.value))}
+                    className="rounded-full border border-white/15 bg-black/40 px-2 py-0.5 text-[11px] text-white focus:outline-none"
+                  >
+                    {project.screens.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  aria-label="Close phone preview"
+                  onClick={() => (isPick ? (setPickingForBlockId(null), setPickHint(null)) : stopTest())}
+                  className="rounded-full p-0.5 text-white/70 hover:bg-white/15 hover:text-white"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+
+              <div
+                className="relative origin-top"
+                style={{
+                  transform: 'scale(0.72)',
+                  marginBottom: `-${Math.round(viewportHeight * 0.28)}px`,
+                }}
+              >
+                <PhoneFrame width={viewportWidth} height={viewportHeight} deviceType={deviceType}>
+                  <div
+                    className="relative flex flex-1 cursor-pointer flex-col"
+                    onClick={isPick ? handleScreenElementClick : handleTestTap}
+                  >
+                    {renderedRoot ? (
+                      <NodeRenderer
+                        node={renderedRoot}
+                        editor={{ selectedId: isPick ? (pickingBlock?.a || null) : testHighlightId }}
+                        theme="light"
+                        root
+                      />
+                    ) : (
+                      <p>No screens</p>
+                    )}
+                    {!isPick && testToast && (
+                      <div className="pointer-events-none absolute inset-x-4 bottom-6 z-20 rounded-xl bg-stone-900/95 px-3 py-2 text-center text-xs font-medium text-white shadow-lg">
+                        {testToast}
+                      </div>
+                    )}
+                  </div>
+                </PhoneFrame>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
