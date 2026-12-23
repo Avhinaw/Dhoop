@@ -86,6 +86,10 @@ function logicActionStatement(action: LogicAction): string | null {
   }
   if (action.type === 'goBack') return `navigate('__back');`;
   if (action.type === 'openUrl' && action.url) return `/* openUrl: ${JSON.stringify(action.url)} */`;
+  if (action.type === 'dataOp' && action.variableId) {
+    const outKey = JSON.stringify(action.targetVariableId || action.variableId);
+    return `/* dataOp(${action.operation ?? 'concat'}): ${outKey} */`;
+  }
   return null;
 }
 

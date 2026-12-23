@@ -56,6 +56,7 @@ export const logicActionTypeSchema = z.enum([
   'setStyle',
   'goBack',
   'openUrl',
+  'dataOp',
 ]);
 export type LogicActionType = z.infer<typeof logicActionTypeSchema>;
 
@@ -75,6 +76,8 @@ export const logicActionSchema = z.object({
   url: z.string().max(1000).optional(),
   property: z.string().min(1).optional(),
   targetVariableId: z.string().min(1).optional(),
+  operation: z.string().min(1).optional(),
+  argument: z.string().optional(),
 }).strict();
 export type LogicAction = z.infer<typeof logicActionSchema>;
 

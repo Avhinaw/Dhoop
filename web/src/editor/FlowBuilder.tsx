@@ -86,6 +86,7 @@ type Kind =
   | 'arrayRemove'
   | 'objGet'
   | 'objSet'
+  | 'dataOp'
   | 'toast'
   | 'wait';
 
@@ -478,6 +479,17 @@ const KINDS: Record<Kind, KindMeta> = {
     accent: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
     ring: 'border-amber-400/60',
   },
+  dataOp: {
+    name: 'Operation',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Variable',
+    b: 'Operation',
+    icon: Sparkles,
+    accent: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30',
+    ring: 'border-indigo-400/60',
+  },
   toggle: {
     name: 'Toggle state',
     badge: 'Logic',
@@ -624,6 +636,198 @@ const evalPair = (expr: string, vars: Record<string, string>): boolean => {
   return (vars[k] ?? '') === v;
 };
 
+type DataOpCategory = 'String' | 'Number' | 'Array' | 'Object' | 'Date';
+type DataOpSpec = { cat: DataOpCategory; op: string; arg: string; target: string };
+
+const DATA_OP_CATALOG: Record<DataOpCategory, readonly { id: string; label: string; argHint?: string }[]> = {
+  String: [
+    { id: 'concat', label: 'Concatenate', argHint: 'Text to append' },
+    { id: 'split', label: 'Split', argHint: 'Separator (e.g. ,)' },
+    { id: 'replace', label: 'Replace', argHint: 'old->new' },
+    { id: 'trim', label: 'Trim' },
+    { id: 'upper', label: 'Convert to uppercase' },
+    { id: 'lower', label: 'Convert to lowercase' },
+    { id: 'indexOf', label: 'Find substring', argHint: 'Substring to find' },
+  ],
+  Number: [
+    { id: 'add', label: 'Add', argHint: 'Number to add' },
+    { id: 'subtract', label: 'Subtract', argHint: 'Number to subtract' },
+    { id: 'multiply', label: 'Multiply', argHint: 'Multiplier' },
+    { id: 'divide', label: 'Divide', argHint: 'Divisor' },
+    { id: 'modulo', label: 'Modulo', argHint: 'Divisor' },
+    { id: 'round', label: 'Round', argHint: 'Decimals (default 0)' },
+    { id: 'min', label: 'Min', argHint: 'Compare number' },
+    { id: 'max', label: 'Max', argHint: 'Compare number' },
+    { id: 'percent', label: 'Percentage', argHint: 'Total (or %)' },
+  ],
+  Array: [
+    { id: 'map', label: 'Map', argHint: 'Property or prefix' },
+    { id: 'filter', label: 'Filter', argHint: 'Match text' },
+    { id: 'find', label: 'Find', argHint: 'Match text' },
+    { id: 'sort', label: 'Sort', argHint: 'asc or desc' },
+    { id: 'reduce', label: 'Reduce (Sum/Join)', argHint: 'sum or join' },
+    { id: 'length', label: 'Length' },
+    { id: 'includes', label: 'Includes', argHint: 'Value to check' },
+    { id: 'reverse', label: 'Reverse' },
+    { id: 'unique', label: 'Unique' },
+  ],
+  Object: [
+    { id: 'merge', label: 'Merge objects', argHint: 'JSON object' },
+    { id: 'getKey', label: 'Get key', argHint: 'Key name' },
+    { id: 'setKey', label: 'Set key', argHint: 'key:value' },
+    { id: 'removeKey', label: 'Remove key', argHint: 'Key name' },
+    { id: 'getKeys', label: 'Get keys' },
+    { id: 'toJson', label: 'Convert to JSON' },
+  ],
+  Date: [
+    { id: 'now', label: 'Get current date' },
+    { id: 'addDays', label: 'Add days', argHint: 'Days (e.g. 7)' },
+    { id: 'subDays', label: 'Subtract days', argHint: 'Days (e.g. 7)' },
+    { id: 'compareDates', label: 'Compare dates', argHint: 'Other ISO date' },
+    { id: 'formatDate', label: 'Format date', argHint: 'short, iso, or time' },
+    { id: 'diffDays', label: 'Calculate date difference', argHint: 'Other ISO date' },
+  ],
+};
+
+const parseDataOpSpec = (raw: string): DataOpSpec => {
+  if (raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as Partial<DataOpSpec>;
+      const cat = parsed.cat && parsed.cat in DATA_OP_CATALOG ? parsed.cat : 'String';
+      return {
+        cat,
+        op: parsed.op || DATA_OP_CATALOG[cat][0]!.id,
+        arg: parsed.arg ?? '',
+        target: parsed.target ?? '',
+      };
+    } catch {
+      /* fallback */
+    }
+  }
+  return { cat: 'String', op: 'concat', arg: '', target: '' };
+};
+
+const evaluateDataOp = (spec: DataOpSpec, rawInput: string): string => {
+  const { cat, op, arg } = spec;
+  if (cat === 'String') {
+    if (op === 'concat') return `${rawInput}${arg}`;
+    if (op === 'split') return JSON.stringify(rawInput.split(arg || ','));
+    if (op === 'replace') {
+      const [from, to = ''] = arg.split('->');
+      return from ? rawInput.split(from).join(to) : rawInput;
+    }
+    if (op === 'trim') return rawInput.trim();
+    if (op === 'upper') return rawInput.toUpperCase();
+    if (op === 'lower') return rawInput.toLowerCase();
+    if (op === 'indexOf') return String(rawInput.indexOf(arg));
+  }
+  if (cat === 'Number') {
+    const n = Number(rawInput) || 0;
+    const m = Number(arg) || 0;
+    if (op === 'add') return String(n + m);
+    if (op === 'subtract') return String(n - m);
+    if (op === 'multiply') return String(n * m);
+    if (op === 'divide') return m === 0 ? '0' : String(n / m);
+    if (op === 'modulo') return m === 0 ? '0' : String(n % m);
+    if (op === 'round') {
+      const d = Math.max(0, Math.min(6, Math.round(m)));
+      return n.toFixed(d);
+    }
+    if (op === 'min') return String(Math.min(n, m));
+    if (op === 'max') return String(Math.max(n, m));
+    if (op === 'percent') return m === 0 ? '0' : String((n / m) * 100);
+  }
+  if (cat === 'Array') {
+    let arr: unknown[] = [];
+    try {
+      const parsed = JSON.parse(rawInput || '[]');
+      if (Array.isArray(parsed)) arr = parsed;
+    } catch {
+      arr = rawInput ? rawInput.split(',').map((s) => s.trim()) : [];
+    }
+    if (op === 'length') return String(arr.length);
+    if (op === 'includes') return String(arr.some((x) => String(x) === arg));
+    if (op === 'reverse') return JSON.stringify([...arr].reverse());
+    if (op === 'unique') return JSON.stringify([...new Set(arr.map((x) => JSON.stringify(x)))].map((x) => JSON.parse(x)));
+    if (op === 'sort') return JSON.stringify([...arr].sort((a, b) => (arg === 'desc' ? String(b).localeCompare(String(a)) : String(a).localeCompare(String(b)))));
+    if (op === 'filter') return JSON.stringify(arr.filter((x) => String(x).toLowerCase().includes(arg.toLowerCase())));
+    if (op === 'find') {
+      const found = arr.find((x) => String(x).toLowerCase().includes(arg.toLowerCase()));
+      return found === undefined ? '' : typeof found === 'string' ? found : JSON.stringify(found);
+    }
+    if (op === 'map') {
+      return JSON.stringify(
+        arr.map((x) => (x && typeof x === 'object' && arg ? (x as Record<string, unknown>)[arg] : `${arg}${String(x)}`)),
+      );
+    }
+    if (op === 'reduce') {
+      if (arg === 'join') return arr.map(String).join(', ');
+      return String(arr.reduce<number>((sum, x) => sum + (Number(x) || 0), 0));
+    }
+  }
+  if (cat === 'Object') {
+    let obj: Record<string, unknown> = {};
+    try {
+      const parsed = JSON.parse(rawInput || '{}');
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) obj = parsed as Record<string, unknown>;
+    } catch {
+      /* empty */
+    }
+    if (op === 'getKey') return String(obj[arg] ?? '');
+    if (op === 'setKey') {
+      const idx = arg.indexOf(':');
+      const k = idx === -1 ? arg : arg.slice(0, idx).trim();
+      const v = idx === -1 ? '' : arg.slice(idx + 1).trim();
+      return JSON.stringify({ ...obj, [k]: v });
+    }
+    if (op === 'removeKey') {
+      const copy = { ...obj };
+      delete copy[arg];
+      return JSON.stringify(copy);
+    }
+    if (op === 'getKeys') return JSON.stringify(Object.keys(obj));
+    if (op === 'merge') {
+      try {
+        const other = JSON.parse(arg || '{}');
+        if (other && typeof other === 'object') return JSON.stringify({ ...obj, ...(other as Record<string, unknown>) });
+      } catch {
+        /* ignore */
+      }
+      return JSON.stringify(obj);
+    }
+    if (op === 'toJson') return JSON.stringify(obj, null, 2);
+  }
+  if (cat === 'Date') {
+    const base = rawInput ? new Date(rawInput) : new Date();
+    const valid = Number.isNaN(base.getTime()) ? new Date() : base;
+    if (op === 'now') return new Date().toISOString();
+    if (op === 'addDays') {
+      const d = new Date(valid);
+      d.setDate(d.getDate() + (Number(arg) || 0));
+      return d.toISOString();
+    }
+    if (op === 'subDays') {
+      const d = new Date(valid);
+      d.setDate(d.getDate() - (Number(arg) || 0));
+      return d.toISOString();
+    }
+    if (op === 'compareDates') {
+      const other = new Date(arg || Date.now());
+      return valid.getTime() === other.getTime() ? 'same' : valid.getTime() > other.getTime() ? 'after' : 'before';
+    }
+    if (op === 'formatDate') {
+      if (arg === 'iso') return valid.toISOString().slice(0, 10);
+      if (arg === 'time') return valid.toLocaleTimeString();
+      return valid.toLocaleDateString();
+    }
+    if (op === 'diffDays') {
+      const other = new Date(arg || Date.now());
+      return String(Math.round((valid.getTime() - other.getTime()) / (1000 * 60 * 60 * 24)));
+    }
+  }
+  return rawInput;
+};
+
 const applyTestVisuals = (
   node: Node,
   hidden: Record<string, boolean>,
@@ -656,6 +860,7 @@ function actionToBlock(act: LogicAction, x: number, y: number): Block | null {
   if (act.type === 'removeFromArray') return { id: bId, kind: 'arrayRemove', x, y, a: act.variableId ?? '', b: String(act.value ?? '') };
   if (act.type === 'getObjectProperty') return { id: bId, kind: 'objGet', x, y, a: act.variableId ?? '', b: `${act.property ?? ''}:${act.targetVariableId ?? ''}` };
   if (act.type === 'setObjectProperty') return { id: bId, kind: 'objSet', x, y, a: act.variableId ?? '', b: `${act.property ?? ''}:${String(act.value ?? '')}` };
+  if (act.type === 'dataOp') return { id: bId, kind: 'dataOp', x, y, a: act.variableId ?? '', b: JSON.stringify({ cat: 'String', op: act.operation ?? 'concat', arg: act.argument ?? '', target: act.targetVariableId ?? '' }) };
   if (act.type === 'toggleVariable') return { id: bId, kind: 'toggle', x, y, a: act.variableId ?? '', b: '' };
   if (act.type === 'incrementVariable') return { id: bId, kind: 'inc', x, y, a: act.variableId ?? '', b: '' };
   if (act.type === 'decrementVariable') return { id: bId, kind: 'dec', x, y, a: act.variableId ?? '', b: '' };
@@ -979,6 +1184,16 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
             const prop = idx === -1 ? b.b : b.b.slice(0, idx);
             const val = idx === -1 ? '' : b.b.slice(idx + 1);
             result.push({ ...base, type: 'setObjectProperty', variableId: b.a, ...(prop ? { property: prop } : {}), value: val });
+          } else if (b.kind === 'dataOp' && b.a) {
+            const spec = parseDataOpSpec(b.b);
+            result.push({
+              ...base,
+              type: 'dataOp',
+              variableId: b.a,
+              operation: `${spec.cat}.${spec.op}`,
+              argument: spec.arg,
+              ...(spec.target ? { targetVariableId: spec.target } : {}),
+            });
           } else if (b.kind === 'toggle' && b.a) {
             result.push({ ...base, type: 'toggleVariable', variableId: b.a });
           } else if (b.kind === 'inc' && b.a) {
@@ -1338,9 +1553,15 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       if (kind === 'toggle') vars[a] = vars[a] === 'true' ? 'false' : 'true';
       if (kind === 'inc') vars[a] = String((Number(vars[a]) || 0) + 1);
       if (kind === 'dec') vars[a] = String((Number(vars[a]) || 0) - 1);
+      if (kind === 'dataOp') {
+        const spec = parseDataOpSpec(b);
+        const outKey = spec.target || a;
+        vars[outKey] = evaluateDataOp(spec, vars[a] ?? '');
+      }
       const tapSuffix = kind === 'tap' ? (b === 'onDoublePress' ? ' (2x)' : b === 'onLongPress' ? ' (Hold)' : '') : '';
-      const hasVarOut = ['set', 'createVar', 'updateVar', 'toggle', 'inc', 'dec', 'arrayPush', 'arrayRemove', 'objSet'].includes(kind);
-      const line = `${KINDS[kind].name}${tapSuffix}: ${target}${hasVarOut ? ` = ${vars[a] ?? '""'}` : ''}${kind === 'if' || kind === 'elseIf' || kind === 'switchCase' || kind === 'andGate' || kind === 'orGate' || kind === 'notGate' || kind === 'api' ? ` → ${KINDS[kind].outs[port]}` : ''}`;
+      const hasVarOut = ['set', 'createVar', 'updateVar', 'toggle', 'inc', 'dec', 'arrayPush', 'arrayRemove', 'objSet', 'dataOp'].includes(kind);
+      const dataOpOutKey = kind === 'dataOp' ? (parseDataOpSpec(b).target || a) : a;
+      const line = `${KINDS[kind].name}${tapSuffix}: ${target}${hasVarOut ? ` = ${vars[dataOpOutKey] ?? '""'}` : ''}${kind === 'if' || kind === 'elseIf' || kind === 'switchCase' || kind === 'andGate' || kind === 'orGate' || kind === 'notGate' || kind === 'api' ? ` → ${KINDS[kind].outs[port]}` : ''}`;
       const delay = kind === 'wait' ? Math.min(1400, Math.max(350, (Number(a) || 1) * 500)) : 520;
       steps.push({ block, line, delay });
       const nextWires = flow.wires.filter((w) => w.from === id && w.port === port);
@@ -1478,6 +1699,11 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
     if (block.kind === 'network') return 'Online / offline change';
     if (block.kind === 'timer') return `Every ${block.a || '5'}s`;
     if (block.kind === 'permission') return block.a || 'Camera / Location / etc.';
+    if (block.kind === 'dataOp') {
+      const spec = parseDataOpSpec(block.b);
+      const opLabel = DATA_OP_CATALOG[spec.cat].find((o) => o.id === spec.op)?.label ?? spec.op;
+      return `${spec.cat}: ${opLabel}`;
+    }
     if (block.kind === 'wait') return `Wait ${block.a || '1'}s`;
     if (block.kind === 'toast') return block.a || 'Enter message';
     return lookup || `Choose ${def.a ?? 'target'}`;
@@ -1486,7 +1712,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const selectedBlock = flow.blocks.find((b) => b.id === selectedBlockId) ?? null;
   const isElementPicker = selectedBlock ? KINDS[selectedBlock.kind].a === 'element' : false;
   const isVarBlock = selectedBlock
-    ? ['set', 'getVar', 'updateVar', 'deleteVar', 'arrayPush', 'arrayRemove', 'objGet', 'objSet', 'if', 'elseIf', 'switchCase', 'notGate', 'toggle', 'inc', 'dec', 'varChange'].includes(selectedBlock.kind)
+    ? ['set', 'getVar', 'updateVar', 'deleteVar', 'arrayPush', 'arrayRemove', 'objGet', 'objSet', 'dataOp', 'if', 'elseIf', 'switchCase', 'notGate', 'toggle', 'inc', 'dec', 'varChange'].includes(selectedBlock.kind)
     : false;
   const selectedOptions = selectedBlock
     ? selectedBlock.kind === 'tap' || KINDS[selectedBlock.kind].a === 'element'
@@ -2136,6 +2362,78 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
                             return { ok: true };
                           }}
                         />
+                      </div>
+                    );
+                  })() : selectedBlock.kind === 'dataOp' ? (() => {
+                    const spec = parseDataOpSpec(selectedBlock.b);
+                    const ops = DATA_OP_CATALOG[spec.cat];
+                    const currentOp = ops.find((o) => o.id === spec.op) ?? ops[0]!;
+                    const updateOp = (next: Partial<DataOpSpec>) =>
+                      patch(selectedBlock.id, { b: JSON.stringify({ ...spec, ...next }) });
+                    return (
+                      <div className="space-y-2.5">
+                        <div className="space-y-1.5">
+                          <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/55">Category</span>
+                          <div className="grid grid-cols-5 gap-1 rounded-xl bg-black/25 p-1 text-[10px] font-medium">
+                            {(['String', 'Number', 'Array', 'Object', 'Date'] as DataOpCategory[]).map((cat) => (
+                              <button
+                                key={cat}
+                                type="button"
+                                onClick={() => updateOp({ cat, op: DATA_OP_CATALOG[cat][0]!.id })}
+                                className={`rounded-lg py-1 transition ${spec.cat === cat ? 'bg-white/15 text-white shadow-sm' : 'text-white/55 hover:text-white/85'}`}
+                              >
+                                {cat}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <label className="block space-y-1.5">
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Operation</span>
+                          <select
+                            aria-label="Data operation"
+                            value={spec.op}
+                            onChange={(e) => updateOp({ op: e.target.value })}
+                            className={fieldClass}
+                          >
+                            {ops.map((o) => (
+                              <option key={o.id} value={o.id}>{o.label}</option>
+                            ))}
+                          </select>
+                        </label>
+                        {currentOp.argHint && (
+                          <label className="block space-y-1.5">
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Argument / Value</span>
+                            <input
+                              aria-label="Operation argument"
+                              placeholder={currentOp.argHint}
+                              value={spec.arg}
+                              onChange={(e) => updateOp({ arg: e.target.value })}
+                              className={fieldClass}
+                            />
+                          </label>
+                        )}
+                        <label className="block space-y-1.5">
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Store result in (optional)</span>
+                          {variables.length > 0 ? (
+                            <select
+                              aria-label="Store result variable"
+                              value={spec.target}
+                              onChange={(e) => updateOp({ target: e.target.value })}
+                              className={fieldClass}
+                            >
+                              <option value="">Same variable (in-place)</option>
+                              {variables.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
+                            </select>
+                          ) : (
+                            <input
+                              aria-label="Store result variable"
+                              placeholder="Target variable name..."
+                              value={spec.target}
+                              onChange={(e) => updateOp({ target: e.target.value })}
+                              className={fieldClass}
+                            />
+                          )}
+                        </label>
                       </div>
                     );
                   })() : selectedBlock.kind === 'if' || selectedBlock.kind === 'elseIf' ? (() => {
