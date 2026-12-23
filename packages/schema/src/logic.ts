@@ -39,9 +39,17 @@ export const logicActionTypeSchema = z.enum([
   'navigate',
   'apiRequest',
   'setVariable',
+  'createVariable',
+  'getVariable',
+  'updateVariable',
+  'deleteVariable',
   'toggleVariable',
   'incrementVariable',
   'decrementVariable',
+  'appendToArray',
+  'removeFromArray',
+  'getObjectProperty',
+  'setObjectProperty',
   'showMessage',
   'wait',
   'setVisibility',
@@ -65,6 +73,8 @@ export const logicActionSchema = z.object({
   visible: z.boolean().optional(),
   styleProp: z.string().min(1).optional(),
   url: z.string().max(1000).optional(),
+  property: z.string().min(1).optional(),
+  targetVariableId: z.string().min(1).optional(),
 }).strict();
 export type LogicAction = z.infer<typeof logicActionSchema>;
 

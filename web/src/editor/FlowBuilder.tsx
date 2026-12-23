@@ -59,7 +59,35 @@ type TriggerKind =
   | 'visibilityEvent'
   | 'permission'
   | 'network';
-type Kind = TriggerKind | 'if' | 'elseIf' | 'switchCase' | 'andGate' | 'orGate' | 'notGate' | 'api' | 'show' | 'hide' | 'style' | 'go' | 'back' | 'openUrl' | 'set' | 'toggle' | 'inc' | 'dec' | 'toast' | 'wait';
+type Kind =
+  | TriggerKind
+  | 'if'
+  | 'elseIf'
+  | 'switchCase'
+  | 'andGate'
+  | 'orGate'
+  | 'notGate'
+  | 'api'
+  | 'show'
+  | 'hide'
+  | 'style'
+  | 'go'
+  | 'back'
+  | 'openUrl'
+  | 'createVar'
+  | 'set'
+  | 'getVar'
+  | 'updateVar'
+  | 'deleteVar'
+  | 'toggle'
+  | 'inc'
+  | 'dec'
+  | 'arrayPush'
+  | 'arrayRemove'
+  | 'objGet'
+  | 'objSet'
+  | 'toast'
+  | 'wait';
 
 const TRIGGER_TO_SCHEMA: Record<TriggerKind, LogicAction['trigger']> = {
   tap: 'onPress',
@@ -363,6 +391,93 @@ const KINDS: Record<Kind, KindMeta> = {
     accent: 'bg-pink-500/20 text-pink-300 border-pink-400/30',
     ring: 'border-pink-400/60',
   },
+  createVar: {
+    name: 'Create variable',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Name',
+    b: 'Initial value',
+    icon: Plus,
+    accent: 'bg-pink-500/20 text-pink-300 border-pink-400/30',
+    ring: 'border-pink-400/60',
+  },
+  getVar: {
+    name: 'Get variable',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Variable',
+    b: 'Store as',
+    icon: Search,
+    accent: 'bg-pink-500/20 text-pink-300 border-pink-400/30',
+    ring: 'border-pink-400/60',
+  },
+  updateVar: {
+    name: 'Update variable',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Variable',
+    b: 'New value',
+    icon: Pencil,
+    accent: 'bg-pink-500/20 text-pink-300 border-pink-400/30',
+    ring: 'border-pink-400/60',
+  },
+  deleteVar: {
+    name: 'Delete variable',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Variable',
+    icon: Trash2,
+    accent: 'bg-rose-500/20 text-rose-300 border-rose-400/30',
+    ring: 'border-rose-400/60',
+  },
+  arrayPush: {
+    name: 'Append to array',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Variable',
+    b: 'Item value',
+    icon: ListChecks,
+    accent: 'bg-teal-500/20 text-teal-300 border-teal-400/30',
+    ring: 'border-teal-400/60',
+  },
+  arrayRemove: {
+    name: 'Remove from array',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Variable',
+    b: 'Item / Index',
+    icon: Minus,
+    accent: 'bg-teal-500/20 text-teal-300 border-teal-400/30',
+    ring: 'border-teal-400/60',
+  },
+  objGet: {
+    name: 'Get object prop',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Variable',
+    b: 'prop:targetVar',
+    icon: Search,
+    accent: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
+    ring: 'border-amber-400/60',
+  },
+  objSet: {
+    name: 'Set object prop',
+    badge: 'Logic',
+    category: 'logic',
+    outs: ['Then'],
+    a: 'Variable',
+    b: 'prop:value',
+    icon: Sliders,
+    accent: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
+    ring: 'border-amber-400/60',
+  },
   toggle: {
     name: 'Toggle state',
     badge: 'Logic',
@@ -533,6 +648,14 @@ function actionToBlock(act: LogicAction, x: number, y: number): Block | null {
   if (act.type === 'navigate') return { id: bId, kind: 'go', x, y, a: act.screenId ?? '', b: '' };
   if (act.type === 'showMessage') return { id: bId, kind: 'toast', x, y, a: act.message ?? '', b: '' };
   if (act.type === 'setVariable') return { id: bId, kind: 'set', x, y, a: act.variableId ?? '', b: String(act.value ?? '') };
+  if (act.type === 'createVariable') return { id: bId, kind: 'createVar', x, y, a: act.variableId ?? '', b: String(act.value ?? '') };
+  if (act.type === 'getVariable') return { id: bId, kind: 'getVar', x, y, a: act.variableId ?? '', b: act.targetVariableId ?? '' };
+  if (act.type === 'updateVariable') return { id: bId, kind: 'updateVar', x, y, a: act.variableId ?? '', b: String(act.value ?? '') };
+  if (act.type === 'deleteVariable') return { id: bId, kind: 'deleteVar', x, y, a: act.variableId ?? '', b: '' };
+  if (act.type === 'appendToArray') return { id: bId, kind: 'arrayPush', x, y, a: act.variableId ?? '', b: String(act.value ?? '') };
+  if (act.type === 'removeFromArray') return { id: bId, kind: 'arrayRemove', x, y, a: act.variableId ?? '', b: String(act.value ?? '') };
+  if (act.type === 'getObjectProperty') return { id: bId, kind: 'objGet', x, y, a: act.variableId ?? '', b: `${act.property ?? ''}:${act.targetVariableId ?? ''}` };
+  if (act.type === 'setObjectProperty') return { id: bId, kind: 'objSet', x, y, a: act.variableId ?? '', b: `${act.property ?? ''}:${String(act.value ?? '')}` };
   if (act.type === 'toggleVariable') return { id: bId, kind: 'toggle', x, y, a: act.variableId ?? '', b: '' };
   if (act.type === 'incrementVariable') return { id: bId, kind: 'inc', x, y, a: act.variableId ?? '', b: '' };
   if (act.type === 'decrementVariable') return { id: bId, kind: 'dec', x, y, a: act.variableId ?? '', b: '' };
@@ -836,6 +959,26 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
             result.push({ ...base, type: 'showMessage', message: b.a || 'Done' });
           } else if (b.kind === 'set' && b.a) {
             result.push({ ...base, type: 'setVariable', variableId: b.a, value: b.b });
+          } else if (b.kind === 'createVar' && b.a) {
+            result.push({ ...base, type: 'createVariable', variableId: b.a, value: b.b });
+          } else if (b.kind === 'getVar' && b.a) {
+            result.push({ ...base, type: 'getVariable', variableId: b.a, ...(b.b ? { targetVariableId: b.b } : {}) });
+          } else if (b.kind === 'updateVar' && b.a) {
+            result.push({ ...base, type: 'updateVariable', variableId: b.a, value: b.b });
+          } else if (b.kind === 'deleteVar' && b.a) {
+            result.push({ ...base, type: 'deleteVariable', variableId: b.a });
+          } else if (b.kind === 'arrayPush' && b.a) {
+            result.push({ ...base, type: 'appendToArray', variableId: b.a, value: b.b });
+          } else if (b.kind === 'arrayRemove' && b.a) {
+            result.push({ ...base, type: 'removeFromArray', variableId: b.a, value: b.b });
+          } else if (b.kind === 'objGet' && b.a) {
+            const [prop, targetVar] = b.b.split(':');
+            result.push({ ...base, type: 'getObjectProperty', variableId: b.a, ...(prop ? { property: prop } : {}), ...(targetVar ? { targetVariableId: targetVar } : {}) });
+          } else if (b.kind === 'objSet' && b.a) {
+            const idx = b.b.indexOf(':');
+            const prop = idx === -1 ? b.b : b.b.slice(0, idx);
+            const val = idx === -1 ? '' : b.b.slice(idx + 1);
+            result.push({ ...base, type: 'setObjectProperty', variableId: b.a, ...(prop ? { property: prop } : {}), value: val });
           } else if (b.kind === 'toggle' && b.a) {
             result.push({ ...base, type: 'toggleVariable', variableId: b.a });
           } else if (b.kind === 'inc' && b.a) {
@@ -1153,12 +1296,51 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       if (kind === 'orGate') port = evalPair(a, vars) || evalPair(b, vars) ? 0 : 1;
       if (kind === 'notGate') port = !evalPair(a, vars) ? 0 : 1;
       if (kind === 'api') port = b === 'error' ? 1 : 0;
-      if (kind === 'set') vars[a] = b;
+      if (kind === 'set' || kind === 'createVar' || kind === 'updateVar') vars[a] = b;
+      if (kind === 'deleteVar') delete vars[a];
+      if (kind === 'getVar' && b) vars[b] = vars[a] ?? '';
+      if (kind === 'arrayPush') {
+        try {
+          const arr = JSON.parse(vars[a] || '[]');
+          vars[a] = JSON.stringify(Array.isArray(arr) ? [...arr, b] : [b]);
+        } catch {
+          vars[a] = JSON.stringify([b]);
+        }
+      }
+      if (kind === 'arrayRemove') {
+        try {
+          const arr = JSON.parse(vars[a] || '[]');
+          if (Array.isArray(arr)) vars[a] = JSON.stringify(arr.filter((item, idx) => String(item) !== b && String(idx) !== b));
+        } catch {
+          /* ignore */
+        }
+      }
+      if (kind === 'objSet') {
+        const idx = b.indexOf(':');
+        const prop = idx === -1 ? b : b.slice(0, idx);
+        const val = idx === -1 ? '' : b.slice(idx + 1);
+        try {
+          const obj = JSON.parse(vars[a] || '{}');
+          vars[a] = JSON.stringify(obj && typeof obj === 'object' ? { ...obj, [prop]: val } : { [prop]: val });
+        } catch {
+          vars[a] = JSON.stringify({ [prop]: val });
+        }
+      }
+      if (kind === 'objGet') {
+        const [prop, targetVar] = b.split(':');
+        try {
+          const obj = JSON.parse(vars[a] || '{}');
+          if (targetVar && prop) vars[targetVar] = String((obj as Record<string, unknown>)[prop] ?? '');
+        } catch {
+          /* ignore */
+        }
+      }
       if (kind === 'toggle') vars[a] = vars[a] === 'true' ? 'false' : 'true';
       if (kind === 'inc') vars[a] = String((Number(vars[a]) || 0) + 1);
       if (kind === 'dec') vars[a] = String((Number(vars[a]) || 0) - 1);
       const tapSuffix = kind === 'tap' ? (b === 'onDoublePress' ? ' (2x)' : b === 'onLongPress' ? ' (Hold)' : '') : '';
-      const line = `${KINDS[kind].name}${tapSuffix}: ${target}${kind === 'set' || kind === 'toggle' || kind === 'inc' || kind === 'dec' ? ` = ${vars[a] ?? '""'}` : ''}${kind === 'if' || kind === 'api' ? ` → ${KINDS[kind].outs[port]}` : ''}`;
+      const hasVarOut = ['set', 'createVar', 'updateVar', 'toggle', 'inc', 'dec', 'arrayPush', 'arrayRemove', 'objSet'].includes(kind);
+      const line = `${KINDS[kind].name}${tapSuffix}: ${target}${hasVarOut ? ` = ${vars[a] ?? '""'}` : ''}${kind === 'if' || kind === 'elseIf' || kind === 'switchCase' || kind === 'andGate' || kind === 'orGate' || kind === 'notGate' || kind === 'api' ? ` → ${KINDS[kind].outs[port]}` : ''}`;
       const delay = kind === 'wait' ? Math.min(1400, Math.max(350, (Number(a) || 1) * 500)) : 520;
       steps.push({ block, line, delay });
       const nextWires = flow.wires.filter((w) => w.from === id && w.port === port);
@@ -1269,6 +1451,14 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       return lookup ? `${lookup} · ${spec.prop}: ${spec.value}` : `Set ${spec.prop}: ${spec.value}`;
     }
     if (block.kind === 'set') return lookup || block.a ? `${lookup ?? block.a} = ${block.b || '""'}` : 'Set variable';
+    if (block.kind === 'createVar') return block.a ? `New ${block.a} = ${block.b || '""'}` : 'Create variable';
+    if (block.kind === 'getVar') return lookup || block.a ? `Get ${lookup ?? block.a}${block.b ? ` → ${block.b}` : ''}` : 'Get variable';
+    if (block.kind === 'updateVar') return lookup || block.a ? `Update ${lookup ?? block.a} = ${block.b || '""'}` : 'Update variable';
+    if (block.kind === 'deleteVar') return lookup || block.a ? `Delete ${lookup ?? block.a}` : 'Delete variable';
+    if (block.kind === 'arrayPush') return lookup || block.a ? `Push "${block.b || ''}" → ${lookup ?? block.a}` : 'Append to array';
+    if (block.kind === 'arrayRemove') return lookup || block.a ? `Remove "${block.b || ''}" ← ${lookup ?? block.a}` : 'Remove from array';
+    if (block.kind === 'objGet') return lookup || block.a ? `${lookup ?? block.a}.${block.b || 'prop'}` : 'Get object property';
+    if (block.kind === 'objSet') return lookup || block.a ? `${lookup ?? block.a}.${block.b || 'prop:val'}` : 'Set object property';
     if (block.kind === 'toggle') return lookup || block.a ? `Toggle ${lookup ?? block.a}` : 'Toggle variable';
     if (block.kind === 'inc') return lookup || block.a ? `${lookup ?? block.a} + 1` : 'Increment variable';
     if (block.kind === 'dec') return lookup || block.a ? `${lookup ?? block.a} - 1` : 'Decrement variable';
@@ -1296,7 +1486,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const selectedBlock = flow.blocks.find((b) => b.id === selectedBlockId) ?? null;
   const isElementPicker = selectedBlock ? KINDS[selectedBlock.kind].a === 'element' : false;
   const isVarBlock = selectedBlock
-    ? ['set', 'if', 'elseIf', 'switchCase', 'notGate', 'toggle', 'inc', 'dec', 'varChange'].includes(selectedBlock.kind)
+    ? ['set', 'getVar', 'updateVar', 'deleteVar', 'arrayPush', 'arrayRemove', 'objGet', 'objSet', 'if', 'elseIf', 'switchCase', 'notGate', 'toggle', 'inc', 'dec', 'varChange'].includes(selectedBlock.kind)
     : false;
   const selectedOptions = selectedBlock
     ? selectedBlock.kind === 'tap' || KINDS[selectedBlock.kind].a === 'element'

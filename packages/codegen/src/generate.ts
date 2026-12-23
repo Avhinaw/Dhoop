@@ -41,7 +41,31 @@ function logicActionStatement(action: LogicAction): string | null {
     const failure = action.message ? `Alert.alert(${JSON.stringify(action.message)});` : '';
     return `void ${run}.then((ok) => { if (ok) { ${success} } else { ${failure} } });`;
   }
-  if (action.type === 'setVariable' && action.variableId) return `setInputValue(${JSON.stringify(action.variableId)}, ${JSON.stringify(String(action.value ?? ''))});`;
+  if ((action.type === 'setVariable' || action.type === 'createVariable' || action.type === 'updateVariable') && action.variableId) {
+    return `setInputValue(${JSON.stringify(action.variableId)}, ${JSON.stringify(String(action.value ?? ''))});`;
+  }
+  if (action.type === 'deleteVariable' && action.variableId) {
+    return `setInputValue(${JSON.stringify(action.variableId)}, '');`;
+  }
+  if (action.type === 'getVariable' && action.variableId && action.targetVariableId) {
+    return `setInputValue(${JSON.stringify(action.targetVariableId)}, String(inputValues[${JSON.stringify(action.variableId)}] ?? ''));`;
+  }
+  if (action.type === 'appendToArray' && action.variableId) {
+    const key = JSON.stringify(action.variableId);
+    return `setInputValue(${key}, JSON.stringify([...JSON.parse(inputValues[${key}] || '[]'), ${JSON.stringify(action.value ?? '')}]));`;
+  }
+  if (action.type === 'removeFromArray' && action.variableId) {
+    const key = JSON.stringify(action.variableId);
+    return `setInputValue(${key}, JSON.stringify((JSON.parse(inputValues[${key}] || '[]') as unknown[]).filter((item) => String(item) !== ${JSON.stringify(String(action.value ?? ''))})));`;
+  }
+  if (action.type === 'setObjectProperty' && action.variableId && action.property) {
+    const key = JSON.stringify(action.variableId);
+    return `setInputValue(${key}, JSON.stringify({ ...JSON.parse(inputValues[${key}] || '{}'), ${JSON.stringify(action.property)}: ${JSON.stringify(action.value ?? '')} }));`;
+  }
+  if (action.type === 'getObjectProperty' && action.variableId && action.property && action.targetVariableId) {
+    const key = JSON.stringify(action.variableId);
+    return `setInputValue(${JSON.stringify(action.targetVariableId)}, String((JSON.parse(inputValues[${key}] || '{}') as Record<string, unknown>)[${JSON.stringify(action.property)}] ?? ''));`;
+  }
   if (action.type === 'toggleVariable' && action.variableId) {
     const key = JSON.stringify(action.variableId);
     return `setInputValue(${key}, String(inputValues[${key}] !== 'true'));`;
