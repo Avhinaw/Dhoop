@@ -14,7 +14,25 @@ const logicConditionSchema = z.object({
 }).strict();
 type LogicCondition = z.infer<typeof logicConditionSchema>;
 
-export const logicTriggerSchema = z.enum(['onPress', 'onDoublePress', 'onLongPress', 'onLoad', 'onChange', 'onFocus', 'onSubmit']);
+export const logicTriggerSchema = z.enum([
+  'onPress',
+  'onDoublePress',
+  'onLongPress',
+  'onLoad',
+  'onChange',
+  'onFocus',
+  'onSubmit',
+  'onAppLaunch',
+  'onItemSelect',
+  'onApiResponse',
+  'onTimer',
+  'onNotification',
+  'onVariableChange',
+  'onNavigate',
+  'onVisibilityChange',
+  'onPermissionChange',
+  'onNetworkChange',
+]);
 export type LogicTrigger = z.infer<typeof logicTriggerSchema>;
 
 export const logicActionTypeSchema = z.enum([
@@ -28,6 +46,8 @@ export const logicActionTypeSchema = z.enum([
   'wait',
   'setVisibility',
   'setStyle',
+  'goBack',
+  'openUrl',
 ]);
 export type LogicActionType = z.infer<typeof logicActionTypeSchema>;
 
@@ -44,6 +64,7 @@ export const logicActionSchema = z.object({
   targetNodeId: z.string().min(1).optional(),
   visible: z.boolean().optional(),
   styleProp: z.string().min(1).optional(),
+  url: z.string().max(1000).optional(),
 }).strict();
 export type LogicAction = z.infer<typeof logicActionSchema>;
 

@@ -57,6 +57,11 @@ function logicActionStatement(action: LogicAction): string | null {
   if (action.type === 'setVisibility' && action.targetNodeId) {
     return `setInputValue(${JSON.stringify(`__visible:${action.targetNodeId}`)}, ${JSON.stringify(String(action.visible ?? true))});`;
   }
+  if (action.type === 'setStyle' && action.targetNodeId) {
+    return `setInputValue(${JSON.stringify(`__style:${action.targetNodeId}:${action.styleProp ?? 'color'}`)}, ${JSON.stringify(typeof action.value === 'string' ? action.value : JSON.stringify(action.value ?? ''))});`;
+  }
+  if (action.type === 'goBack') return `navigate('__back');`;
+  if (action.type === 'openUrl' && action.url) return `/* openUrl: ${JSON.stringify(action.url)} */`;
   return null;
 }
 
