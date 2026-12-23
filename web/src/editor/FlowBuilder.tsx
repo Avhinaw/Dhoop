@@ -1133,6 +1133,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiAutoApply, setAiAutoApply] = useState(true);
+  const [aiMessages, setAiMessages] = useState<Array<{ id: string; role: 'user' | 'assistant'; content: string }>>([]);
   const canvasRef = useRef<HTMLDivElement>(null);
   const runTimerRef = useRef<number | null>(null);
 
@@ -1366,6 +1367,9 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
 
     setAiError(null);
     setAiLoading(true);
+    const history = aiMessages.slice(-8).map((m) => ({ role: m.role, content: m.content }));
+    setAiMessages((prev) => [...prev, { id: uid(), role: 'user', content: trimmed }]);
+    setAiPrompt('');
     try {
       const response = await generateAiFlow({
         prompt: trimmed,
@@ -1390,6 +1394,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
           method: r.method,
           url: r.url,
         })),
+        history,
       });
 
       const nextFlow: Flow = {
@@ -1423,8 +1428,14 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
       } else {
         setLog([`AI: ${response.summary}`]);
       }
-      setAiPrompt('');
-      setAiOpen(false);
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          id: uid(),
+          role: 'assistant',
+          content: `${response.summary} (${nextFlow.blocks.length} blocks${aiAutoApply ? ', applied to app' : ''})`,
+        },
+      ]);
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Failed to generate flow.');
     } finally {
@@ -2139,59 +2150,6 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
         </button>
       </header>
 
-      {aiOpen && (
-        <section className="rounded-2xl border border-orange-400/35 bg-[#1c1719]/95 px-4 py-3 shadow-xl">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-orange-200">
-              <Sparkles size={14} className="text-orange-400" />
-              <span>AI Logic Flow Assistant</span>
-              <span className="font-normal text-white/50">
-                Describe triggers, conditions, API calls, variables, or navigation
-              </span>
-            </div>
-            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-white/75">
-              <input
-                type="checkbox"
-                checked={aiAutoApply}
-                onChange={(e) => setAiAutoApply(e.target.checked)}
-                className="accent-orange-500"
-              />
-              Auto-update app on generate
-            </label>
-          </div>
-          <form
-            className="mt-2.5 flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void handleAiGenerateFlow();
-            }}
-          >
-            <input
-              aria-label="AI logic flow prompt"
-              autoFocus
-              value={aiPrompt}
-              onChange={(e) => setAiPrompt(e.target.value)}
-              placeholder="e.g. When the Sign In button is tapped, run login API; on success navigate to Home, on error show toast"
-              disabled={aiLoading}
-              className="flex-1 rounded-xl border border-white/15 bg-[#130f11] px-3 py-2 text-xs text-white placeholder:text-white/40 focus:border-orange-400 focus:outline-none disabled:opacity-60"
-            />
-            <button
-              type="submit"
-              disabled={aiLoading || !aiPrompt.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-orange-500 disabled:opacity-50"
-            >
-              {aiLoading ? <LoaderCircle size={13} className="animate-spin" /> : <Wand2 size={13} />}
-              {aiLoading ? 'Generating...' : 'Generate Flow'}
-            </button>
-          </form>
-          {aiError && (
-            <p role="alert" className="mt-2 rounded-lg border border-rose-400/30 bg-rose-500/15 px-3 py-1.5 text-xs text-rose-200">
-              {aiError}
-            </p>
-          )}
-        </section>
-      )}
-
       {/* 3-Pane Studio */}
       <div className="flex min-h-0 flex-1 gap-3">
         {/* Left Node Palette */}
@@ -2475,7 +2433,8 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
-        {/* Right Setup Inspector */}
+        {/* Right Sidebar: Setup Inspector or AI Flow */}
+        {!aiOpen && (
         <aside className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-[#1c1719]/85 p-4 shadow-xl">
           {selectedBlock ? (() => {
             const def = KINDS[selectedBlock.kind];
@@ -2913,6 +2872,139 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
             </div>
           )}
         </aside>
+        )}
+
+        {aiOpen && (
+          <aside
+            aria-label="AI Flow Sidebar"
+            className="flex w-80 shrink-0 flex-col overflow-hidden rounded-2xl border border-orange-400/35 bg-[#1c1719]/95 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Sparkles size={14} className="text-orange-400" />
+                <span className="text-xs font-semibold text-white">AI Logic Flow</span>
+              </div>
+              <div className="flex items-center gap-1">
+                {aiMessages.length > 0 && (
+                  <button
+                    type="button"
+                    title="Clear conversation"
+                    onClick={() => {
+                      setAiMessages([]);
+                      setAiError(null);
+                    }}
+                    className="rounded-lg p-1 text-white/50 hover:bg-white/10 hover:text-white"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Close AI Flow sidebar"
+                  onClick={() => setAiOpen(false)}
+                  className="rounded-lg p-1 text-white/60 hover:bg-white/10 hover:text-white"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
+              {aiMessages.length === 0 ? (
+                <div className="space-y-2">
+                  <p className="text-[11px] leading-relaxed text-white/60">
+                    Describe the automation or logic you want. AI will wire triggers, conditions, API calls, variables, and navigation into this flow.
+                  </p>
+                  <div className="space-y-1.5 pt-1">
+                    {[
+                      'When the primary button is tapped, show a confirmation toast and navigate to the next screen',
+                      'On screen load, call the API request; on success show the content, on error show a toast',
+                      'Toggle a variable when tapped and update element visibility based on it',
+                    ].map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() => void handleAiGenerateFlow(suggestion)}
+                        disabled={aiLoading}
+                        className="w-full rounded-xl border border-white/10 bg-[#141012]/80 px-2.5 py-2 text-left text-[11px] leading-snug text-white/80 transition hover:border-orange-400/40 hover:bg-white/5 disabled:opacity-50"
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                aiMessages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`rounded-xl px-3 py-2 text-xs leading-relaxed ${
+                      msg.role === 'user'
+                        ? 'ml-4 bg-orange-600/25 text-orange-100 border border-orange-400/30'
+                        : 'mr-4 bg-white/5 text-stone-200 border border-white/10'
+                    }`}
+                  >
+                    {msg.content}
+                  </div>
+                ))
+              )}
+              {aiLoading && (
+                <div className="mr-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/70">
+                  <LoaderCircle size={13} className="animate-spin text-orange-400" />
+                  <span>Generating logic flow...</span>
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-white/10 p-3 space-y-2.5">
+              {aiError && (
+                <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/15 px-2.5 py-1.5 text-[11px] text-rose-200">
+                  {aiError}
+                </p>
+              )}
+              <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-white/75">
+                <input
+                  type="checkbox"
+                  checked={aiAutoApply}
+                  onChange={(e) => setAiAutoApply(e.target.checked)}
+                  className="accent-orange-500"
+                />
+                Auto-update app on generate
+              </label>
+              <form
+                className="flex flex-col gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleAiGenerateFlow();
+                }}
+              >
+                <textarea
+                  aria-label="AI logic flow prompt"
+                  autoFocus
+                  rows={3}
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      void handleAiGenerateFlow();
+                    }
+                  }}
+                  placeholder="Describe your logic flow..."
+                  disabled={aiLoading}
+                  className="w-full resize-none rounded-xl border border-white/15 bg-[#130f11] px-3 py-2 text-xs text-white placeholder:text-white/40 focus:border-orange-400 focus:outline-none disabled:opacity-60"
+                />
+                <button
+                  type="submit"
+                  disabled={aiLoading || !aiPrompt.trim()}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-500 disabled:opacity-50"
+                >
+                  {aiLoading ? <LoaderCircle size={13} className="animate-spin" /> : <Wand2 size={13} />}
+                  {aiLoading ? 'Generating...' : 'Generate Flow'}
+                </button>
+              </form>
+            </div>
+          </aside>
+        )}
       </div>
 
       {/* Draggable Floating Phone (Pick from screen OR Live Style Preview OR Live Test Flow) */}
