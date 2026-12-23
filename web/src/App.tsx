@@ -284,7 +284,7 @@ export function App() {
         {!isPlay && (
           <aside
             data-editor-theme={theme}
-            className={`glass-sidebar glass-inspector flex shrink-0 flex-col bg-background transition-[width] duration-200 ease-in-out ${rightCollapsed ? 'w-11' : 'w-80'
+            className={`glass-sidebar glass-inspector relative flex min-h-0 shrink-0 flex-col overflow-hidden bg-background transition-[width] duration-200 ease-in-out ${rightCollapsed ? 'w-11' : 'w-80'
               }`}
           >
             {/* Header */}
