@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import gsap from 'gsap';
 import { NodeRenderer } from '@dhoop/renderer';
 import type { Node } from '@dhoop/schema';
+import { PhoneFrame } from '../PhoneFrame';
 import { useCloudStore } from './cloudStore';
 import { useEditorStore } from './store';
 import { buildCommerceTemplate, type PaletteColors } from './templates/commerceApp';
@@ -58,7 +59,8 @@ function recolor(node: Node, to: string[]): Node {
 interface ScreenCard {
   id: string;
   name: string;
-  renderContent: () => ReactNode;
+  renderThumb: () => ReactNode;
+  renderFull: () => ReactNode;
 }
 
 const COLUMN_STAGGER = [24, -76, -18];
@@ -70,9 +72,8 @@ export function Templates({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('');
 
   const boardRef = useRef<HTMLDivElement>(null);
-  const trackRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const tweenRefs = useRef<(gsap.core.Tween | null)[]>([]);
-  const phoneRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const bgRingsRef = useRef<HTMLDivElement>(null);
+  const ringRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const colors = PALETTES[theme]! as unknown as PaletteColors;
   const themeMode = theme === 'Midnight' ? 'dark' : 'light';
@@ -89,39 +90,63 @@ export function Templates({ onClose }: { onClose: () => void }) {
       return fullTemplate.screens.map((scr) => ({
         id: scr.id,
         name: scr.name,
-        renderContent: () => (
+        renderThumb: () => (
           <div
             className="pointer-events-none origin-top-left"
-            style={{ width: 375, height: 760, transform: 'scale(0.51)' }}
+            style={{
+              width: 375,
+              height: 780,
+              transform: 'scale(0.488) translateZ(0)',
+              backfaceVisibility: 'hidden',
+              WebkitFontSmoothing: 'antialiased',
+            }}
           >
             <NodeRenderer node={scr.root} theme={fullTemplate.theme} root />
           </div>
         ),
+        renderFull: () => <NodeRenderer node={scr.root} theme={fullTemplate.theme} root />,
       }));
     }
-    return APPS[picked]!.map(([name, headline, cards, cta]) => ({
-      id: `${picked}-${name}`,
-      name,
-      renderContent: () => (
+    return APPS[picked]!.map(([name, headline, cards, cta]) => {
+      const content = (
         <div
-          className="flex h-full w-full flex-col gap-2 overflow-hidden p-3 text-xs"
+          className="flex h-full w-full flex-col gap-3.5 overflow-hidden p-5 text-[15px]"
           style={{ background: bg, color: ink }}
         >
-          <b className="mt-2 text-base">{headline}</b>
+          <b className="mt-2 text-2xl tracking-tight">{headline}</b>
           {cards.map((c) => (
-            <div key={c} style={{ background: card, borderRadius: 12, padding: 10 }}>
+            <div key={c} style={{ background: card, borderRadius: 16, padding: 16 }}>
               {c}
             </div>
           ))}
           <div
             className="mt-auto text-center font-semibold text-white"
-            style={{ background: accent, borderRadius: 8, padding: 8 }}
+            style={{ background: accent, borderRadius: 12, padding: 13 }}
           >
             {cta}
           </div>
         </div>
-      ),
-    }));
+      );
+      return {
+        id: `${picked}-${name}`,
+        name,
+        renderThumb: () => (
+          <div
+            className="pointer-events-none origin-top-left"
+            style={{
+              width: 375,
+              height: 780,
+              transform: 'scale(0.488) translateZ(0)',
+              backfaceVisibility: 'hidden',
+              WebkitFontSmoothing: 'antialiased',
+            }}
+          >
+            {content}
+          </div>
+        ),
+        renderFull: () => content,
+      };
+    });
   }, [fullTemplate, picked, bg, card, ink, accent]);
 
   // Group screens into 3 staggered columns and pad + duplicate for seamless infinite scroll
@@ -142,74 +167,48 @@ export function Templates({ onClose }: { onClose: () => void }) {
     });
   }, [screens]);
 
-  // Calm, slow, uniform-direction infinite marquee with sub-pixel anti-jitter
+  // GSAP full top-to-bottom cascade for the concentric paper-cut background layers on open
   useLayoutEffect(() => {
-    const tracks = trackRefs.current.slice(0, colCount).filter((el): el is HTMLDivElement => Boolean(el));
-    if (tracks.length === 0) return;
+    const rings = ringRefs.current.filter((el): el is HTMLDivElement => Boolean(el));
+    if (rings.length === 0) return;
 
-    tweenRefs.current = [];
     const ctx = gsap.context(() => {
-      tracks.forEach((track, colIdx) => {
-        const duration = 48 + (colIdx % 2) * 8;
-        const tween = gsap.fromTo(
-          track,
-          { yPercent: 0, rotation: 0.01 },
-          {
-            yPercent: -50,
-            rotation: 0.01,
-            duration,
-            ease: 'none',
-            repeat: -1,
-            force3D: true,
-          },
-        );
-        tweenRefs.current[colIdx] = tween;
-      });
-    }, boardRef);
+      gsap.fromTo(
+        rings,
+        { y: -900 },
+        {
+          y: 0,
+          duration: 1.1,
+          stagger: 0.1,
+          ease: 'power3.out',
+          force3D: true,
+          clearProps: 'transform',
+        },
+      );
+    }, bgRingsRef);
 
-    return () => {
-      tweenRefs.current = [];
-      ctx.revert();
-    };
-  }, [picked, theme, columns]);
+    return () => ctx.revert();
+  }, []);
 
-  const handleColumnEnter = (colIdx: number) => {
-    const tween = tweenRefs.current[colIdx];
-    if (tween) {
-      gsap.to(tween, { timeScale: 0, duration: 0.4, ease: 'power2.out', overwrite: 'auto' });
+  // Smooth transition only when user actually switches palettes or templates (StrictMode-safe)
+  const prevSelectionRef = useRef({ picked, theme });
+  useLayoutEffect(() => {
+    if (prevSelectionRef.current.picked === picked && prevSelectionRef.current.theme === theme) {
+      return;
     }
-  };
+    prevSelectionRef.current = { picked, theme };
+    const board = boardRef.current;
+    if (!board) return;
 
-  const handleColumnLeave = (colIdx: number) => {
-    const tween = tweenRefs.current[colIdx];
-    if (tween) {
-      gsap.to(tween, { timeScale: 1, duration: 0.6, ease: 'power2.out', overwrite: 'auto' });
-    }
-  };
-
-  const handlePhoneEnter = (key: string) => {
-    const el = phoneRefs.current[key];
-    if (!el) return;
-    gsap.to(el, {
-      scale: 1.02,
-      duration: 0.35,
-      ease: 'power2.out',
-      overwrite: 'auto',
-      force3D: true,
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        board,
+        { opacity: 0.25, y: 16 },
+        { opacity: 1, y: 0, duration: 0.48, ease: 'power3.out', overwrite: 'auto', force3D: true, clearProps: 'transform' },
+      );
     });
-  };
-
-  const handlePhoneLeave = (key: string) => {
-    const el = phoneRefs.current[key];
-    if (!el) return;
-    gsap.to(el, {
-      scale: 1,
-      duration: 0.35,
-      ease: 'power2.out',
-      overwrite: 'auto',
-      force3D: true,
-    });
-  };
+    return () => ctx.revert();
+  }, [picked, theme]);
 
   const selectTemplate = (name: string) => {
     setPicked(name);
@@ -228,8 +227,24 @@ export function Templates({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const pill = 'rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium transition';
+  const pill = 'rounded-full px-2.5 py-1 text-[11px] font-medium transition-all';
+  const glassDock = {
+    background: themeMode === 'dark' ? 'rgba(14, 17, 26, 0.52)' : 'rgba(255, 255, 255, 0.14)',
+    backdropFilter: 'blur(24px) saturate(170%)',
+    WebkitBackdropFilter: 'blur(24px) saturate(170%)',
+    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 14px 34px rgba(0, 0, 0, 0.24)',
+  } as const;
   const inspectedScreen = inspectedIdx !== null ? screens[inspectedIdx] ?? null : null;
+  const bgBase = themeMode === 'dark'
+    ? `color-mix(in srgb, ${accent} 16%, rgba(10, 13, 22, 0.72))`
+    : `color-mix(in srgb, ${accent} 24%, rgba(22, 24, 34, 0.56))`;
+  const concentricRings = [
+    { size: 2100, top: -920, mix: 12 },
+    { size: 1650, top: -720, mix: 18 },
+    { size: 1240, top: -540, mix: 24 },
+    { size: 860, top: -370, mix: 30 },
+    { size: 500, top: -210, mix: 36 },
+  ];
 
   return (
     <div
@@ -250,57 +265,104 @@ export function Templates({ onClose }: { onClose: () => void }) {
           }
         }
       }}
-      className="fixed inset-0 z-[105] flex flex-col overflow-hidden bg-[#e7e9ee] text-white"
+      className="fixed inset-0 z-[105] flex flex-col overflow-hidden text-white"
+      style={{
+        backgroundColor: bgBase,
+        backdropFilter: 'blur(28px) saturate(165%)',
+        WebkitBackdropFilter: 'blur(28px) saturate(165%)',
+        transition: 'background-color 650ms cubic-bezier(0.22, 1, 0.36, 1)',
+      }}
     >
-      {/* Floating Top Bar */}
-      <div className="relative z-20 mx-4 mt-4 flex flex-col gap-2.5 rounded-2xl bg-[#121620]/90 px-4 py-3 shadow-xl ring-1 ring-white/10">
-        <div className="flex flex-wrap items-center gap-2">
-          <strong className="mr-3 text-base tracking-tight">Themes</strong>
+      {/* Concentric Glass Layered Rings Background */}
+      <div ref={bgRingsRef} aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        {concentricRings.map((ring, idx) => (
+          <div
+            key={ring.size}
+            ref={(el) => {
+              ringRefs.current[idx] = el;
+            }}
+            className="absolute left-1/2 rounded-full"
+            style={{
+              width: ring.size,
+              height: ring.size,
+              marginLeft: -ring.size / 2,
+              top: ring.top,
+              backgroundColor: themeMode === 'dark'
+                ? `color-mix(in srgb, ${accent} ${10 + idx * 4}%, rgba(255, 255, 255, 0.05))`
+                : `color-mix(in srgb, ${accent} ${14 + idx * 4}%, rgba(255, 255, 255, 0.11))`,
+              backgroundImage: 'linear-gradient(150deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.04) 46%, rgba(0,0,0,0.08) 100%)',
+              transition: 'background-color 650ms cubic-bezier(0.22, 1, 0.36, 1)',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 0 0 1px rgba(255, 255, 255, 0.13), 0 18px 38px rgba(0, 0, 0, 0.26)',
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Compact Floating Glass Top Bar */}
+      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-4">
+        <div
+          className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full px-3 py-1.5"
+          style={glassDock}
+        >
+          <strong className="mr-1.5 pl-1 text-xs font-semibold tracking-tight text-white/95">Themes</strong>
+
           {Object.entries(PALETTES).map(([name, p]) => (
             <button
               key={name}
               type="button"
               aria-pressed={theme === name}
               onClick={() => setTheme(name)}
-              className={`${pill} flex items-center gap-2 ${theme === name ? 'bg-white/15 ring-2 ring-white' : 'hover:bg-white/10'}`}
+              className={`${pill} flex items-center gap-1.5 ${
+                theme === name
+                  ? 'bg-white/22 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]'
+                  : 'text-white/75 hover:bg-white/12 hover:text-white'
+              }`}
             >
-              <span className="h-3 w-3 rounded-full" style={{ background: p[3] }} />
+              <span className="h-2.5 w-2.5 rounded-full ring-1 ring-white/40" style={{ background: p[3] }} />
               {name}
             </button>
           ))}
-          <span className="flex-1" />
-          <button type="button" className={`${pill} hover:bg-white/10`} onClick={onClose}>
-            Close
-          </button>
-        </div>
 
-        <div className="flex flex-wrap gap-2">
+          <span aria-hidden className="mx-1 h-4 w-px bg-white/20" />
+
           <button
             type="button"
             aria-pressed={picked === 'ShopWave'}
             onClick={() => selectTemplate('ShopWave')}
-            className={`${pill} flex items-center gap-1.5 ${picked === 'ShopWave' ? 'bg-white/15 ring-2 ring-white' : 'hover:bg-white/10'}`}
+            className={`${pill} flex items-center gap-1 ${
+              picked === 'ShopWave'
+                ? 'bg-white/22 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]'
+                : 'text-white/75 hover:bg-white/12 hover:text-white'
+            }`}
           >
             ShopWave
-            <span className="rounded-full bg-orange-600 px-1.5 py-0.5 text-[10px] font-semibold">12 screens</span>
+            <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-semibold text-white/90">12 screens</span>
           </button>
           <button
             type="button"
             aria-pressed={picked === 'InstaVibe'}
             onClick={() => selectTemplate('InstaVibe')}
-            className={`${pill} flex items-center gap-1.5 ${picked === 'InstaVibe' ? 'bg-white/15 ring-2 ring-white' : 'hover:bg-white/10'}`}
+            className={`${pill} flex items-center gap-1 ${
+              picked === 'InstaVibe'
+                ? 'bg-white/22 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]'
+                : 'text-white/75 hover:bg-white/12 hover:text-white'
+            }`}
           >
             InstaVibe
-            <span className="rounded-full bg-pink-600 px-1.5 py-0.5 text-[10px] font-semibold">12 screens</span>
+            <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-semibold text-white/90">12 screens</span>
           </button>
           <button
             type="button"
             aria-pressed={picked === 'MarketLite'}
             onClick={() => selectTemplate('MarketLite')}
-            className={`${pill} flex items-center gap-1.5 ${picked === 'MarketLite' ? 'bg-white/15 ring-2 ring-white' : 'hover:bg-white/10'}`}
+            className={`${pill} flex items-center gap-1 ${
+              picked === 'MarketLite'
+                ? 'bg-white/22 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]'
+                : 'text-white/75 hover:bg-white/12 hover:text-white'
+            }`}
           >
             MarketLite
-            <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold">5 screens</span>
+            <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-semibold text-white/90">5 screens</span>
           </button>
           {Object.keys(APPS).map((name) => (
             <button
@@ -308,18 +370,32 @@ export function Templates({ onClose }: { onClose: () => void }) {
               type="button"
               aria-pressed={picked === name}
               onClick={() => selectTemplate(name)}
-              className={`${pill} ${picked === name ? 'bg-white/15 ring-2 ring-white' : 'hover:bg-white/10'}`}
+              className={`${pill} ${
+                picked === name
+                  ? 'bg-white/22 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]'
+                  : 'text-white/75 hover:bg-white/12 hover:text-white'
+              }`}
             >
               {name}
             </button>
           ))}
+
+          <span aria-hidden className="mx-1 h-4 w-px bg-white/20" />
+
+          <button
+            type="button"
+            className={`${pill} text-white/80 hover:bg-white/15 hover:text-white`}
+            onClick={onClose}
+          >
+            Close
+          </button>
         </div>
       </div>
 
       {/* Diagonal Staggered Infinite Phone Showcase Stage */}
       <div
         ref={boardRef}
-        className="relative flex flex-1 items-start justify-center overflow-hidden"
+        className="relative z-10 flex flex-1 items-start justify-center overflow-hidden"
       >
         <div
           className="flex items-start justify-center gap-7"
@@ -332,63 +408,146 @@ export function Templates({ onClose }: { onClose: () => void }) {
           {columns.map((col, colIdx) => (
             <div
               key={colIdx}
-              onMouseEnter={() => handleColumnEnter(colIdx)}
-              onMouseLeave={() => handleColumnLeave(colIdx)}
-              className="overflow-visible"
+              className="theme-marquee-col overflow-visible"
               style={{
                 marginTop: COLUMN_STAGGER[colIdx % COLUMN_STAGGER.length],
               }}
             >
               <div
-                ref={(el) => {
-                  trackRefs.current[colIdx] = el;
+                className="theme-marquee-track flex flex-col"
+                style={{
+                  willChange: 'transform',
+                  animation: `theme-marquee ${44 + (colIdx % 2) * 8}s linear infinite`,
                 }}
-                className="flex flex-col"
-                style={{ willChange: 'transform' }}
               >
                 {col.map(({ item, index }, copyIdx) => {
                   const key = `${colIdx}-${copyIdx}-${item.id}`;
                   return (
                     <div
                       key={key}
-                      ref={(el) => {
-                        phoneRefs.current[key] = el;
-                      }}
                       role="button"
                       tabIndex={copyIdx < col.length / 2 ? 0 : -1}
                       aria-label={`Screen ${index + 1}: ${item.name}`}
                       onClick={() => setInspectedIdx(index)}
-                      onMouseEnter={() => handlePhoneEnter(key)}
-                      onMouseLeave={() => handlePhoneLeave(key)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setInspectedIdx(index);
                         }
                       }}
-                      className="group relative mb-7 cursor-pointer focus:outline-none"
-                      style={{
-                        willChange: 'transform',
-                        backfaceVisibility: 'hidden',
-                        contain: 'layout style paint',
-                      }}
+                      className="group relative mb-7 cursor-pointer transition-transform duration-300 ease-out hover:scale-[1.02] focus:outline-none"
                     >
-                      {/* Realistic iPhone Device Frame */}
+                      {/* Realistic 3D Solid & Glossy iPhone Device Frame */}
                       <div
-                        className="relative h-[396px] w-[198px] overflow-hidden rounded-[34px] bg-[#14161b] p-[6px] shadow-[0_14px_28px_rgba(15,23,42,0.22)] ring-1 ring-white/25"
-                        style={{ transform: 'translateZ(0)' }}
+                        className="relative h-[396px] w-[198px]"
+                        style={{
+                          outline: '1px solid transparent',
+                          backfaceVisibility: 'hidden',
+                          WebkitBackfaceVisibility: 'hidden',
+                        }}
                       >
-                        {/* Dynamic Island / Top Notch */}
+                        {/* Physical Machined Side Buttons */}
                         <div
                           aria-hidden
-                          className="pointer-events-none absolute top-[11px] left-1/2 z-10 h-[13px] w-[54px] -translate-x-1/2 rounded-full bg-[#0b0d11]"
+                          className="absolute -left-[2.5px] top-[64px] z-20 h-[14px] w-[3px] rounded-l-[2px] border-y border-l border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c] shadow-[-2px_2px_4px_rgba(0,0,0,0.65)]"
                         />
-                        {/* Screen Viewport */}
                         <div
-                          className="relative h-full w-full overflow-hidden rounded-[28px]"
-                          style={{ background: bg }}
+                          aria-hidden
+                          className="absolute -left-[2.5px] top-[90px] z-20 h-[26px] w-[3px] rounded-l-[2px] border-y border-l border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c] shadow-[-2px_2px_4px_rgba(0,0,0,0.65)]"
+                        />
+                        <div
+                          aria-hidden
+                          className="absolute -left-[2.5px] top-[124px] z-20 h-[26px] w-[3px] rounded-l-[2px] border-y border-l border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c] shadow-[-2px_2px_4px_rgba(0,0,0,0.65)]"
+                        />
+                        <div
+                          aria-hidden
+                          className="absolute -right-[2.5px] top-[96px] z-20 h-[38px] w-[3px] rounded-r-[2px] border-y border-r border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c] shadow-[2px_2px_4px_rgba(0,0,0,0.65)]"
+                        />
+
+                        {/* Solid Brushed Titanium Outer Chassis + Multi-layered 3D Cast Shadow */}
+                        <div
+                          className="relative h-full w-full rounded-[36px] p-[3px]"
+                          style={{
+                            outline: '1px solid transparent',
+                            background:
+                              'linear-gradient(135deg, #c6cbd4 0%, #5c626e 18%, #1d1f25 46%, #3c404a 72%, #a2a8b4 90%, #4b5059 100%)',
+                            boxShadow: [
+                              '3px 5px 0px #1b1d22',
+                              '5px 9px 16px rgba(0,0,0,0.6)',
+                              '12px 24px 44px rgba(0,0,0,0.68)',
+                              '20px 42px 76px -10px rgba(0,0,0,0.72)',
+                              'inset 0 1.5px 1px rgba(255,255,255,0.58)',
+                              'inset 0 -1.5px 2px rgba(0,0,0,0.8)',
+                            ].join(', '),
+                          }}
                         >
-                          {item.renderContent()}
+                          {/* Obsidian Ceramic-Shield Inner Bezel */}
+                          <div
+                            className="relative h-full w-full rounded-[33px] bg-[#050608] p-[5px]"
+                            style={{
+                              boxShadow:
+                                'inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 2px 6px rgba(0,0,0,0.95)',
+                            }}
+                          >
+                            {/* Top Ear-Speaker Micro-Slit */}
+                            <div
+                              aria-hidden
+                              className="pointer-events-none absolute top-[2px] left-1/2 z-30 h-[2px] w-[26px] -translate-x-1/2 rounded-full bg-[#161922]"
+                            />
+
+                            {/* Screen Viewport */}
+                            <div
+                              className="relative h-full w-full overflow-hidden rounded-[28px]"
+                              style={{
+                                background: bg,
+                                outline: '1px solid transparent',
+                                backfaceVisibility: 'hidden',
+                                boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.35)',
+                              }}
+                            >
+                              {/* Dynamic Island with Sapphire Camera Lens */}
+                              <div
+                                aria-hidden
+                                className="pointer-events-none absolute top-[6px] left-1/2 z-20 flex h-[13px] w-[52px] -translate-x-1/2 items-center justify-end rounded-full bg-[#040507] px-[5px]"
+                                style={{
+                                  boxShadow:
+                                    'inset 0 1px 2px rgba(0,0,0,0.95), 0 0 0 0.5px rgba(255,255,255,0.12)',
+                                }}
+                              >
+                                <span
+                                  className="h-[6px] w-[6px] rounded-full bg-[#0d1424]"
+                                  style={{
+                                    boxShadow:
+                                      'inset 0 0 2px rgba(59,130,246,0.6), 0 0 0 0.5px rgba(255,255,255,0.1)',
+                                  }}
+                                />
+                              </div>
+
+                              {item.renderThumb()}
+
+                              {/* Home Indicator */}
+                              <div
+                                aria-hidden
+                                className="pointer-events-none absolute inset-x-0 bottom-[5px] z-20 flex justify-center"
+                              >
+                                <div
+                                  className={`h-[3px] w-[60px] rounded-full ${
+                                    themeMode === 'dark' ? 'bg-white/40' : 'bg-black/35'
+                                  }`}
+                                />
+                              </div>
+                            </div>
+
+                            {/* Full-face Glossy Ceramic Shield Glass Reflection */}
+                            <div
+                              aria-hidden
+                              className="pointer-events-none absolute inset-0 z-30 rounded-[33px]"
+                              style={{
+                                background:
+                                  'linear-gradient(118deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.07) 22%, rgba(255,255,255,0) 44%, rgba(255,255,255,0.03) 76%, rgba(255,255,255,0.12) 100%)',
+                              }}
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -400,12 +559,16 @@ export function Templates({ onClose }: { onClose: () => void }) {
         </div>
       </div>
 
-      {/* Floating Bottom Action Bar */}
-      <div className="relative z-20 mx-auto mb-4 flex w-fit max-w-[calc(100%-2rem)] flex-col items-center gap-1.5 rounded-2xl bg-[#121620]/90 px-5 py-3 shadow-xl ring-1 ring-white/10">
-        <div className="flex flex-wrap items-center justify-center gap-2">
+      {/* Compact Floating Glass Bottom Action Dock */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center gap-1.5 px-4">
+        <div
+          className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-full p-1.5"
+          style={glassDock}
+        >
           <button
             type="button"
-            className={`${pill} bg-orange-600 hover:bg-orange-500`}
+            className={`${pill} font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] hover:brightness-110`}
+            style={{ backgroundColor: accent }}
             onClick={() => {
               if (fullTemplate) {
                 load(fullTemplate);
@@ -423,7 +586,7 @@ export function Templates({ onClose }: { onClose: () => void }) {
           </button>
           <button
             type="button"
-            className={`${pill} hover:bg-white/10`}
+            className={`${pill} bg-white/10 text-white/90 hover:bg-white/20`}
             onClick={() =>
               load({
                 screens: useEditorStore.getState().project.screens.map((s) => ({
@@ -436,11 +599,8 @@ export function Templates({ onClose }: { onClose: () => void }) {
             Apply {theme} colours to my app
           </button>
         </div>
-        <p className="text-center text-[11px] text-white/65">
-          Both actions clear undo history. Replacing removes your current screens, so save first. Recolouring changes template colours only.
-        </p>
         {error && (
-          <p role="alert" className="text-center text-xs text-red-300">
+          <p role="alert" className="pointer-events-auto rounded-full bg-red-950/80 px-3 py-1 text-center text-xs text-red-200">
             {error}
           </p>
         )}
@@ -450,27 +610,27 @@ export function Templates({ onClose }: { onClose: () => void }) {
       {inspectedScreen && (
         <div
           onClick={() => setInspectedIdx(null)}
-          className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-6"
+          className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex flex-col items-center gap-3 rounded-3xl bg-[#121620] p-5 shadow-2xl ring-1 ring-white/15"
+            className="flex flex-col items-center gap-3 rounded-3xl px-7 py-5"
+            style={glassDock}
           >
-            <div className="flex w-full items-center justify-between text-xs text-white/85">
+            <div className="flex w-full items-center justify-between text-xs text-white/90">
               <span className="font-semibold">{inspectedScreen.name}</span>
               <button
                 type="button"
                 onClick={() => setInspectedIdx(null)}
-                className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] hover:bg-white/20"
+                className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] hover:bg-white/25"
               >
                 Close preview
               </button>
             </div>
-            <div
-              className="relative h-96 w-48 overflow-hidden rounded-[28px] border-[5px] border-[#111] shadow-2xl"
-              style={{ background: bg }}
-            >
-              {inspectedScreen.renderContent()}
+            <div className="py-2">
+              <PhoneFrame width={375} height={640}>
+                {inspectedScreen.renderFull()}
+              </PhoneFrame>
             </div>
           </div>
         </div>

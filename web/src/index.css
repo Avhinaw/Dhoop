@@ -949,6 +949,25 @@ textarea {
   }
 }
 
+@keyframes theme-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+.theme-marquee-col:hover .theme-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-marquee-track {
+    animation: none !important;
+  }
+}
+
 @media (max-width: 767px) {
   .glass-app .glass-topbar+div {
     flex-direction: column;
