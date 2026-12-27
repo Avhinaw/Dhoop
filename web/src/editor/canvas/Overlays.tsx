@@ -17,15 +17,15 @@ interface Measured {
 
 const same = (a: Measured, b: Measured): boolean => JSON.stringify(a) === JSON.stringify(b);
 
-const HANDLES: { handle: ResizeHandle; style: React.CSSProperties; cursor: string }[] = [
-  { handle: 'nw', style: { left: -5, top: -5 }, cursor: 'nwse-resize' },
-  { handle: 'n', style: { left: '50%', top: -5, marginLeft: -5 }, cursor: 'ns-resize' },
-  { handle: 'ne', style: { right: -5, top: -5 }, cursor: 'nesw-resize' },
-  { handle: 'e', style: { right: -5, top: '50%', marginTop: -5 }, cursor: 'ew-resize' },
-  { handle: 'se', style: { right: -5, bottom: -5 }, cursor: 'nwse-resize' },
-  { handle: 's', style: { left: '50%', bottom: -5, marginLeft: -5 }, cursor: 'ns-resize' },
-  { handle: 'sw', style: { left: -5, bottom: -5 }, cursor: 'nesw-resize' },
-  { handle: 'w', style: { left: -5, top: '50%', marginTop: -5 }, cursor: 'ew-resize' },
+const HANDLES: { handle: ResizeHandle; style: React.CSSProperties; cursorClass: string }[] = [
+  { handle: 'nw', style: { left: -5, top: -5 }, cursorClass: 'cursor-nwse-resize' },
+  { handle: 'n', style: { left: '50%', top: -5, marginLeft: -5 }, cursorClass: 'cursor-ns-resize' },
+  { handle: 'ne', style: { right: -5, top: -5 }, cursorClass: 'cursor-nesw-resize' },
+  { handle: 'e', style: { right: -5, top: '50%', marginTop: -5 }, cursorClass: 'cursor-ew-resize' },
+  { handle: 'se', style: { right: -5, bottom: -5 }, cursorClass: 'cursor-nwse-resize' },
+  { handle: 's', style: { left: '50%', bottom: -5, marginLeft: -5 }, cursorClass: 'cursor-ns-resize' },
+  { handle: 'sw', style: { left: -5, bottom: -5 }, cursorClass: 'cursor-nesw-resize' },
+  { handle: 'w', style: { left: -5, top: '50%', marginTop: -5 }, cursorClass: 'cursor-ew-resize' },
 ];
 
 const box = (r: Rect): React.CSSProperties => ({ left: r.x, top: r.y, width: r.width, height: r.height });
@@ -89,14 +89,14 @@ export function Overlays({ frameRef }: { frameRef: RefObject<HTMLDivElement | nu
             style={box(m.selected)}
           >
             {showHandles &&
-              HANDLES.map(({ handle, style, cursor }) => (
+              HANDLES.map(({ handle, style, cursorClass }) => (
                 <div
                   key={handle}
                   data-keep-selection
                   role="presentation"
                   data-handle={handle}
-                  className="pointer-events-auto absolute h-2.5 w-2.5 rounded-sm border-2 border-orange-500 bg-white"
-                  style={{ ...style, cursor }}
+                  className={`pointer-events-auto absolute h-2.5 w-2.5 rounded-sm border-2 border-orange-500 bg-white ${cursorClass}`}
+                  style={style}
                   onPointerDown={(e) => {
                     e.stopPropagation();
                     if (e.button === 0) beginResize({ x: e.clientX, y: e.clientY }, selectedId, handle);
