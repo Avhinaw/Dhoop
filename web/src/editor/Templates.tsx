@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { NodeRenderer } from '@dhoop/renderer';
 import type { Node } from '@dhoop/schema';
@@ -56,6 +56,24 @@ function recolor(node: Node, to: string[]): Node {
   return { ...node, style, props, children: node.children.map((c) => recolor(c, to)) } as Node;
 }
 
+function hexToRgb(hex: string) {
+  const clean = hex.replace('#', '');
+  const n = parseInt(clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as const;
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function mixHex(hexA: string, hexB: string, weightA: number): string {
+  const [r1, g1, b1] = hexToRgb(hexA);
+  const [r2, g2, b2] = hexToRgb(hexB);
+  const weightB = 1 - weightA;
+  return `rgb(${Math.round(r1 * weightA + r2 * weightB)}, ${Math.round(g1 * weightA + g2 * weightB)}, ${Math.round(b1 * weightA + b2 * weightB)})`;
+}
+
 interface ScreenCard {
   id: string;
   name: string;
@@ -63,7 +81,79 @@ interface ScreenCard {
   renderFull: () => ReactNode;
 }
 
-const COLUMN_STAGGER = [24, -76, -18];
+const COLUMN_STAGGER = [10, -100, -20, -120, 0];
+
+/** Exported for automated theme screenshot capture. */
+export function ThemeCaptureView() {
+  const [target, setTarget] = useState<{ template: string; palette: string; index: number }>({
+    template: 'ShopWave',
+    palette: 'Daylight',
+    index: 0,
+  });
+
+  useLayoutEffect(() => {
+    const win = window as unknown as {
+      __setCaptureTarget?: (template: string, palette: string, index: number) => void;
+    };
+    win.__setCaptureTarget = (template, palette, index) => {
+      setTarget({ template, palette, index });
+    };
+    return () => {
+      delete win.__setCaptureTarget;
+    };
+  }, []);
+
+  const colors = PALETTES[target.palette]! as unknown as PaletteColors;
+  const themeMode = target.palette === 'Midnight' ? 'dark' : 'light';
+  const [bg, card, ink, accent] = colors;
+
+  const fullTemplate = useMemo(() => {
+    if (target.template === 'ShopWave') return buildCommerceTemplate(colors, themeMode);
+    if (target.template === 'InstaVibe') return buildSocialTemplate(colors, themeMode);
+    if (target.template === 'MarketLite') return buildMiniCommerceTemplate(colors, themeMode);
+    return null;
+  }, [target.template, colors, themeMode]);
+
+  if (fullTemplate) {
+    const scr = fullTemplate.screens[target.index];
+    if (!scr) return null;
+    return (
+      <div
+        id="capture-root"
+        data-screen-id={scr.id}
+        style={{ width: 375, height: 750, overflow: 'hidden', background: bg }}
+      >
+        <NodeRenderer node={scr.root} theme={fullTemplate.theme} root />
+      </div>
+    );
+  }
+
+  const appScreens = APPS[target.template];
+  const entry = appScreens?.[target.index];
+  if (!entry) return null;
+  const [name, headline, cards, cta] = entry;
+  return (
+    <div
+      id="capture-root"
+      data-screen-id={`${target.template.toLowerCase()}-${name.toLowerCase()}`}
+      className="flex flex-col gap-3.5 overflow-hidden p-5 text-[15px]"
+      style={{ width: 375, height: 750, background: bg, color: ink }}
+    >
+      <b className="mt-2 text-2xl tracking-tight">{headline}</b>
+      {cards.map((c) => (
+        <div key={c} style={{ background: card, borderRadius: 16, padding: 16 }}>
+          {c}
+        </div>
+      ))}
+      <div
+        className="mt-auto text-center font-semibold text-white"
+        style={{ background: accent, borderRadius: 12, padding: 13 }}
+      >
+        {cta}
+      </div>
+    </div>
+  );
+}
 
 export function Templates({ onClose }: { onClose: () => void }) {
   const [theme, setTheme] = useState('Daylight');
@@ -75,15 +165,21 @@ export function Templates({ onClose }: { onClose: () => void }) {
   const bgRingsRef = useRef<HTMLDivElement>(null);
   const ringRefs = useRef<(HTMLDivElement | null)[]>([]);
 
+  const deferredTheme = useDeferredValue(theme);
+  const deferredPicked = useDeferredValue(picked);
+
   const colors = PALETTES[theme]! as unknown as PaletteColors;
   const themeMode = theme === 'Midnight' ? 'dark' : 'light';
+  const deferredColors = PALETTES[deferredTheme]! as unknown as PaletteColors;
+  const deferredThemeMode = deferredTheme === 'Midnight' ? 'dark' : 'light';
   const fullTemplate = useMemo(() => {
-    if (picked === 'ShopWave') return buildCommerceTemplate(colors, themeMode);
-    if (picked === 'InstaVibe') return buildSocialTemplate(colors, themeMode);
-    if (picked === 'MarketLite') return buildMiniCommerceTemplate(colors, themeMode);
+    if (deferredPicked === 'ShopWave') return buildCommerceTemplate(deferredColors, deferredThemeMode);
+    if (deferredPicked === 'InstaVibe') return buildSocialTemplate(deferredColors, deferredThemeMode);
+    if (deferredPicked === 'MarketLite') return buildMiniCommerceTemplate(deferredColors, deferredThemeMode);
     return null;
-  }, [picked, colors, themeMode]);
-  const [bg, card, ink, accent] = colors;
+  }, [deferredPicked, deferredColors, deferredThemeMode]);
+  const [bg, , , accent] = colors;
+  const [dBg, dCard, dInk, dAccent] = deferredColors;
 
   const screens: ScreenCard[] = useMemo(() => {
     if (fullTemplate) {
@@ -91,72 +187,66 @@ export function Templates({ onClose }: { onClose: () => void }) {
         id: scr.id,
         name: scr.name,
         renderThumb: () => (
-          <div
-            className="pointer-events-none origin-top-left"
-            style={{
-              width: 375,
-              height: 780,
-              transform: 'scale(0.488) translateZ(0)',
-              backfaceVisibility: 'hidden',
-              WebkitFontSmoothing: 'antialiased',
-            }}
-          >
-            <NodeRenderer node={scr.root} theme={fullTemplate.theme} root />
-          </div>
+          <img
+            src={`/theme-previews/${deferredPicked}/${deferredTheme}/${scr.id}.webp`}
+            alt={scr.name}
+            width={198}
+            height={396}
+            decoding="async"
+            draggable={false}
+            className="h-full w-full object-cover object-top"
+          />
         ),
         renderFull: () => <NodeRenderer node={scr.root} theme={fullTemplate.theme} root />,
       }));
     }
-    return APPS[picked]!.map(([name, headline, cards, cta]) => {
+    return APPS[deferredPicked]!.map(([name, headline, cards, cta]) => {
+      const screenId = `${deferredPicked.toLowerCase()}-${name.toLowerCase()}`;
       const content = (
         <div
           className="flex h-full w-full flex-col gap-3.5 overflow-hidden p-5 text-[15px]"
-          style={{ background: bg, color: ink }}
+          style={{ background: dBg, color: dInk }}
         >
           <b className="mt-2 text-2xl tracking-tight">{headline}</b>
           {cards.map((c) => (
-            <div key={c} style={{ background: card, borderRadius: 16, padding: 16 }}>
+            <div key={c} style={{ background: dCard, borderRadius: 16, padding: 16 }}>
               {c}
             </div>
           ))}
           <div
             className="mt-auto text-center font-semibold text-white"
-            style={{ background: accent, borderRadius: 12, padding: 13 }}
+            style={{ background: dAccent, borderRadius: 12, padding: 13 }}
           >
             {cta}
           </div>
         </div>
       );
       return {
-        id: `${picked}-${name}`,
+        id: `${deferredPicked}-${name}`,
         name,
         renderThumb: () => (
-          <div
-            className="pointer-events-none origin-top-left"
-            style={{
-              width: 375,
-              height: 780,
-              transform: 'scale(0.488) translateZ(0)',
-              backfaceVisibility: 'hidden',
-              WebkitFontSmoothing: 'antialiased',
-            }}
-          >
-            {content}
-          </div>
+          <img
+            src={`/theme-previews/${deferredPicked}/${deferredTheme}/${screenId}.webp`}
+            alt={name}
+            width={198}
+            height={396}
+            decoding="async"
+            draggable={false}
+            className="h-full w-full object-cover object-top"
+          />
         ),
         renderFull: () => content,
       };
     });
-  }, [fullTemplate, picked, bg, card, ink, accent]);
+  }, [fullTemplate, deferredPicked, deferredTheme, dBg, dCard, dInk, dAccent]);
 
-  // Group screens into 3 staggered columns and pad + duplicate for seamless infinite scroll
-  const colCount = 3;
+  // Group screens into 5 full-bleed staggered columns flowing in alternating directions
+  const colCount = 5;
   const columns = useMemo(() => {
     const rawCols: { item: ScreenCard; index: number }[][] = Array.from({ length: colCount }, () => []);
     screens.forEach((item, index) => {
       rawCols[index % colCount]!.push({ item, index });
     });
-    // Ensure each half is >= 4 items (~1700px) so the -24deg rotated columns never expose a seam or bottom edge
     return rawCols.map((col, colIdx) => {
       const seed = col.length > 0 ? col : [{ item: screens[colIdx % screens.length]!, index: colIdx % screens.length }];
       const base: { item: ScreenCard; index: number }[] = [];
@@ -190,26 +280,6 @@ export function Templates({ onClose }: { onClose: () => void }) {
     return () => ctx.revert();
   }, []);
 
-  // Smooth transition only when user actually switches palettes or templates (StrictMode-safe)
-  const prevSelectionRef = useRef({ picked, theme });
-  useLayoutEffect(() => {
-    if (prevSelectionRef.current.picked === picked && prevSelectionRef.current.theme === theme) {
-      return;
-    }
-    prevSelectionRef.current = { picked, theme };
-    const board = boardRef.current;
-    if (!board) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        board,
-        { opacity: 0.25, y: 16 },
-        { opacity: 1, y: 0, duration: 0.48, ease: 'power3.out', overwrite: 'auto', force3D: true, clearProps: 'transform' },
-      );
-    });
-    return () => ctx.revert();
-  }, [picked, theme]);
-
   const selectTemplate = (name: string) => {
     setPicked(name);
     setInspectedIdx(null);
@@ -229,21 +299,29 @@ export function Templates({ onClose }: { onClose: () => void }) {
 
   const pill = 'rounded-full px-2.5 py-1 text-[11px] font-medium transition-all';
   const glassDock = {
-    background: themeMode === 'dark' ? 'rgba(14, 17, 26, 0.52)' : 'rgba(255, 255, 255, 0.14)',
-    backdropFilter: 'blur(24px) saturate(170%)',
-    WebkitBackdropFilter: 'blur(24px) saturate(170%)',
-    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 14px 34px rgba(0, 0, 0, 0.24)',
+    background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(16, 20, 30, 0.72) 48%, rgba(255, 255, 255, 0.08))',
+    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 14px 34px rgba(0, 0, 0, 0.28)',
   } as const;
   const inspectedScreen = inspectedIdx !== null ? screens[inspectedIdx] ?? null : null;
-  const bgBase = themeMode === 'dark'
-    ? `color-mix(in srgb, ${accent} 16%, rgba(10, 13, 22, 0.72))`
-    : `color-mix(in srgb, ${accent} 24%, rgba(22, 24, 34, 0.56))`;
+  const bgBase = useMemo(
+    () => (themeMode === 'dark' ? mixHex(accent, '#090c14', 0.24) : mixHex(accent, '#101522', 0.44)),
+    [accent, themeMode],
+  );
+  const ringColors = useMemo(
+    () =>
+      [0, 1, 2, 3, 4].map((idx) =>
+        themeMode === 'dark'
+          ? hexToRgba(accent, 0.08 + idx * 0.03)
+          : hexToRgba(accent, 0.12 + idx * 0.04),
+      ),
+    [accent, themeMode],
+  );
   const concentricRings = [
-    { size: 2100, top: -920, mix: 12 },
-    { size: 1650, top: -720, mix: 18 },
-    { size: 1240, top: -540, mix: 24 },
-    { size: 860, top: -370, mix: 30 },
-    { size: 500, top: -210, mix: 36 },
+    { size: 2100, top: -920 },
+    { size: 1650, top: -720 },
+    { size: 1240, top: -540 },
+    { size: 860, top: -370 },
+    { size: 500, top: -210 },
   ];
 
   return (
@@ -268,12 +346,10 @@ export function Templates({ onClose }: { onClose: () => void }) {
       className="fixed inset-0 z-[105] flex flex-col overflow-hidden text-white"
       style={{
         backgroundColor: bgBase,
-        backdropFilter: 'blur(28px) saturate(165%)',
-        WebkitBackdropFilter: 'blur(28px) saturate(165%)',
-        transition: 'background-color 650ms cubic-bezier(0.22, 1, 0.36, 1)',
+        transition: 'background-color 420ms ease-out',
       }}
     >
-      {/* Concentric Glass Layered Rings Background */}
+      {/* Concentric Liquid Glass Layered Rings Background (tinted smoothly by active theme) */}
       <div ref={bgRingsRef} aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         {concentricRings.map((ring, idx) => (
           <div
@@ -287,12 +363,12 @@ export function Templates({ onClose }: { onClose: () => void }) {
               height: ring.size,
               marginLeft: -ring.size / 2,
               top: ring.top,
-              backgroundColor: themeMode === 'dark'
-                ? `color-mix(in srgb, ${accent} ${10 + idx * 4}%, rgba(255, 255, 255, 0.05))`
-                : `color-mix(in srgb, ${accent} ${14 + idx * 4}%, rgba(255, 255, 255, 0.11))`,
-              backgroundImage: 'linear-gradient(150deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.04) 46%, rgba(0,0,0,0.08) 100%)',
-              transition: 'background-color 650ms cubic-bezier(0.22, 1, 0.36, 1)',
-              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 0 0 1px rgba(255, 255, 255, 0.13), 0 18px 38px rgba(0, 0, 0, 0.26)',
+              backgroundColor: ringColors[idx],
+              backgroundImage:
+                'linear-gradient(150deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.03) 40%, rgba(255,255,255,0.08) 100%)',
+              transition: 'background-color 420ms ease-out',
+              boxShadow:
+                'inset 0 1.5px 1px rgba(255, 255, 255, 0.38), inset 0 -1px 2px rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 14px 30px rgba(0, 0, 0, 0.25)',
             }}
           />
         ))}
@@ -312,11 +388,10 @@ export function Templates({ onClose }: { onClose: () => void }) {
               type="button"
               aria-pressed={theme === name}
               onClick={() => setTheme(name)}
-              className={`${pill} flex items-center gap-1.5 ${
-                theme === name
+              className={`${pill} flex items-center gap-1.5 ${theme === name
                   ? 'bg-white/22 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]'
                   : 'text-white/75 hover:bg-white/12 hover:text-white'
-              }`}
+                }`}
             >
               <span className="h-2.5 w-2.5 rounded-full ring-1 ring-white/40" style={{ background: p[3] }} />
               {name}
@@ -329,11 +404,10 @@ export function Templates({ onClose }: { onClose: () => void }) {
             type="button"
             aria-pressed={picked === 'ShopWave'}
             onClick={() => selectTemplate('ShopWave')}
-            className={`${pill} flex items-center gap-1 ${
-              picked === 'ShopWave'
+            className={`${pill} flex items-center gap-1 ${picked === 'ShopWave'
                 ? 'bg-white/22 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]'
                 : 'text-white/75 hover:bg-white/12 hover:text-white'
-            }`}
+              }`}
           >
             ShopWave
             <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-semibold text-white/90">12 screens</span>
@@ -342,11 +416,10 @@ export function Templates({ onClose }: { onClose: () => void }) {
             type="button"
             aria-pressed={picked === 'InstaVibe'}
             onClick={() => selectTemplate('InstaVibe')}
-            className={`${pill} flex items-center gap-1 ${
-              picked === 'InstaVibe'
+            className={`${pill} flex items-center gap-1 ${picked === 'InstaVibe'
                 ? 'bg-white/22 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]'
                 : 'text-white/75 hover:bg-white/12 hover:text-white'
-            }`}
+              }`}
           >
             InstaVibe
             <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-semibold text-white/90">12 screens</span>
@@ -355,11 +428,10 @@ export function Templates({ onClose }: { onClose: () => void }) {
             type="button"
             aria-pressed={picked === 'MarketLite'}
             onClick={() => selectTemplate('MarketLite')}
-            className={`${pill} flex items-center gap-1 ${
-              picked === 'MarketLite'
+            className={`${pill} flex items-center gap-1 ${picked === 'MarketLite'
                 ? 'bg-white/22 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]'
                 : 'text-white/75 hover:bg-white/12 hover:text-white'
-            }`}
+              }`}
           >
             MarketLite
             <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-semibold text-white/90">5 screens</span>
@@ -370,11 +442,10 @@ export function Templates({ onClose }: { onClose: () => void }) {
               type="button"
               aria-pressed={picked === name}
               onClick={() => selectTemplate(name)}
-              className={`${pill} ${
-                picked === name
+              className={`${pill} ${picked === name
                   ? 'bg-white/22 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]'
                   : 'text-white/75 hover:bg-white/12 hover:text-white'
-              }`}
+                }`}
             >
               {name}
             </button>
@@ -392,7 +463,7 @@ export function Templates({ onClose }: { onClose: () => void }) {
         </div>
       </div>
 
-      {/* Diagonal Staggered Infinite Phone Showcase Stage */}
+      {/* Full-Screen Diagonal Staggered Multi-Directional Phone Showcase */}
       <div
         ref={boardRef}
         className="relative z-10 flex flex-1 items-start justify-center overflow-hidden"
@@ -400,162 +471,131 @@ export function Templates({ onClose }: { onClose: () => void }) {
         <div
           className="flex items-start justify-center gap-7"
           style={{
-            marginTop: -280,
+            marginTop: -340,
             transform: 'rotate(-24deg)',
-            transformOrigin: 'center 320px',
+            transformOrigin: 'center 380px',
           }}
         >
-          {columns.map((col, colIdx) => (
-            <div
-              key={colIdx}
-              className="theme-marquee-col overflow-visible"
-              style={{
-                marginTop: COLUMN_STAGGER[colIdx % COLUMN_STAGGER.length],
-              }}
-            >
+          {columns.map((col, colIdx) => {
+            const animName = colIdx % 2 === 0 ? 'theme-marquee-up' : 'theme-marquee-down';
+            const duration = 36 + (colIdx % 3) * 6;
+            return (
               <div
-                className="theme-marquee-track flex flex-col"
+                key={colIdx}
+                className="overflow-visible"
                 style={{
-                  willChange: 'transform',
-                  animation: `theme-marquee ${44 + (colIdx % 2) * 8}s linear infinite`,
+                  marginTop: COLUMN_STAGGER[colIdx % COLUMN_STAGGER.length],
                 }}
               >
-                {col.map(({ item, index }, copyIdx) => {
-                  const key = `${colIdx}-${copyIdx}-${item.id}`;
-                  return (
-                    <div
-                      key={key}
-                      role="button"
-                      tabIndex={copyIdx < col.length / 2 ? 0 : -1}
-                      aria-label={`Screen ${index + 1}: ${item.name}`}
-                      onClick={() => setInspectedIdx(index)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setInspectedIdx(index);
-                        }
-                      }}
-                      className="group relative mb-7 cursor-pointer transition-transform duration-300 ease-out hover:scale-[1.02] focus:outline-none"
-                    >
-                      {/* Realistic 3D Solid & Glossy iPhone Device Frame */}
+                <div
+                  className="theme-marquee-track flex flex-col"
+                  style={{
+                    willChange: 'transform',
+                    animation: `${animName} ${duration}s linear infinite`,
+                    animationPlayState: inspectedScreen ? 'paused' : undefined,
+                  }}
+                >
+                  {col.map(({ item, index }, copyIdx) => {
+                    const key = `${colIdx}-${copyIdx}-${item.id}`;
+                    return (
                       <div
-                        className="relative h-[396px] w-[198px]"
-                        style={{
-                          outline: '1px solid transparent',
-                          backfaceVisibility: 'hidden',
-                          WebkitBackfaceVisibility: 'hidden',
+                        key={key}
+                        role="button"
+                        tabIndex={copyIdx < col.length / 2 ? 0 : -1}
+                        aria-label={`Screen ${index + 1}: ${item.name}`}
+                        onClick={() => setInspectedIdx(index)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setInspectedIdx(index);
+                          }
                         }}
+                        className="group relative mb-7 cursor-pointer focus:outline-none"
                       >
-                        {/* Physical Machined Side Buttons */}
-                        <div
-                          aria-hidden
-                          className="absolute -left-[2.5px] top-[64px] z-20 h-[14px] w-[3px] rounded-l-[2px] border-y border-l border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c] shadow-[-2px_2px_4px_rgba(0,0,0,0.65)]"
-                        />
-                        <div
-                          aria-hidden
-                          className="absolute -left-[2.5px] top-[90px] z-20 h-[26px] w-[3px] rounded-l-[2px] border-y border-l border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c] shadow-[-2px_2px_4px_rgba(0,0,0,0.65)]"
-                        />
-                        <div
-                          aria-hidden
-                          className="absolute -left-[2.5px] top-[124px] z-20 h-[26px] w-[3px] rounded-l-[2px] border-y border-l border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c] shadow-[-2px_2px_4px_rgba(0,0,0,0.65)]"
-                        />
-                        <div
-                          aria-hidden
-                          className="absolute -right-[2.5px] top-[96px] z-20 h-[38px] w-[3px] rounded-r-[2px] border-y border-r border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c] shadow-[2px_2px_4px_rgba(0,0,0,0.65)]"
-                        />
-
-                        {/* Solid Brushed Titanium Outer Chassis + Multi-layered 3D Cast Shadow */}
-                        <div
-                          className="relative h-full w-full rounded-[36px] p-[3px]"
-                          style={{
-                            outline: '1px solid transparent',
-                            background:
-                              'linear-gradient(135deg, #c6cbd4 0%, #5c626e 18%, #1d1f25 46%, #3c404a 72%, #a2a8b4 90%, #4b5059 100%)',
-                            boxShadow: [
-                              '3px 5px 0px #1b1d22',
-                              '5px 9px 16px rgba(0,0,0,0.6)',
-                              '12px 24px 44px rgba(0,0,0,0.68)',
-                              '20px 42px 76px -10px rgba(0,0,0,0.72)',
-                              'inset 0 1.5px 1px rgba(255,255,255,0.58)',
-                              'inset 0 -1.5px 2px rgba(0,0,0,0.8)',
-                            ].join(', '),
-                          }}
-                        >
-                          {/* Obsidian Ceramic-Shield Inner Bezel */}
+                        {/* Realistic Titanium iPhone Device Frame */}
+                        <div className="relative h-[396px] w-[198px]">
+                          {/* Physical Machined Side Buttons */}
                           <div
-                            className="relative h-full w-full rounded-[33px] bg-[#050608] p-[5px]"
+                            aria-hidden
+                            className="absolute -left-[2.5px] top-[64px] z-20 h-[14px] w-[3px] rounded-l-[2px] border-y border-l border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c]"
+                          />
+                          <div
+                            aria-hidden
+                            className="absolute -left-[2.5px] top-[90px] z-20 h-[26px] w-[3px] rounded-l-[2px] border-y border-l border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c]"
+                          />
+                          <div
+                            aria-hidden
+                            className="absolute -left-[2.5px] top-[124px] z-20 h-[26px] w-[3px] rounded-l-[2px] border-y border-l border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c]"
+                          />
+                          <div
+                            aria-hidden
+                            className="absolute -right-[2.5px] top-[96px] z-20 h-[38px] w-[3px] rounded-r-[2px] border-y border-r border-white/25 bg-gradient-to-b from-[#b4bac4] via-[#4a4f59] to-[#23262c]"
+                          />
+
+                          {/* Solid Brushed Titanium Outer Chassis */}
+                          <div
+                            className="relative h-full w-full rounded-[36px] p-[3px]"
                             style={{
+                              background:
+                                'linear-gradient(135deg, #c6cbd4 0%, #5c626e 18%, #1d1f25 46%, #3c404a 72%, #a2a8b4 90%, #4b5059 100%)',
                               boxShadow:
-                                'inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 2px 6px rgba(0,0,0,0.95)',
+                                '3px 5px 0px #1b1d22, 6px 12px 20px rgba(0,0,0,0.42), inset 0 1px 1px rgba(255,255,255,0.45)',
                             }}
                           >
-                            {/* Top Ear-Speaker Micro-Slit */}
-                            <div
-                              aria-hidden
-                              className="pointer-events-none absolute top-[2px] left-1/2 z-30 h-[2px] w-[26px] -translate-x-1/2 rounded-full bg-[#161922]"
-                            />
-
-                            {/* Screen Viewport */}
-                            <div
-                              className="relative h-full w-full overflow-hidden rounded-[28px]"
-                              style={{
-                                background: bg,
-                                outline: '1px solid transparent',
-                                backfaceVisibility: 'hidden',
-                                boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.35)',
-                              }}
-                            >
-                              {/* Dynamic Island with Sapphire Camera Lens */}
+                            {/* Obsidian Ceramic-Shield Inner Bezel */}
+                            <div className="relative h-full w-full rounded-[33px] bg-[#050608] p-[5px] ring-1 ring-white/15">
+                              {/* Top Ear-Speaker Micro-Slit */}
                               <div
                                 aria-hidden
-                                className="pointer-events-none absolute top-[6px] left-1/2 z-20 flex h-[13px] w-[52px] -translate-x-1/2 items-center justify-end rounded-full bg-[#040507] px-[5px]"
-                                style={{
-                                  boxShadow:
-                                    'inset 0 1px 2px rgba(0,0,0,0.95), 0 0 0 0.5px rgba(255,255,255,0.12)',
-                                }}
-                              >
-                                <span
-                                  className="h-[6px] w-[6px] rounded-full bg-[#0d1424]"
-                                  style={{
-                                    boxShadow:
-                                      'inset 0 0 2px rgba(59,130,246,0.6), 0 0 0 0.5px rgba(255,255,255,0.1)',
-                                  }}
-                                />
-                              </div>
+                                className="pointer-events-none absolute top-[2px] left-1/2 z-30 h-[2px] w-[26px] -translate-x-1/2 rounded-full bg-[#161922]"
+                              />
 
-                              {item.renderThumb()}
-
-                              {/* Home Indicator */}
+                              {/* Screen Viewport */}
                               <div
-                                aria-hidden
-                                className="pointer-events-none absolute inset-x-0 bottom-[5px] z-20 flex justify-center"
+                                className="relative h-full w-full overflow-hidden rounded-[28px]"
+                                style={{ background: bg }}
                               >
+                                {/* Dynamic Island with Sapphire Camera Lens */}
                                 <div
-                                  className={`h-[3px] w-[60px] rounded-full ${
-                                    themeMode === 'dark' ? 'bg-white/40' : 'bg-black/35'
-                                  }`}
-                                />
-                              </div>
-                            </div>
+                                  aria-hidden
+                                  className="pointer-events-none absolute top-[6px] left-1/2 z-20 flex h-[13px] w-[52px] -translate-x-1/2 items-center justify-end rounded-full bg-[#040507] px-[5px] ring-1 ring-white/10"
+                                >
+                                  <span className="h-[6px] w-[6px] rounded-full bg-[#0d1424] ring-1 ring-blue-400/30" />
+                                </div>
 
-                            {/* Full-face Glossy Ceramic Shield Glass Reflection */}
-                            <div
-                              aria-hidden
-                              className="pointer-events-none absolute inset-0 z-30 rounded-[33px]"
-                              style={{
-                                background:
-                                  'linear-gradient(118deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.07) 22%, rgba(255,255,255,0) 44%, rgba(255,255,255,0.03) 76%, rgba(255,255,255,0.12) 100%)',
-                              }}
-                            />
+                                {item.renderThumb()}
+
+                                {/* Home Indicator */}
+                                <div
+                                  aria-hidden
+                                  className="pointer-events-none absolute inset-x-0 bottom-[5px] z-20 flex justify-center"
+                                >
+                                  <div
+                                    className={`h-[3px] w-[60px] rounded-full ${themeMode === 'dark' ? 'bg-white/40' : 'bg-black/35'
+                                      }`}
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Full-face Glossy Glass Reflection */}
+                              <div
+                                aria-hidden
+                                className="pointer-events-none absolute inset-0 z-30 rounded-[33px]"
+                                style={{
+                                  background:
+                                    'linear-gradient(118deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.06) 24%, rgba(255,255,255,0) 48%, rgba(255,255,255,0.1) 100%)',
+                                }}
+                              />
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -570,12 +610,18 @@ export function Templates({ onClose }: { onClose: () => void }) {
             className={`${pill} font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] hover:brightness-110`}
             style={{ backgroundColor: accent }}
             onClick={() => {
-              if (fullTemplate) {
-                load(fullTemplate);
+              const targetColors = PALETTES[theme]! as unknown as PaletteColors;
+              const targetMode = theme === 'Midnight' ? 'dark' : 'light';
+              if (picked === 'ShopWave') {
+                load(buildCommerceTemplate(targetColors, targetMode));
+              } else if (picked === 'InstaVibe') {
+                load(buildSocialTemplate(targetColors, targetMode));
+              } else if (picked === 'MarketLite') {
+                load(buildMiniCommerceTemplate(targetColors, targetMode));
               } else {
                 load({
                   name: `${picked} app`,
-                  screens: screensFor(picked, [...colors]),
+                  screens: screensFor(picked, [...targetColors]),
                   apiRequests: [],
                   navigation: undefined,
                 });

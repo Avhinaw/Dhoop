@@ -949,7 +949,7 @@ textarea {
   }
 }
 
-@keyframes theme-marquee {
+@keyframes theme-marquee-up {
   0% {
     transform: translate3d(0, 0, 0);
   }
@@ -958,8 +958,13 @@ textarea {
   }
 }
 
-.theme-marquee-col:hover .theme-marquee-track {
-  animation-play-state: paused;
+@keyframes theme-marquee-down {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,12 +2,15 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import { App } from './App';
+import { ThemeCaptureView } from './editor/Templates';
 
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('Missing #root element');
 
+const isThemeCapture = new URLSearchParams(window.location.search).get('themeCapture') === '1';
+
 createRoot(rootEl).render(
   <StrictMode>
-    <App />
+    {isThemeCapture ? <ThemeCaptureView /> : <App />}
   </StrictMode>,
 );

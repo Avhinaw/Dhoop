@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "capture:themes": "node scripts/capture-themes.mjs"
   },
   "dependencies": {
     "@dhoop/codegen": "workspace:*",
