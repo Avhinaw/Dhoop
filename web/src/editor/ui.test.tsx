@@ -752,3 +752,29 @@ describe('keyboard shortcuts', () => {
     expect((screen.getByRole('button', { name: 'Redo' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
+
+describe('Code tab file tabs', () => {
+  it('wraps and truncates generated file tabs cleanly without overflowing', () => {
+    advanced();
+    fireEvent.click(screen.getByRole('tab', { name: 'Code' }));
+
+    const fileList = screen.getByRole('tablist', { name: 'Generated project files' });
+    expect(fileList.className).toContain('flex-wrap');
+    expect(fileList.className).toContain('glass-file-tabs');
+
+    const tabs = within(fileList).getAllByRole('tab');
+    expect(tabs.length).toBeGreaterThan(1);
+    for (const tab of tabs) {
+      expect(tab.className).toContain('glass-file-tab');
+      expect(tab.className).toContain('max-w-full');
+      expect(tab.className).toContain('overflow-hidden');
+      expect(tab.getAttribute('title')).toBeTruthy();
+      const label = tab.querySelector('span');
+      expect(label?.className).toContain('truncate');
+    }
+
+    const packageTab = within(fileList).getByRole('tab', { name: 'package.json' });
+    fireEvent.click(packageTab);
+    expect(packageTab.getAttribute('aria-selected')).toBe('true');
+  });
+});

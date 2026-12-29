@@ -42,6 +42,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PhoneFrame } from '../PhoneFrame';
+import { useLocomotiveScroll } from '../ui/useLocomotiveScroll';
 import { generateAiFlow } from './aiApi';
 import { hasSavedSession } from './cloudApi';
 import { ContextualInspector } from './ContextualInspector';
@@ -1133,6 +1134,21 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiAutoApply, setAiAutoApply] = useState(true);
+  const paletteScrollRef = useRef<HTMLDivElement>(null);
+  const inspectorScrollRef = useRef<HTMLElement>(null);
+  const liveInspectorScrollRef = useRef<HTMLDivElement>(null);
+
+  useLocomotiveScroll(paletteScrollRef, { resizeDeps: [category] }, [category]);
+  useLocomotiveScroll(
+    inspectorScrollRef,
+    { enabled: !aiOpen, resizeDeps: [selectedBlockId, log.length] },
+    [aiOpen, selectedBlockId],
+  );
+  useLocomotiveScroll(
+    liveInspectorScrollRef,
+    { enabled: Boolean(liveStylePreview && selectedBlockId) },
+    [liveStylePreview, selectedBlockId],
+  );
   const [aiMessages, setAiMessages] = useState<Array<{ id: string; role: 'user' | 'assistant'; content: string }>>([]);
   const canvasRef = useRef<HTMLDivElement>(null);
   const runTimerRef = useRef<number | null>(null);
@@ -2166,7 +2182,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </div>
-          <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-2 gap-2 overflow-y-auto pr-0.5">
+          <div ref={paletteScrollRef} className="smooth-scroll grid min-h-0 flex-1 auto-rows-max grid-cols-2 gap-2 overflow-y-auto pr-0.5">
             {(Object.keys(KINDS) as Kind[])
               .filter((k) => category === 'all' || KINDS[k].category === category)
               .map((k) => {
@@ -2435,7 +2451,7 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
 
         {/* Right Sidebar: Setup Inspector or AI Flow */}
         {!aiOpen && (
-        <aside className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-[#1c1719]/85 p-4 shadow-xl">
+        <aside ref={inspectorScrollRef} className="smooth-scroll flex w-72 shrink-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-[#1c1719]/85 p-4 shadow-xl">
           {selectedBlock ? (() => {
             const def = KINDS[selectedBlock.kind];
             const Icon = def.icon;
@@ -3167,8 +3183,10 @@ export function FlowBuilder({ onClose }: { onClose: () => void }) {
                         <X size={13} />
                       </button>
                     </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-                      <ContextualInspector />
+                    <div ref={liveInspectorScrollRef} className="smooth-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+                      <div className="min-h-full">
+                        <ContextualInspector />
+                      </div>
                     </div>
                   </aside>
                 )}

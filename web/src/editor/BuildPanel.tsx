@@ -7,6 +7,7 @@ import { exportActiveCloudProjectZip } from './CloudPanel';
 import { useCloudStore } from './cloudStore';
 import { useEditorStore } from './store';
 import { LoadingScreen } from '../ui/LoadingScreen';
+import { useLocomotiveScroll } from '../ui/useLocomotiveScroll';
 
 const inputClass =
   'w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder:text-stone-500 transition-colors duration-200 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20';
@@ -105,6 +106,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
   const metadata = project.metadata;
 
   const [tab, setTab] = useState<PublishTab>('mobile');
+  const mainScrollRef = useRef<HTMLElement>(null);
   const [target, setTarget] = useState<BuildTarget>('android-apk');
   const [appName, setAppName] = useState(projectName);
   const [packageName, setPackageName] = useState(metadata?.packageName ?? defaultPackageName(projectName));
@@ -131,6 +133,8 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [busyLabel, setBusyLabel] = useState('Working…');
   const [copiedCmd, setCopiedCmd] = useState(false);
+
+  useLocomotiveScroll(mainScrollRef, { resizeDeps: [history.length, Boolean(logs), Boolean(build)] }, [tab]);
 
   const generated = useMemo(() => {
     try {
@@ -332,7 +336,7 @@ export function BuildPanel({ onClose }: { onClose: () => void }) {
           ))}
         </div>
 
-        <main className="smooth-scroll min-h-0 space-y-5 overflow-y-auto p-5">
+        <main ref={mainScrollRef} className="smooth-scroll min-h-0 space-y-5 overflow-y-auto p-5">
           <div key={tab} className="animate-panel-enter space-y-5">
           {error && <p role="alert" className="rounded-lg border border-red-800/60 bg-red-950/50 px-3 py-2 text-xs text-red-300">{error}</p>}
 

@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { Segmented } from '../ui/primitives';
+import { useLocomotiveScroll } from '../ui/useLocomotiveScroll';
 import dhoopLogo from '../assets/Dhoop_logo.webp';
 import {
   generateAiUi,
@@ -114,6 +115,7 @@ export function AiModal({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
+  const chatLocoRef = useLocomotiveScroll(chatScrollRef, { enabled: isOpen, resizeDeps: [entries.length, loading] }, [isOpen]);
 
   useEffect(() => {
     const el = inputRef.current;
@@ -180,13 +182,16 @@ export function AiModal({
     if (entries.length === 0 && !loading) return;
     const el = chatScrollRef.current;
     if (el) {
-      if (typeof el.scrollTo === 'function') {
+      if (chatLocoRef.current) {
+        chatLocoRef.current.resize();
+        chatLocoRef.current.scrollTo(el.scrollHeight, { duration: 0.45 });
+      } else if (typeof el.scrollTo === 'function') {
         el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
       } else {
         el.scrollTop = el.scrollHeight;
       }
     }
-  }, [entries.length, loading]);
+  }, [entries.length, loading, chatLocoRef]);
 
   const submitPrompt = async (overridePrompt?: string) => {
     const trimmed = (overridePrompt ?? prompt).trim();
@@ -482,7 +487,7 @@ export function AiModal({
       {/* Chat / History Area */}
       <div
         ref={chatScrollRef}
-        className="min-h-[240px] flex-1 space-y-3 overflow-y-auto px-5 py-4"
+        className="smooth-scroll min-h-[240px] flex-1 space-y-3 overflow-y-auto px-5 py-4"
       >
         {entries.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center py-6 text-center">

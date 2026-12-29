@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2, X, XCircle } from 'lucide-react';
+import { useLocomotiveScroll } from '../ui/useLocomotiveScroll';
 import { analyzeProjectDiagnostics, type DiagnosticIssue } from './diagnostics';
 import { useEditorStore } from './store';
 import { useUiStore } from './uiStore';
@@ -13,6 +14,7 @@ export function DiagnosticsDrawer() {
   const setDiagnosticsOpen = useUiStore((s) => s.setDiagnosticsOpen);
   const setPreviewMode = useUiStore((s) => s.setPreviewMode);
   const [filter, setFilter] = useState<Filter>('all');
+  const listScrollRef = useRef<HTMLDivElement>(null);
 
   const issues = useMemo(() => analyzeProjectDiagnostics(project), [project]);
   const errorCount = issues.filter((i) => i.severity === 'error').length;
@@ -21,6 +23,8 @@ export function DiagnosticsDrawer() {
     () => (filter === 'all' ? issues : issues.filter((i) => i.severity === filter)),
     [filter, issues],
   );
+
+  useLocomotiveScroll(listScrollRef, { resizeDeps: [visible.length] }, [filter]);
 
   const jumpTo = (issue: DiagnosticIssue) => {
     setPreviewMode('edit');
@@ -71,7 +75,7 @@ export function DiagnosticsDrawer() {
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <div ref={listScrollRef} className="smooth-scroll min-h-0 flex-1 overflow-y-auto p-2">
         {visible.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-6 text-xs text-emerald-700">
             <CheckCircle2 className="h-4 w-4" aria-hidden />

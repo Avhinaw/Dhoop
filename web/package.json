@@ -19,6 +19,7 @@
     "cn": "^0.5.2",
     "gsap": "^3.15.1",
     "immer": "^11.2.14",
+    "locomotive-scroll": "^5.1.2",
     "lucide-react": "^1.87.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.0",

@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Cloud, LoaderCircle, LogOut, RefreshCw, X } from 'lucide-react';
 import type { Project } from '@dhoop/schema';
 import dhoopLogo from '../assets/Dhoop Builder Sunset Logo_withou.webp';
 import { LoadingScreen } from '../ui/LoadingScreen';
+import { useLocomotiveScroll } from '../ui/useLocomotiveScroll';
 import {
   apiRequest,
   clearSession,
@@ -243,6 +244,9 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
   const [versions, setVersions] = useState<ProjectVersion[]>([]);
   const [versionDetails, setVersionDetails] = useState<Record<string, { screens: Project['screens']; schemaVersion: number; theme?: Project['theme']; apiRequests?: Project['apiRequests'] }>>({});
   const [notice, setNotice] = useState<string | null>(null);
+  const mainScrollRef = useRef<HTMLElement>(null);
+
+  useLocomotiveScroll(mainScrollRef, { resizeDeps: [projects.length, versionsFor] }, [Boolean(user)]);
 
   const perform = async (action: () => Promise<void>, label = 'Syncing with Dhoop Cloud…') => {
     setBusy(true);
@@ -466,7 +470,7 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8">
+      <main ref={mainScrollRef} className="smooth-scroll min-h-0 flex-1 overflow-y-auto p-4 sm:p-8">
         {!user ? (
           <div className="mx-auto max-w-3xl">
             {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}

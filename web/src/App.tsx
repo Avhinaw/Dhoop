@@ -28,6 +28,7 @@ import { WorkspaceDashboard, type DashboardTab } from './editor/WorkspaceDashboa
 import { useEditorStore } from './editor/store';
 import { useUiStore, type LeftTab, type RightTab } from './editor/uiStore';
 import { TabBar } from './ui/primitives';
+import { useLocomotiveScroll } from './ui/useLocomotiveScroll';
 
 const LEFT_TABS: readonly { value: LeftTab; label: string }[] = [
   { value: 'add', label: 'Add' },
@@ -57,6 +58,8 @@ export function App() {
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>('projects');
   const appRef = useRef<HTMLDivElement>(null);
+  const leftScrollRef = useRef<HTMLDivElement>(null);
+  const rightScrollRef = useRef<HTMLDivElement>(null);
   const mode = useUiStore((s) => s.mode);
   const previewMode = useUiStore((s) => s.previewMode);
   const diagnosticsOpen = useUiStore((s) => s.diagnosticsOpen);
@@ -69,6 +72,17 @@ export function App() {
 
   const advanced = mode === 'advanced';
   const isPlay = previewMode === 'play';
+
+  useLocomotiveScroll(
+    leftScrollRef,
+    { enabled: !dashboardOpen && !isPlay && !leftCollapsed, resizeDeps: [leftTab, advanced] },
+    [dashboardOpen, isPlay, leftCollapsed],
+  );
+  useLocomotiveScroll(
+    rightScrollRef,
+    { enabled: !dashboardOpen && !isPlay && !rightCollapsed, resizeDeps: [rightTab, advanced] },
+    [dashboardOpen, isPlay, rightCollapsed],
+  );
 
   useLayoutEffect(() => {
     const root = appRef.current;
@@ -188,12 +202,14 @@ export function App() {
                   />
                 )}
 
-                <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-                  {advanced && leftTab === 'layers' ? (
-                    <LayersPanel />
-                  ) : (
-                    <AddPanel />
-                  )}
+                <div ref={leftScrollRef} className="smooth-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+                  <div className="min-h-full">
+                    {advanced && leftTab === 'layers' ? (
+                      <LayersPanel />
+                    ) : (
+                      <AddPanel />
+                    )}
+                  </div>
                 </div>
               </>
             )}
@@ -278,20 +294,22 @@ export function App() {
                   </div>
                 )}
 
-                <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-                  {!advanced ? (
-                    <DesignPanel />
-                  ) : rightTab === 'screens' ? (
-                    <ScreensPanel />
-                  ) : rightTab === 'data' ? (
-                    <DataPanel />
-                  ) : rightTab === 'properties' ? (
-                    <ContextualInspector />
-                  ) : rightTab === 'code' ? (
-                    <CodePanel />
-                  ) : (
-                    <JsonPanel />
-                  )}
+                <div ref={rightScrollRef} className="smooth-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+                  <div className="min-h-full">
+                    {!advanced ? (
+                      <DesignPanel />
+                    ) : rightTab === 'screens' ? (
+                      <ScreensPanel />
+                    ) : rightTab === 'data' ? (
+                      <DataPanel />
+                    ) : rightTab === 'properties' ? (
+                      <ContextualInspector />
+                    ) : rightTab === 'code' ? (
+                      <CodePanel />
+                    ) : (
+                      <JsonPanel />
+                    )}
+                  </div>
                 </div>
               </>
             )}

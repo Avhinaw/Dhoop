@@ -96,7 +96,11 @@ export function CodePanel() {
 
       {result.generated !== undefined ? (
         <>
-          <div role="tablist" aria-label="Generated project files" className="mb-2 flex flex-wrap gap-1">
+          <div
+            role="tablist"
+            aria-label="Generated project files"
+            className="glass-file-tabs mb-2 flex flex-wrap gap-1.5"
+          >
             {fileNames.map((file) => {
               const selected = file === activeFile;
               return (
@@ -105,15 +109,16 @@ export function CodePanel() {
                   type="button"
                   role="tab"
                   aria-selected={selected}
+                  title={file}
                   onClick={() => setSelectedFile(file)}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-mono text-[11px] transition ${
+                  className={`glass-file-tab inline-flex max-w-full min-w-0 items-center gap-1 overflow-hidden rounded-md px-2 py-1 font-mono text-[11px] transition ${
                     selected
                       ? 'bg-stone-900 font-medium text-white'
                       : 'bg-stone-100 text-stone-600 hover:bg-stone-200 hover:text-stone-900'
                   }`}
                 >
                   <FileCode2 className="h-3 w-3 shrink-0" aria-hidden />
-                  {file}
+                  <span className="truncate">{file}</span>
                 </button>
               );
             })}

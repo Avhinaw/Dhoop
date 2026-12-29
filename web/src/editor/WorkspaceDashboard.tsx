@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Archive,
   ArrowLeft,
@@ -18,6 +18,7 @@ import {
 import type { Project } from '@dhoop/schema';
 import dhoopLogo from '../assets/Dhoop Builder Sunset Logo_withou.webp';
 import { LoadingScreen } from '../ui/LoadingScreen';
+import { useLocomotiveScroll } from '../ui/useLocomotiveScroll';
 import {
   applyCloudProjectData,
   AuthForm,
@@ -75,6 +76,7 @@ export function WorkspaceDashboard({
   const setActiveProject = useCloudStore((s) => s.setActiveProject);
 
   const [tab, setTab] = useState<DashboardTab>(initialTab);
+  const mainScrollRef = useRef<HTMLElement>(null);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [builds, setBuilds] = useState<BuildRecord[]>([]);
   const [search, setSearch] = useState('');
@@ -103,6 +105,8 @@ export function WorkspaceDashboard({
       }
     >
   >({});
+
+  useLocomotiveScroll(mainScrollRef, { resizeDeps: [projects.length, builds.length, versionsFor] }, [tab, Boolean(user)]);
 
   useEffect(() => {
     setTab(initialTab);
@@ -427,7 +431,7 @@ export function WorkspaceDashboard({
         </div>
       </header>
 
-      <main className="smooth-scroll min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+      <main ref={mainScrollRef} className="smooth-scroll min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
         <div key={tab} className="animate-panel-enter mx-auto max-w-6xl space-y-6">
           {error && (
             <p role="alert" className="rounded-xl border border-red-800/60 bg-red-950/50 px-4 py-2.5 text-xs text-red-300">
@@ -536,6 +540,8 @@ export function WorkspaceDashboard({
                       {projects.map((p) => (
                         <article
                           key={p.id}
+                          data-scroll
+                          data-scroll-offset="30%, 0%"
                           className="flex flex-col justify-between rounded-2xl border border-stone-800 bg-stone-900 p-4 shadow-sm"
                         >
                           <div>
@@ -691,7 +697,11 @@ export function WorkspaceDashboard({
                 <p className="text-xs text-stone-400">Launch a complete multi-screen app and customize every screen.</p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <article className="rounded-2xl border border-orange-800/50 bg-gradient-to-br from-orange-950/60 to-stone-900 p-5 shadow-sm">
+                <article
+                  data-scroll
+                  data-scroll-offset="30%, 0%"
+                  className="rounded-2xl border border-orange-800/50 bg-gradient-to-br from-orange-950/60 to-stone-900 p-5 shadow-sm"
+                >
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-orange-400" />
                     <span className="rounded-full bg-orange-600 px-2 py-0.5 text-[10px] font-semibold text-white">
@@ -710,7 +720,11 @@ export function WorkspaceDashboard({
                     Use ShopWave Template
                   </button>
                 </article>
-                <article className="rounded-2xl border border-pink-800/50 bg-gradient-to-br from-pink-950/60 to-stone-900 p-5 shadow-sm">
+                <article
+                  data-scroll
+                  data-scroll-offset="30%, 0%"
+                  className="rounded-2xl border border-pink-800/50 bg-gradient-to-br from-pink-950/60 to-stone-900 p-5 shadow-sm"
+                >
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-pink-400" />
                     <span className="rounded-full bg-pink-600 px-2 py-0.5 text-[10px] font-semibold text-white">
@@ -729,7 +743,11 @@ export function WorkspaceDashboard({
                     Use InstaVibe Template
                   </button>
                 </article>
-                <article className="rounded-2xl border border-emerald-800/50 bg-gradient-to-br from-emerald-950/60 to-stone-900 p-5 shadow-sm">
+                <article
+                  data-scroll
+                  data-scroll-offset="30%, 0%"
+                  className="rounded-2xl border border-emerald-800/50 bg-gradient-to-br from-emerald-950/60 to-stone-900 p-5 shadow-sm"
+                >
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-emerald-400" />
                     <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">
@@ -774,7 +792,12 @@ export function WorkspaceDashboard({
               ) : (
                 <div className="space-y-2">
                   {builds.map((b) => (
-                    <article key={b.id} className="flex items-center justify-between rounded-xl border border-stone-800 bg-stone-900 p-3.5">
+                    <article
+                      key={b.id}
+                      data-scroll
+                      data-scroll-offset="30%, 0%"
+                      className="flex items-center justify-between rounded-xl border border-stone-800 bg-stone-900 p-3.5"
+                    >
                       <div>
                         <div className="text-sm font-semibold capitalize text-stone-100">{b.status.replace('_', ' ')}</div>
                         <div className="text-xs text-stone-400">

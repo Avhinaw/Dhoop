@@ -12,6 +12,7 @@ import { useUiStore } from '../uiStore';
 import { executeApiRequest } from '../apiClient';
 import { useApiRuntimeStore } from '../apiRuntimeStore';
 import { ViewportControls } from '../ViewportControls';
+import { useLocomotiveScroll } from '../../ui/useLocomotiveScroll';
 import { inlineTextKey } from './InlineEditor';
 import { Overlays } from './Overlays';
 
@@ -56,6 +57,7 @@ export function Canvas() {
   const inputValues = useApiRuntimeStore((s) => s.inputValues);
   const frameRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const playEventsScrollRef = useRef<HTMLUListElement>(null);
   const deviceType = useUiStore((s) => s.deviceType);
   const viewportWidth = useUiStore((s) => s.viewportWidth);
   const viewportHeight = useUiStore((s) => s.viewportHeight);
@@ -68,6 +70,17 @@ export function Canvas() {
   const playEvents = useUiStore((s) => s.playEvents);
   const playToast = useUiStore((s) => s.playToast);
   const isPlay = previewMode === 'play';
+
+  useLocomotiveScroll(
+    scrollAreaRef,
+    { resizeDeps: [viewportWidth, viewportHeight, canvasZoom, previewMode] },
+    [previewMode],
+  );
+  useLocomotiveScroll(
+    playEventsScrollRef,
+    { enabled: isPlay && playEvents.length > 0, resizeDeps: [playEvents.length] },
+    [isPlay, playEvents.length > 0],
+  );
 
   useEffect(() => {
     apiRequests
@@ -383,7 +396,7 @@ export function Canvas() {
       </div>
       <div
         ref={scrollAreaRef}
-        className="canvas-bg relative min-h-0 flex-1 overflow-auto"
+        className="canvas-bg smooth-scroll relative min-h-0 flex-1 overflow-auto"
         // Clicking the backdrop (not the phone or its overlays) clears the selection.
         onPointerDown={(e) => {
           if (isPlay) return;
@@ -509,7 +522,7 @@ export function Canvas() {
                   Interact with buttons, inputs, and switches on the phone to see live events.
                 </p>
               ) : (
-                <ul className="max-h-96 space-y-1.5 overflow-y-auto">
+                <ul ref={playEventsScrollRef} className="smooth-scroll max-h-96 space-y-1.5 overflow-y-auto">
                   {playEvents.map((ev) => (
                     <li key={ev.id} className="rounded-lg bg-stone-50 px-2.5 py-1.5 text-[11px]">
                       <span className="mr-1.5 font-mono text-[10px] text-stone-400">{ev.time}</span>
