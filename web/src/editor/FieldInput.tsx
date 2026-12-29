@@ -105,10 +105,10 @@ export function FieldInput({ label, kind, value, options, onCommit }: FieldInput
     );
   } else if (kind === 'select' && options && options.length <= 5) {
     control = (
-      <div role="radiogroup" aria-label={label} className="flex bg-stone-100 p-0.5">
+      <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1 bg-stone-100 p-0.5">
         {options.map((o) => (
           // Tapping the active chip clears the value back to the default.
-          <button key={o} type="button" role="radio" aria-checked={value === o} className={chip} onClick={() => commit(value === o ? undefined : o)}>
+          <button key={o} type="button" role="radio" aria-checked={value === o} title={o} className={`${chip} max-w-full truncate`} onClick={() => commit(value === o ? undefined : o)}>
             {o}
           </button>
         ))}

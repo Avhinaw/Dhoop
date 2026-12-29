@@ -187,8 +187,9 @@ export function TopBar({
           type="button"
           onClick={() => setDiagnosticsOpen(!diagnosticsOpen)}
           aria-pressed={diagnosticsOpen}
+          data-severity={errorCount > 0 ? 'error' : warningCount > 0 ? 'warning' : 'ok'}
           title="Toggle live project diagnostics"
-          className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition ${
+          className={`glass-diagnostics-btn inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition ${
             errorCount > 0
               ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
               : warningCount > 0

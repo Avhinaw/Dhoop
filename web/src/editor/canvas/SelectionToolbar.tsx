@@ -16,6 +16,7 @@ export function SelectionToolbar({ nodeId, rect }: { nodeId: string; rect: Rect 
   const project = useEditorStore((s) => s.project);
   const store = useEditorStore.getState;
   const mode = useUiStore((s) => s.mode);
+  const viewportWidth = useUiStore((s) => s.viewportWidth);
   const [savedSymbol, setSavedSymbol] = useState(false);
   const found = locateNode(project, nodeId);
   if (!found) return null;
@@ -25,6 +26,7 @@ export function SelectionToolbar({ nodeId, rect }: { nodeId: string; rect: Rect 
   const absolute = node.style.position === 'absolute';
   const { label } = metaFor(node.type);
   const top = rect.y < 48 ? rect.y + rect.height + 6 : rect.y - 38;
+  const left = Math.max(0, Math.min(rect.x, Math.max(0, viewportWidth - 260)));
 
   const makeFree = () => {
     const own = nodeRect(nodeId);
@@ -47,8 +49,8 @@ export function SelectionToolbar({ nodeId, rect }: { nodeId: string; rect: Rect 
       data-keep-selection
       role="toolbar"
       aria-label="Selection actions"
-      className="pointer-events-auto absolute z-20 flex items-center gap-0.5 rounded-lg bg-stone-900 px-1 py-1 shadow-lg"
-      style={{ left: Math.max(0, rect.x), top }}
+      className="pointer-events-auto absolute z-20 flex max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-stone-900 px-1 py-1 shadow-lg"
+      style={{ left, top }}
     >
       <span className="px-2 text-xs font-medium text-white">{isRoot ? 'Screen' : label}</span>
       {!isRoot && (

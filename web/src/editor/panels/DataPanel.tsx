@@ -375,7 +375,7 @@ export function DataPanel() {
                 </button>
               )}
             </div>
-            {savedMessage && <p className="text-xs text-green-700">{savedMessage}</p>}
+            {savedMessage && <p className="text-xs font-medium text-emerald-500">{savedMessage}</p>}
             {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           </div>
 

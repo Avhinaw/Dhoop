@@ -253,7 +253,7 @@ textarea {
   border-color: var(--glass-border) !important;
 }
 
-.glass-app :is(.bg-white, .bg-stone-50, .bg-stone-100, .bg-background, .bg-orange-50):not([data-mobile-preview], [data-mobile-preview] *) {
+.glass-app :is(.bg-white, .bg-stone-50, .bg-stone-50\/50, .bg-stone-50\/70, .bg-stone-50\/90, .bg-stone-100, .bg-background, .bg-orange-50):not([data-mobile-preview], [data-mobile-preview] *) {
   background-color: rgba(255, 255, 255, .08) !important;
 }
 
@@ -277,7 +277,7 @@ textarea {
 }
 
 /* Pills and segmented controls */
-.glass-app :is([role='radiogroup'], [role='tablist']) {
+.glass-app :is(.glass-segmented, .glass-tabbar) {
   background: rgba(0, 0, 0, .2) !important;
   border: 0 !important;
   border-radius: 999px;
@@ -286,7 +286,7 @@ textarea {
   scrollbar-width: none;
 }
 
-.glass-app :is([role='radio'], [role='tab']) {
+.glass-app :is(.glass-segmented > [role='radio'], .glass-tabbar > [role='tab']) {
   border: 0 !important;
   border-radius: 999px;
   color: var(--glass-muted) !important;
@@ -296,9 +296,32 @@ textarea {
   padding-block: 6px;
 }
 
-.glass-app [role='tab'] {
+.glass-app .glass-tabbar > [role='tab'] {
   font-size: 12px;
   padding-inline: 8px;
+}
+
+/* Wrapping / scrolling chip tablists & radiogroups keep intrinsic widths instead of squeezing text */
+.glass-app [role='tablist']:not(.glass-tabbar),
+.glass-app [role='radiogroup']:not(.glass-segmented) {
+  border-radius: 14px;
+  padding: 4px;
+  background: rgba(0, 0, 0, .2) !important;
+  border: 0 !important;
+}
+
+.glass-app [role='tablist']:not(.glass-tabbar) > [role='tab'],
+.glass-app [role='radiogroup']:not(.glass-segmented) > [role='radio'] {
+  border: 0 !important;
+  border-radius: 10px;
+  color: var(--glass-muted) !important;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px 9px;
+  font-size: 11px;
+  line-height: 1.3;
 }
 
 .glass-app :is([role='radio'][aria-checked='true'], [role='tab'][aria-selected='true']) {
@@ -307,30 +330,57 @@ textarea {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 12px rgba(0, 0, 0, .2);
 }
 
-/* Multi-line wrapping file tabs in the Code inspector must keep intrinsic widths instead of squeezing into one row */
+/* Multi-line wrapping file tabs in the Code inspector */
 .glass-app .glass-file-tabs {
-  border-radius: 14px;
   padding: 6px;
   overflow: visible;
 }
 
 .glass-app .glass-file-tabs .glass-file-tab {
-  flex: 0 1 auto;
-  max-width: 100%;
-  min-width: 0;
   overflow: hidden;
-  border-radius: 10px;
   padding: 4px 8px;
-  font-size: 11px;
-  line-height: 1.3;
 }
 
-.glass-app .glass-topbar-actions button {
+.glass-app .glass-topbar-actions button:not(.glass-diagnostics-btn) {
   border-radius: 999px;
   color: #fff !important;
 }
 
-.glass-app .glass-topbar-actions button:hover {
+.glass-app .glass-topbar-actions button.glass-diagnostics-btn {
+  border-radius: 999px;
+}
+
+.glass-app .glass-topbar-actions button.glass-diagnostics-btn[data-severity='ok'] {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.36) !important;
+  color: #6ee7b7 !important;
+}
+
+.glass-app .glass-topbar-actions button.glass-diagnostics-btn[data-severity='ok']:hover {
+  background: rgba(16, 185, 129, 0.28) !important;
+}
+
+.glass-app .glass-topbar-actions button.glass-diagnostics-btn[data-severity='warning'] {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+  color: #fde68a !important;
+}
+
+.glass-app .glass-topbar-actions button.glass-diagnostics-btn[data-severity='warning']:hover {
+  background: rgba(245, 158, 11, 0.28) !important;
+}
+
+.glass-app .glass-topbar-actions button.glass-diagnostics-btn[data-severity='error'] {
+  background: rgba(239, 68, 68, 0.2) !important;
+  border-color: rgba(248, 113, 113, 0.4) !important;
+  color: #fca5a5 !important;
+}
+
+.glass-app .glass-topbar-actions button.glass-diagnostics-btn[data-severity='error']:hover {
+  background: rgba(239, 68, 68, 0.3) !important;
+}
+
+.glass-app .glass-topbar-actions button:not(.glass-diagnostics-btn):hover {
   background-color: rgba(255, 255, 255, .16) !important;
 }
 
@@ -338,7 +388,7 @@ textarea {
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.glass-app :is(input:not([type='color'], [type='range'], [type='checkbox'], [type='radio'], .glass-box-input), select, textarea):not([data-mobile-preview] *) {
+.glass-app :is(input:not([type='color'], [type='range'], [type='checkbox'], [type='radio'], .glass-box-input, .glass-inline-editor), select, textarea:not(.glass-box-input, .glass-inline-editor)):not([data-mobile-preview] *) {
   border-color: var(--glass-border) !important;
   border-radius: 12px;
   background-color: rgba(0, 0, 0, .22) !important;
@@ -346,10 +396,36 @@ textarea {
   transition: transform .22s var(--ease-spring), border-color .2s, box-shadow .22s var(--ease-spring);
 }
 
-.glass-app :is(input:not([type='color'], [type='range'], [type='checkbox'], [type='radio'], .glass-box-input), select, textarea):not([data-mobile-preview] *):hover {
+.glass-app :is(input:not([type='color'], [type='range'], [type='checkbox'], [type='radio'], .glass-box-input, .glass-inline-editor), select, textarea:not(.glass-box-input, .glass-inline-editor)):not([data-mobile-preview] *):hover {
   transform: scale(1.012);
   border-color: rgba(255, 255, 255, .32) !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+}
+
+.glass-app .glass-inline-editor {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  color: #1c1917 !important;
+}
+
+.glass-app [data-handle] {
+  background-color: #ffffff !important;
+}
+
+.glass-app .glass-card-action {
+  background-color: rgba(16, 18, 28, 0.82) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #f8fafc !important;
+}
+
+.glass-app .glass-card-action:hover {
+  background-color: rgba(16, 18, 28, 0.95) !important;
+  color: #ffffff !important;
+}
+
+.glass-app [role='switch'][aria-checked='true'].glass-option-chip {
+  background: rgba(217, 255, 92, 0.2) !important;
+  border-color: rgba(217, 255, 92, 0.6) !important;
+  color: #f8fafc !important;
 }
 
 /* Theme all editor dropdowns & their popup options to match the glass UI */

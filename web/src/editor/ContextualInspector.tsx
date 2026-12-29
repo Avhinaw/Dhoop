@@ -99,7 +99,7 @@ function LayoutTab({ node }: { node: Node }) {
         </button>
       </div>
       {symbolMsg && <p className="mb-2 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-700">{symbolMsg}</p>}
-      <div className="mb-3 flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Style target">
+      <div className="mb-3 flex flex-wrap gap-1" role="tablist" aria-label="Style target">
         {(['base', 'tablet', 'ios', 'android', 'web'] as const).map((item) => (
           <button
             key={item}
@@ -149,6 +149,7 @@ function LayoutTab({ node }: { node: Node }) {
 
 function ActionsTab({ node }: { node: Node }) {
   const project = useEditorStore((s) => s.project);
+  const activeScreenId = useEditorStore((s) => s.activeScreenId);
   const updateProps = useEditorStore((s) => s.updateProps);
   const updateApiRequest = useEditorStore((s) => s.updateApiRequest);
   const [error, report] = useCommitError();
@@ -161,7 +162,7 @@ function ActionsTab({ node }: { node: Node }) {
       <Field label="Navigate to" error={error}>
         <select aria-label="Action navigate to" className={selectClass} value={typeof node.props.navigateTo === 'string' ? node.props.navigateTo : ''} onChange={(event) => report(updateProps(node.id, { navigateTo: event.target.value || undefined }))}>
           <option value="">No navigation</option>
-          {project.screens.filter((screen) => screen.id !== project.screens[0]?.id).map((screen) => <option key={screen.id} value={screen.id}>{screen.name}</option>)}
+          {project.screens.filter((screen) => screen.id !== activeScreenId).map((screen) => <option key={screen.id} value={screen.id}>{screen.name}</option>)}
         </select>
       </Field>
       {eligible ? (

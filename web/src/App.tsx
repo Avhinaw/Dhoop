@@ -270,6 +270,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setRightCollapsed((prev) => !prev)}
+                aria-label={rightCollapsed ? 'Expand inspector' : 'Collapse inspector'}
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                 title={rightCollapsed ? 'Expand inspector' : 'Collapse inspector'}
               >

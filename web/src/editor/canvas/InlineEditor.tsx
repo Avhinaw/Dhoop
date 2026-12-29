@@ -59,7 +59,7 @@ export function InlineEditor({ nodeId, rect }: { nodeId: string; rect: Rect }) {
     textTransform: computed?.textTransform as 'none' | 'uppercase' | 'lowercase' | 'capitalize' | undefined,
     lineHeight: computed?.lineHeight,
   };
-  const className = `pointer-events-auto absolute resize-none rounded-sm bg-white/95 px-1 text-stone-900 outline-none ring-2 ${
+  const className = `glass-inline-editor pointer-events-auto absolute resize-none rounded-sm bg-white/95 px-1 text-stone-900 outline-none ring-2 ${
     invalid ? 'ring-red-500' : 'ring-orange-500'
   }`;
   const common = {

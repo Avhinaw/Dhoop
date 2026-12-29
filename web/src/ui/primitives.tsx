@@ -251,7 +251,7 @@ export function TabBar<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="flex overflow-hidden border-b border-stone-200 px-2">
+    <div role="tablist" aria-label={label} className="glass-tabbar flex overflow-hidden border-b border-stone-200 px-2">
       {tabs.map((t) => (
         <button
           key={t.value}

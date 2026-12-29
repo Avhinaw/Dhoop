@@ -1,15 +1,17 @@
 import { useEffect } from 'react';
 import { useEditorStore } from './store';
+import { useUiStore } from './uiStore';
 
 const isTyping = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
-/** Delete, duplicate, undo/redo and Escape. Ignored while typing in a field. */
+/** Delete, duplicate, undo/redo and Escape. Ignored while typing in a field or in Play preview. */
 export function useShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target)) return;
+      if (useUiStore.getState().previewMode === 'play') return;
       const store = useEditorStore.getState();
       const mod = e.ctrlKey || e.metaKey;
       const id = store.selectedNodeId;

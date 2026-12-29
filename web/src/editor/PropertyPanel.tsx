@@ -101,7 +101,7 @@ function NodeProperties({ node, isRoot }: { node: Node; isRoot: boolean }) {
                         role="switch"
                         aria-checked={active}
                         onClick={() => updateProps(node.id, { [field.key]: !active })}
-                        className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-[11px] font-medium transition-all duration-150 ${
+                        className={`glass-option-chip flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-[11px] font-medium transition-all duration-150 ${
                           active
                             ? 'border-orange-500 bg-orange-50 text-orange-800 shadow-xs'
                             : 'border-stone-200 bg-white text-stone-600 hover:border-stone-300 hover:bg-stone-50'

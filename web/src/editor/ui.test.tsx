@@ -778,3 +778,30 @@ describe('Code tab file tabs', () => {
     expect(packageTab.getAttribute('aria-selected')).toBe('true');
   });
 });
+
+describe('UI/UX interaction safeguards', () => {
+  it('ignores edit delete shortcuts while in Play preview mode', () => {
+    clickNode(nodeEl('Built from a JSON tree.'), 100, 360);
+    expect(state().selectedNodeId).toBe('subtitle');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Interactive Play preview' }));
+    fireEvent.keyDown(window, { key: 'Delete' });
+    expect(rootIds()).toEqual(['title', 'subtitle', 'cta']);
+  });
+
+  it('lists other screens including Screen 1 in Properties -> Logic navigation dropdown', () => {
+    advanced();
+    act(() => {
+      const res = state().addScreen();
+      expect(res.ok).toBe(true);
+      state().addComponent('Button');
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Properties' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Logic' }));
+
+    const navSelect = screen.getByLabelText('Action navigate to') as HTMLSelectElement;
+    const options = [...navSelect.options].map((o) => o.textContent);
+    expect(options).toContain('Home');
+  });
+});

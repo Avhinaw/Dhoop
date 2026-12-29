@@ -49,6 +49,12 @@ const EDIT_SUGGESTIONS = [
   'Add a concise subtitle text below the main heading',
 ];
 
+const APP_SUGGESTIONS = [
+  'Build a habit tracker app with Home, Habits, Stats, and Settings screens',
+  'Create a fitness coaching app with Today, Workouts, Progress, and Profile screens',
+  'Design a café ordering app with Menu, Dish Details, Cart, and Order Tracking screens',
+];
+
 export function AiModal({
   onClose,
   onOpenCloud,
@@ -305,12 +311,22 @@ export function AiModal({
   const handleReapply = (entry: AiChatEntry) => {
     const res = entry.response;
     if (!res) return;
-    const result =
-      res.mode === 'generate' && res.node
-        ? insertAiNode(res.node)
-        : res.mode === 'edit' && res.operations?.length
-          ? applyAiOperations(res.operations)
-          : { ok: false as const, error: 'Nothing to apply.' };
+    let result: { ok: true } | { ok: false; error: string } = {
+      ok: false,
+      error: 'Nothing to apply.',
+    };
+    if (res.mode === 'app' && res.screens?.length) {
+      try {
+        replaceProject(prepareAiAppProject(project, res.screens));
+        result = { ok: true };
+      } catch (err) {
+        result = { ok: false, error: err instanceof Error ? err.message : 'Could not apply generated screens.' };
+      }
+    } else if (res.mode === 'generate' && res.node) {
+      result = insertAiNode(res.node);
+    } else if (res.mode === 'edit' && res.operations?.length) {
+      result = applyAiOperations(res.operations);
+    }
 
     setEntries((prev) =>
       prev.map((item) =>
@@ -321,7 +337,12 @@ export function AiModal({
     );
   };
 
-  const suggestions = mode === 'generate' ? GENERATE_SUGGESTIONS : EDIT_SUGGESTIONS;
+  const suggestions =
+    mode === 'generate'
+      ? GENERATE_SUGGESTIONS
+      : mode === 'app'
+        ? APP_SUGGESTIONS
+        : EDIT_SUGGESTIONS;
   const aiDisabled = !signedIn || status?.enabled === false;
 
   const panelContent = (
@@ -341,6 +362,24 @@ export function AiModal({
           <div className="min-w-0">
             <h2 className="text-sm font-semibold leading-tight">Dhoop AI</h2>
           </div>
+          {signedIn && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                statusLoading
+                  ? 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'
+                  : status?.enabled
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+              }`}
+            >
+              {statusLoading ? (
+                <LoaderCircle className="h-3 w-3 animate-spin" aria-hidden />
+              ) : (
+                <Sparkles className="h-3 w-3" aria-hidden />
+              )}
+              {statusLoading ? 'Checking…' : status?.enabled ? 'Ready' : 'Offline'}
+            </span>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -497,12 +536,16 @@ export function AiModal({
             <p className="text-sm font-medium text-stone-800 dark:text-stone-200">
               {mode === 'generate'
                 ? 'Describe a component or layout to build'
-                : 'Describe how to modify the selected component'}
+                : mode === 'app'
+                  ? 'Describe a full multi-screen app to build'
+                  : 'Describe how to modify the selected component'}
             </p>
             <p className="mt-1 max-w-md text-xs text-stone-500">
               {mode === 'generate'
                 ? 'The generated component tree is validated against the Dhoop schema and inserted directly onto your canvas.'
-                : 'AI will patch props, styles, or child nodes on your target component.'}
+                : mode === 'app'
+                  ? 'AI will generate connected screens, navigation, and themed layouts for your project.'
+                  : 'AI will patch props, styles, or child nodes on your target component.'}
             </p>
 
             <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -586,7 +629,11 @@ export function AiModal({
                 />
                 <span className="glass-loader-ring h-3.5 w-3.5 shrink-0 rounded-full" aria-hidden="true" />
                 <span className="font-medium">
-                  {mode === 'generate' ? 'Generating component tree…' : 'Applying AI edits…'}
+                  {mode === 'generate'
+                    ? 'Generating component tree…'
+                    : mode === 'app'
+                      ? 'Generating multi-screen app…'
+                      : 'Applying AI edits…'}
                 </span>
               </div>
               <div className="glass-shimmer-track mt-2.5 h-1 w-full rounded-full" aria-hidden="true">
@@ -634,9 +681,11 @@ export function AiModal({
             placeholder={
               mode === 'generate'
                 ? 'Describe the UI to generate (e.g., "A modern pricing card with 3 tiers")…'
-                : 'Describe the change to apply (e.g., "Make it rounded with a dark background")…'
+                : mode === 'app'
+                  ? 'Describe the app to build (e.g., "A habit tracker with daily streaks and stats")…'
+                  : 'Describe the change to apply (e.g., "Make it rounded with a dark background")…'
             }
-            className="min-h-[44px] max-h-[180px] flex-1 resize-none overflow-y-auto bg-transparent px-2.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:text-stone-100"
+            className="glass-box-input min-h-[44px] max-h-[180px] flex-1 resize-none overflow-y-auto bg-transparent px-2.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:text-stone-100"
           />
           <button
             type="submit"
